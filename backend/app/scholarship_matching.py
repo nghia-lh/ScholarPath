@@ -130,3 +130,83 @@ def find_program_scholarships(program_id: str) -> dict[str, Any]:
         "eligibility_evaluated": False,
         "reasoning_engine": "preliminary_scope_filter",
     }
+
+def assess_program_coverage(
+    program: dict[str, Any],
+    scholarship: dict[str, Any],
+) -> dict[str, Any]:
+    """Kiểm tra bằng chứng liên kết học bổng với chương trình.
+
+    Không suy luận sinh viên đủ điều kiện nhận funding.
+    """
+    program_id = program.get("id")
+    scholarship_id = scholarship.get("id")
+
+    included = to_list(
+        scholarship.get("applicable_program_ids")
+    )
+    excluded = to_list(
+        scholarship.get("excluded_program_ids")
+    )
+
+    normalized_id = normalize(program_id)
+
+    if normalized_id in excluded:
+        status = "not_applicable"
+        reason = "Program explicitly excluded"
+
+    elif normalized_id in included:
+        status = "verified_match"
+        reason = "Program explicitly listed as covered"
+
+    else:
+        status = "needs_verification"
+        reason = (
+            "No program-specific coverage evidence recorded"
+        )
+
+    return {
+        "program_id": program_id,
+        "scholarship_id": scholarship_id,
+        "coverage_status": status,
+        "reason": reason,
+        "eligibility_evaluated": False,
+    }
+
+
+def get_program_funding_coverage(
+    program_id: str,
+) -> dict[str, Any]:
+    programs = get_verified_programs()
+    scholarships = get_verified_scholarships()
+
+    program = next(
+        (p for p in programs if p.get("id") == program_id),
+        None,
+    )
+
+    if program is None:
+        raise ValueError("Program not found")
+
+    results = [
+        assess_program_coverage(program, scholarship)
+        for scholarship in scholarships
+    ]
+
+    return {
+        "program_id": program_id,
+        "total_evaluated": len(results),
+        "verified_matches": sum(
+            r["coverage_status"] == "verified_match"
+            for r in results
+        ),
+        "needs_verification": sum(
+            r["coverage_status"] == "needs_verification"
+            for r in results
+        ),
+        "not_applicable": sum(
+            r["coverage_status"] == "not_applicable"
+            for r in results
+        ),
+        "results": results,
+    }
