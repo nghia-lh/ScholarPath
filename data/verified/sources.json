@@ -1,0 +1,31 @@
+[
+  {
+    "id": "tuebingen_ml_admission_2027",
+    "program_id": "tuebingen_msc_machine_learning",
+    "source_type": "official_university_website",
+    "title": "Machine Learning Admission and Application",
+    "url": "https://uni-tuebingen.de/en/166353",
+    "verified_at": "2026-11-20",
+    "status": "verified_source"
+  },
+  {
+    "source_id": "src_mext",
+    "source_type": "official_government",
+    "url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/"
+  },
+  {
+    "source_id": "src_gks",
+    "source_type": "official_government",
+    "url": "https://www.studyinkorea.go.kr/graduate/plan/scholarship.do?tab=etc-tab1"
+  },
+  {
+    "source_id": "src_daad_master",
+    "source_type": "official_scholarship_provider",
+    "url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50026200"
+  },
+  {
+    "source_id": "src_erasmus",
+    "source_type": "official_european_union",
+    "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters"
+  }
+]

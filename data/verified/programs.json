@@ -1,0 +1,52 @@
+
+[
+  {
+    "id": "tuebingen_msc_machine_learning",
+    "university": "University of Tübingen",
+    "program_name": "MSc Machine Learning",
+    "country": "Germany",
+    "degree_level": "master",
+    "field": "machine_learning",
+    "language": "English",
+    "duration_semesters": 4,
+    "intake": "Winter 2027/2028",
+    "application_open": "2027-02",
+    "application_deadline": "2027-04-30",
+    "application_status": "upcoming",
+    "requirements": {
+      "degree_level": "bachelor",
+      "minimum_ects": 180,
+      "minimum_german_grade": 2.0,
+      "german_grade_direction": "lower_is_better",
+      "minimum_math_ects": 27,
+      "minimum_cs_ects": 18,
+      "minimum_algorithms_ects": 6,
+      "english": {
+        "ielts_academic_min": 7.0,
+        "toefl_ibt_old_scale_min": 100,
+        "cambridge_cae_min": 180,
+        "alternatives_and_exemptions": true
+      },
+      "documents": [
+        "CV",
+        "Motivation Letter",
+        "Transcript",
+        "Relevant Course Descriptions"
+      ],
+      "additional_requirements": [
+        "Relevant bachelor background",
+        "APS certificate for applicable applicants"
+      ]
+    },
+    "funding": {
+      "university_scholarship_available": false,
+      "external_funding": "not_assessed"
+    },
+    "verification": {
+      "status": "official_source_reviewed",
+      "source_id": "tuebingen_ml_admission_2027",
+      "verified_at": "2026-11-20",
+      "eligibility_automation_ready": false
+    }
+  }
+]

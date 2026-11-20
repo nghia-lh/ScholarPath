@@ -1,0 +1,118 @@
+[
+  {
+    "id": "mext_undergraduate",
+    "name": "Japanese Government MEXT Undergraduate Scholarship",
+    "provider": "Government of Japan (MEXT)",
+    "country": "Japan",
+    "countries": [
+      "Japan"
+    ],
+    "funding_type": "government_scholarship",
+    "eligible_degree_levels": [
+      "bachelor"
+    ],
+    "fields": [
+      "multiple_fields"
+    ],
+    "source_ids": [
+      "src_mext"
+    ],
+    "verification": {
+      "status": "program_existence_verified",
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "gks_undergraduate",
+    "name": "Global Korea Scholarship - Undergraduate",
+    "provider": "Government of South Korea",
+    "country": "South Korea",
+    "countries": [
+      "South Korea"
+    ],
+    "funding_type": "government_scholarship",
+    "eligible_degree_levels": [
+      "bachelor"
+    ],
+    "fields": [
+      "multiple_fields"
+    ],
+    "source_ids": [
+      "src_gks"
+    ],
+    "verification": {
+      "status": "program_existence_verified",
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "gks_graduate",
+    "name": "Global Korea Scholarship - Graduate",
+    "provider": "Government of South Korea",
+    "country": "South Korea",
+    "countries": [
+      "South Korea"
+    ],
+    "funding_type": "government_scholarship",
+    "eligible_degree_levels": [
+      "master",
+      "phd"
+    ],
+    "fields": [
+      "multiple_fields"
+    ],
+    "source_ids": [
+      "src_gks"
+    ],
+    "verification": {
+      "status": "program_existence_verified",
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "daad_master_studies",
+    "name": "DAAD Study Scholarships - Master Studies",
+    "provider": "DAAD",
+    "country": "Germany",
+    "countries": [
+      "Germany"
+    ],
+    "funding_type": "government_supported_scholarship",
+    "eligible_degree_levels": [
+      "master"
+    ],
+    "fields": [
+      "multiple_fields"
+    ],
+    "source_ids": [
+      "src_daad_master"
+    ],
+    "verification": {
+      "status": "program_existence_verified",
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "erasmus_mundus_joint_masters",
+    "name": "Erasmus Mundus Joint Masters Scholarships",
+    "provider": "European Union",
+    "country": "Multiple countries",
+    "countries": [
+      "Multiple countries"
+    ],
+    "funding_type": "international_scholarship",
+    "eligible_degree_levels": [
+      "master"
+    ],
+    "fields": [
+      "multiple_fields"
+    ],
+    "source_ids": [
+      "src_erasmus"
+    ],
+    "verification": {
+      "status": "program_existence_verified",
+      "eligibility_automation_ready": false
+    }
+  }
+]
