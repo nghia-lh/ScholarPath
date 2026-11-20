@@ -10,6 +10,7 @@ from .catalog_service import load_catalog, search_opportunities, get_opportunity
 from .scholarship_matching import find_program_scholarships
 from .scholarship_matching import get_program_funding_coverage
 from .scholarship_prolog_bridge import check_with_prolog
+from .profile_evaluator import evaluate_profile
 
 from backend.app.verified_catalog import (
     get_verified_programs,
@@ -166,6 +167,33 @@ def prolog_check_requirement(payload: dict):
             status_code=422,
             detail=str(exc),
         ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        ) from exc
+
+@app.post("/api/verified/evaluate-profile")
+def verified_evaluate_profile(payload: dict):
+    try:
+        return evaluate_profile(
+            profile=payload["profile"],
+            program_id=payload.get("program_id"),
+            scholarship_id=payload.get("scholarship_id"),
+        )
+
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Missing field: {exc}",
+        ) from exc
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        ) from exc
+
     except RuntimeError as exc:
         raise HTTPException(
             status_code=503,
