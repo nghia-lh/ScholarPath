@@ -7,6 +7,7 @@ from .models import AnalysisRequest
 from .prolog_bridge import evaluate_requirements
 from .engine import ranked_options
 from .catalog_service import load_catalog, search_opportunities, get_opportunity, catalog_summary
+from .scholarship_matching import find_program_scholarships
 
 from backend.app.verified_catalog import (
     get_verified_programs,
@@ -129,3 +130,13 @@ def verified_scholarships(
 def verified_sources():
     sources = get_verified_sources()
     return {"total": len(sources), "sources": sources}
+
+@app.get("/api/verified/programs/{program_id}/scholarships")
+def program_scholarships(program_id: str):
+    try:
+        return find_program_scholarships(program_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc),
+        ) from exc
