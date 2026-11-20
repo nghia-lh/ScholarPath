@@ -9,6 +9,7 @@ from .engine import ranked_options
 from .catalog_service import load_catalog, search_opportunities, get_opportunity, catalog_summary
 from .scholarship_matching import find_program_scholarships
 from .scholarship_matching import get_program_funding_coverage
+from .scholarship_prolog_bridge import check_with_prolog
 
 from backend.app.verified_catalog import (
     get_verified_programs,
@@ -149,5 +150,24 @@ def program_funding_coverage(program_id: str):
     except ValueError as exc:
         raise HTTPException(
             status_code=404,
+            detail=str(exc),
+        ) from exc
+
+@app.post("/api/prolog/check-requirement")
+def prolog_check_requirement(payload: dict):
+    try:
+        return check_with_prolog(
+            operator=payload["operator"],
+            expected=payload["expected"],
+            actual=payload.get("actual"),
+        )
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc),
+        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=503,
             detail=str(exc),
         ) from exc
