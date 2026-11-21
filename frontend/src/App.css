@@ -424,10 +424,7 @@ h4 {
   letter-spacing: 1.4px;
 }
 
-.snapshot-symbol {
-  color: #6f8ee3;
-  font-size: 22px;
-}
+
 
 .snapshot-icon {
   display: grid;
@@ -1678,5 +1675,243 @@ footer {
 
   .authorship-checkbox {
     padding: 12px;
+  }
+}
+
+/* ==========================================================
+   ScholarPath — Research Experience & Research Proposal
+   ========================================================== */
+
+.scholarpath-check-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+
+  padding: 11px 13px;
+  margin: -4px 0 20px;
+
+  background: #ffffff;
+  border: 1px solid #e0e8f4;
+  border-radius: 10px;
+
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: #405673;
+}
+
+.scholarpath-check-row input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  min-height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: #315ce6;
+}
+
+.scholarpath-check-row span {
+  min-width: 0;
+}
+
+.proposal-detail-fields {
+  padding: 18px;
+  margin-top: 12px;
+
+  background: #f9fbff;
+  border: 1px solid #e2eaf5;
+  border-radius: 12px;
+}
+
+.proposal-detail-fields label:last-of-type {
+  margin-bottom: 5px;
+}
+
+.proposal-empty-note {
+  padding: 15px 16px;
+  margin-top: 3px;
+
+  color: #71839c;
+  background: #f8faff;
+
+  border: 1px dashed #d9e4f2;
+  border-radius: 11px;
+
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+@media (max-width: 600px) {
+  .proposal-detail-fields {
+    padding: 14px;
+  }
+
+  .scholarpath-check-row {
+    padding: 11px;
+  }
+}
+
+/* ==========================================
+   German Grade Conversion
+   ========================================== */
+
+.german-grade-card {
+  margin: 28px 0;
+  padding: 22px;
+  background: #f8faff;
+  border: 1px solid #dce6f5;
+  border-radius: 15px;
+}
+
+.german-grade-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.german-grade-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  color: #315ce6;
+  background: #e9f0ff;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.german-grade-header h3 {
+  margin: 0 0 6px;
+  color: #1c3558;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.german-grade-header p {
+  margin: 0;
+  color: #7385a0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.german-grade-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.german-grade-fields label {
+  margin-bottom: 0;
+}
+
+.german-grade-readonly {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 74px;
+}
+
+.german-grade-readonly span {
+  color: #627693;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.german-grade-readonly strong {
+  color: #213b5c;
+  font-size: 19px;
+}
+
+.german-grade-help {
+  margin: 14px 0;
+  color: #7587a0;
+  font-size: 11px;
+  line-height: 1.75;
+}
+
+.german-grade-button {
+  min-height: 41px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 9px;
+  color: white;
+  background: #315ce6;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.german-grade-button:hover {
+  background: #254bd0;
+}
+
+.german-grade-button:disabled {
+  opacity: 0.55;
+}
+
+.german-grade-result {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 18px;
+  padding: 18px;
+  background: white;
+  border: 1px solid #cbdcf9;
+  border-radius: 12px;
+}
+
+.german-grade-result > span {
+  color: #617b9e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.german-grade-result > strong {
+  color: #224aa5;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.german-grade-result small {
+  color: #5d718b;
+  font-size: 11px;
+}
+
+.german-grade-result p {
+  margin: 9px 0 0;
+  color: #85651d;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.german-grade-error {
+  margin-top: 12px;
+  color: #bc3349;
+  font-size: 12px;
+}
+
+.german-grade-source {
+  display: inline-block;
+  margin-top: 17px;
+  color: #315ce6;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .german-grade-card {
+    padding: 17px;
+  }
+
+  .german-grade-fields {
+    grid-template-columns: 1fr;
   }
 }

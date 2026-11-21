@@ -11,6 +11,12 @@ from .scholarship_matching import find_program_scholarships
 from .scholarship_matching import get_program_funding_coverage
 from .scholarship_prolog_bridge import check_with_prolog
 from .profile_evaluator import evaluate_profile
+from pydantic import BaseModel
+from .grade_conversion import convert_to_german_grade
+class GermanGradeRequest(BaseModel):
+    student_grade: float
+    maximum_grade: float
+    minimum_passing_grade: float
 
 from backend.app.verified_catalog import (
     get_verified_programs,
@@ -197,5 +203,19 @@ def verified_evaluate_profile(payload: dict):
     except RuntimeError as exc:
         raise HTTPException(
             status_code=503,
+            detail=str(exc),
+        ) from exc
+
+@app.post("/api/grades/convert/germany")
+def german_grade_conversion(body: GermanGradeRequest):
+    try:
+        return convert_to_german_grade(
+            student_grade=body.student_grade,
+            maximum_grade=body.maximum_grade,
+            minimum_passing_grade=body.minimum_passing_grade,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
             detail=str(exc),
         ) from exc
