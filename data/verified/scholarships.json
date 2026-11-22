@@ -1,24 +1,52 @@
+
 [
   {
     "id": "mext_undergraduate",
     "name": "Japanese Government MEXT Undergraduate Scholarship",
     "provider": "Government of Japan (MEXT)",
     "country": "Japan",
-    "countries": [
-      "Japan"
-    ],
+    "countries": ["Japan"],
     "funding_type": "government_scholarship",
-    "eligible_degree_levels": [
-      "bachelor"
-    ],
-    "fields": [
-      "multiple_fields"
-    ],
-    "source_ids": [
-      "src_mext"
-    ],
+    "eligible_degree_levels": ["bachelor"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_mext"],
     "verification": {
       "status": "program_existence_verified",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "mext_research_students",
+    "name": "Japanese Government MEXT Research Students Scholarship",
+    "provider": "Government of Japan (MEXT)",
+    "country": "Japan",
+    "countries": ["Japan"],
+    "funding_type": "government_scholarship",
+    "eligible_degree_levels": ["master", "phd"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_mext"],
+    "notes": "The Research Students category includes research pathways and potential progression to graduate degrees. Scholarship categories and degree placement must be confirmed for the relevant recruitment route.",
+    "verification": {
+      "status": "program_existence_verified",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "jasso_honors",
+    "name": "JASSO Monbukagakusho Honors Scholarship for Privately Financed International Students",
+    "provider": "Japan Student Services Organization (JASSO)",
+    "country": "Japan",
+    "countries": ["Japan"],
+    "funding_type": "government_supported_scholarship",
+    "eligible_degree_levels": ["bachelor", "master", "phd"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_jasso"],
+    "notes": "Supports qualifying privately financed international students enrolled in eligible Japanese institutions. Not a general pre-admission full-degree scholarship. Institutional recommendation and enrollment conditions apply.",
+    "verification": {
+      "status": "program_existence_verified",
+      "requirements_complete": false,
       "eligibility_automation_ready": false
     }
   },
@@ -27,21 +55,14 @@
     "name": "Global Korea Scholarship - Undergraduate",
     "provider": "Government of South Korea",
     "country": "South Korea",
-    "countries": [
-      "South Korea"
-    ],
+    "countries": ["South Korea"],
     "funding_type": "government_scholarship",
-    "eligible_degree_levels": [
-      "bachelor"
-    ],
-    "fields": [
-      "multiple_fields"
-    ],
-    "source_ids": [
-      "src_gks"
-    ],
+    "eligible_degree_levels": ["bachelor"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_gks"],
     "verification": {
       "status": "program_existence_verified",
+      "requirements_complete": false,
       "eligibility_automation_ready": false
     }
   },
@@ -50,22 +71,14 @@
     "name": "Global Korea Scholarship - Graduate",
     "provider": "Government of South Korea",
     "country": "South Korea",
-    "countries": [
-      "South Korea"
-    ],
+    "countries": ["South Korea"],
     "funding_type": "government_scholarship",
-    "eligible_degree_levels": [
-      "master",
-      "phd"
-    ],
-    "fields": [
-      "multiple_fields"
-    ],
-    "source_ids": [
-      "src_gks"
-    ],
+    "eligible_degree_levels": ["master", "phd"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_gks"],
     "verification": {
       "status": "program_existence_verified",
+      "requirements_complete": false,
       "eligibility_automation_ready": false
     }
   },
@@ -74,21 +87,95 @@
     "name": "DAAD Study Scholarships - Master Studies",
     "provider": "DAAD",
     "country": "Germany",
-    "countries": [
-      "Germany"
-    ],
+    "countries": ["Germany"],
     "funding_type": "government_supported_scholarship",
-    "eligible_degree_levels": [
-      "master"
-    ],
-    "fields": [
-      "multiple_fields"
-    ],
-    "source_ids": [
-      "src_daad_master"
-    ],
+    "eligible_degree_levels": ["master"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_daad_master"],
     "verification": {
       "status": "program_existence_verified",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "daad_stem",
+    "name": "DAAD Study Scholarships for STEM Disciplines",
+    "provider": "DAAD",
+    "country": "Germany",
+    "countries": ["Germany"],
+    "funding_type": "government_supported_scholarship",
+    "eligible_degree_levels": ["master"],
+    "fields": [
+      "computer_science",
+      "artificial_intelligence",
+      "machine_learning",
+      "data_science",
+      "software_engineering",
+      "cybersecurity",
+      "information_technology",
+      "mathematics",
+      "statistics",
+      "electrical_engineering"
+    ],
+    "source_ids": ["src_daad_stem"],
+    "notes": "Funding targets qualifying STEM master's programmes. The listed fields are discovery categories, not confirmation that every programme in those fields qualifies. The exact programme, applicant-country and intake restrictions must be checked.",
+    "verification": {
+      "status": "program_existence_verified",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "daad_epos",
+    "name": "DAAD Development-Related Postgraduate Courses (EPOS)",
+    "provider": "DAAD",
+    "country": "Germany",
+    "countries": ["Germany"],
+    "funding_type": "government_supported_scholarship",
+    "eligible_degree_levels": ["master", "phd"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_daad_epos"],
+    "notes": "Only designated development-related postgraduate courses are supported. Applicants generally need at least two years of qualifying professional experience. Doctoral funding is exceptional. Not all CS or AI programmes qualify.",
+    "verification": {
+      "status": "program_existence_verified",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "nus_research_scholarship",
+    "name": "NUS Research Scholarship",
+    "provider": "National University of Singapore",
+    "university": "National University of Singapore",
+    "country": "Singapore",
+    "countries": ["Singapore"],
+    "funding_type": "university_research_scholarship",
+    "eligible_degree_levels": ["master", "phd"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_nus_research"],
+    "notes": "Research degree funding. A coursework-only master's programme should not automatically be considered eligible.",
+    "verification": {
+      "status": "program_existence_verified",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false
+    }
+  },
+  {
+    "id": "nus_asean_research_scholarship",
+    "name": "NUS ASEAN Research Scholarship",
+    "provider": "National University of Singapore",
+    "university": "National University of Singapore",
+    "country": "Singapore",
+    "countries": ["Singapore"],
+    "funding_type": "university_research_scholarship",
+    "eligible_degree_levels": ["phd"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_nus_asean"],
+    "notes": "The official scholarship listing targets PhD students from qualifying ASEAN countries other than Singapore. Citizenship and research programme conditions require verification.",
+    "verification": {
+      "status": "program_existence_verified",
+      "requirements_complete": false,
       "eligibility_automation_ready": false
     }
   },
@@ -97,21 +184,14 @@
     "name": "Erasmus Mundus Joint Masters Scholarships",
     "provider": "European Union",
     "country": "Multiple countries",
-    "countries": [
-      "Multiple countries"
-    ],
+    "countries": ["Multiple countries"],
     "funding_type": "international_scholarship",
-    "eligible_degree_levels": [
-      "master"
-    ],
-    "fields": [
-      "multiple_fields"
-    ],
-    "source_ids": [
-      "src_erasmus"
-    ],
+    "eligible_degree_levels": ["master"],
+    "fields": ["multiple_fields"],
+    "source_ids": ["src_erasmus"],
     "verification": {
       "status": "program_existence_verified",
+      "requirements_complete": false,
       "eligibility_automation_ready": false
     }
   }

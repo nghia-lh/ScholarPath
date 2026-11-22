@@ -3,45 +3,102 @@
   {
     "id": "tuebingen_ml_admission_2027",
     "program_id": "tuebingen_msc_machine_learning",
+    "country": "Germany",
     "source_type": "official_university_website",
-    "title": "Machine Learning Admission and Application",
+    "title": "University of Tübingen - MSc Machine Learning Admission",
     "url": "https://uni-tuebingen.de/en/166353",
     "verified_at": "2026-11-22",
     "status": "official_source_reviewed",
-    "notes": "Official admission requirements for the 2027/2028 intake. Includes academic background, ECTS, German grade, English language proofs, APS applicability and application dates."
+    "notes": "Programme-specific admission requirements. Automated eligibility remains unavailable until all mandatory requirements are represented."
   },
   {
     "id": "src_mext",
+    "country": "Japan",
     "source_type": "official_government",
     "title": "Japanese Government MEXT Scholarships",
     "url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
-    "status": "program_existence_verified",
-    "notes": "General scholarship source. Specific eligibility must be checked against the applicable application year and embassy or university recruitment guidance."
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "General MEXT scholarship categories. Eligibility and application routes must be checked for each scholarship category and recruitment year."
+  },
+  {
+    "id": "src_jasso",
+    "country": "Japan",
+    "source_type": "official_government_agency",
+    "title": "JASSO Scholarships",
+    "url": "https://www.studyinjapan.go.jp/en/planning/scholarships/jasso-scholarships/",
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "Includes the Monbukagakusho Honors Scholarship for Privately Financed International Students. Application and recommendation arrangements depend on the institution."
   },
   {
     "id": "src_gks",
+    "country": "South Korea",
     "source_type": "official_government",
-    "title": "Global Korea Scholarship",
+    "title": "Global Korea Scholarship - Study in Korea",
     "url": "https://www.studyinkorea.go.kr/graduate/plan/scholarship.do?tab=etc-tab1",
-    "status": "program_existence_verified",
-    "notes": "General GKS source. Undergraduate and graduate eligibility must be checked against their respective current application guidelines."
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "General GKS programme information. Detailed undergraduate and graduate application guidelines must be verified for each cycle."
   },
   {
     "id": "src_daad_master",
+    "country": "Germany",
     "source_type": "official_scholarship_provider",
-    "title": "DAAD Study Scholarships - Master Studies for All Academic Disciplines",
+    "title": "DAAD - Study Scholarships for Master Studies",
     "url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50026200",
-    "status": "official_source_reviewed",
     "verified_at": "2026-11-22",
-    "notes": "The official DAAD listing describes eligibility, required documents and acceptable evidence of language proficiency. Individual university admission requirements must be checked separately."
+    "status": "official_source_reviewed",
+    "notes": "DAAD scholarship programme. Applicant-country restrictions and programme-specific requirements must be evaluated separately."
+  },
+  {
+    "id": "src_daad_stem",
+    "country": "Germany",
+    "source_type": "official_scholarship_provider",
+    "title": "DAAD - Study Scholarships for STEM Disciplines",
+    "url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=57742130",
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "Master's funding for qualifying STEM disciplines, including computer science. Country eligibility, intake and university admission must be checked."
+  },
+  {
+    "id": "src_daad_epos",
+    "country": "Germany",
+    "source_type": "official_scholarship_provider",
+    "title": "DAAD - Development-Related Postgraduate Courses (EPOS)",
+    "url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=50076777",
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "Restricted to designated development-related postgraduate courses and qualifying applicants. Professional experience is relevant."
+  },
+  {
+    "id": "src_nus_research",
+    "country": "Singapore",
+    "source_type": "official_university_website",
+    "title": "NUS Research Scholarship",
+    "url": "https://nusgs.nus.edu.sg/scholarships/nus-research-scholarship",
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "Financial support for eligible graduate research students. Research admission and award conditions require separate assessment."
+  },
+  {
+    "id": "src_nus_asean",
+    "country": "Singapore",
+    "source_type": "official_university_website",
+    "title": "NUS ASEAN Research Scholarship",
+    "url": "https://nusgs.nus.edu.sg/scholarships/nus-asean-research-scholarship",
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "Research scholarship for qualifying ASEAN applicants, excluding Singapore. The current scholarship listing identifies PhD students."
   },
   {
     "id": "src_erasmus",
+    "country": "Multiple countries",
     "source_type": "official_european_union",
     "title": "Erasmus Mundus Joint Masters",
     "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
-    "status": "official_source_reviewed",
     "verified_at": "2026-11-22",
-    "notes": "Programme-level overview. Admission and scholarship selection rules are specific to each participating joint master's programme."
+    "status": "official_source_reviewed",
+    "notes": "Programme-level overview. Specific admissions and scholarship eligibility depend on each joint master's consortium."
   }
 ]
