@@ -1,3 +1,4 @@
+
 [
   {
     "id": "tuebingen_ml_admission_2027",
@@ -5,27 +6,42 @@
     "source_type": "official_university_website",
     "title": "Machine Learning Admission and Application",
     "url": "https://uni-tuebingen.de/en/166353",
-    "verified_at": "2026-11-20",
-    "status": "verified_source"
+    "verified_at": "2026-11-22",
+    "status": "official_source_reviewed",
+    "notes": "Official admission requirements for the 2027/2028 intake. Includes academic background, ECTS, German grade, English language proofs, APS applicability and application dates."
   },
   {
-    "source_id": "src_mext",
+    "id": "src_mext",
     "source_type": "official_government",
-    "url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/"
+    "title": "Japanese Government MEXT Scholarships",
+    "url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+    "status": "program_existence_verified",
+    "notes": "General scholarship source. Specific eligibility must be checked against the applicable application year and embassy or university recruitment guidance."
   },
   {
-    "source_id": "src_gks",
+    "id": "src_gks",
     "source_type": "official_government",
-    "url": "https://www.studyinkorea.go.kr/graduate/plan/scholarship.do?tab=etc-tab1"
+    "title": "Global Korea Scholarship",
+    "url": "https://www.studyinkorea.go.kr/graduate/plan/scholarship.do?tab=etc-tab1",
+    "status": "program_existence_verified",
+    "notes": "General GKS source. Undergraduate and graduate eligibility must be checked against their respective current application guidelines."
   },
   {
-    "source_id": "src_daad_master",
+    "id": "src_daad_master",
     "source_type": "official_scholarship_provider",
-    "url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50026200"
+    "title": "DAAD Study Scholarships - Master Studies for All Academic Disciplines",
+    "url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50026200",
+    "status": "official_source_reviewed",
+    "verified_at": "2026-11-22",
+    "notes": "The official DAAD listing describes eligibility, required documents and acceptable evidence of language proficiency. Individual university admission requirements must be checked separately."
   },
   {
-    "source_id": "src_erasmus",
+    "id": "src_erasmus",
     "source_type": "official_european_union",
-    "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters"
+    "title": "Erasmus Mundus Joint Masters",
+    "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
+    "status": "official_source_reviewed",
+    "verified_at": "2026-11-22",
+    "notes": "Programme-level overview. Admission and scholarship selection rules are specific to each participating joint master's programme."
   }
 ]
