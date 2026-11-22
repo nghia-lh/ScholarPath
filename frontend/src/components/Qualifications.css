@@ -1,0 +1,205 @@
+
+/* ==========================================================
+   SCHOLARPATH — QUALIFICATIONS
+   ========================================================== */
+
+.sp-qualifications {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 24px 0;
+  padding: 22px;
+  background: #fff;
+  border: 1px solid #e0e5ed;
+  border-radius: 18px;
+}
+
+.sp-qualifications-heading {
+  margin-bottom: 19px;
+}
+
+.sp-qualifications-heading h3 {
+  margin: 0 0 11px;
+  color: #182b46;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+
+.sp-qualifications-heading p {
+  margin: 0;
+  color: #708098;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.sp-qualifications-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-qualification-card {
+  padding: 18px;
+  background: #fcfdff;
+  border: 1px solid #dde5f0;
+  border-radius: 14px;
+}
+
+.sp-qualification-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sp-qualification-card-heading h4 {
+  margin: 0;
+  color: #243955;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sp-qualifications .sp-qualification-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #75849a;
+  cursor: pointer;
+}
+
+.sp-qualifications .sp-qualification-remove:hover {
+  color: #c03946;
+  background: #fff1f2;
+  border-color: #f2d1d6;
+}
+
+.sp-qualification-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.sp-qualifications .sp-qualification-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  color: #51647e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sp-qualifications .sp-qualification-fields input,
+.sp-qualifications .sp-qualification-fields select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid #d5deeb;
+  border-radius: 11px;
+  background: #fff;
+  color: #263c58;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  box-shadow: none;
+}
+
+.sp-qualifications .sp-qualification-fields input:focus,
+.sp-qualifications .sp-qualification-fields select:focus {
+  outline: 2px solid #9bb6f5;
+  outline-offset: 1px;
+  border-color: #6d92eb;
+}
+
+.sp-qualifications .sp-qualification-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 43px;
+  margin-top: 14px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #d3dce8;
+  border-radius: 999px;
+  color: #4d617d;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sp-qualifications .sp-qualification-add:hover {
+  background: #f4f7ff;
+  border-color: #b8c9ef;
+  color: #315ce6;
+}
+
+.sp-qualification-add span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.sp-qualifications-divider {
+  height: 1px;
+  margin: 28px 0;
+  background: #e8edf4;
+}
+
+.sp-qualifications .sp-qualification-help-toggle {
+  margin-top: 17px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #315ce6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sp-qualification-guidance {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid #e0e8f5;
+  border-radius: 10px;
+  background: #f7f9fd;
+}
+
+.sp-qualification-guidance p {
+  margin: 0 0 8px;
+  color: #5a6f8b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sp-qualification-guidance p:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 680px) {
+  .sp-qualifications {
+    padding: 16px;
+  }
+
+  .sp-qualification-card {
+    padding: 14px;
+  }
+
+  .sp-qualification-fields {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
