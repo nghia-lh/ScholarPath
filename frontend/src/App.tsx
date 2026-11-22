@@ -30,6 +30,12 @@ import type {
   AcademicTest,
 } from "./components/Qualifications";
 
+import EligibilityTree from "./components/EligibilityTree";
+import type {
+  EligibilityCondition,
+  EligibilityStatus,
+} from "./components/EligibilityTree";
+
 import { discoverPrograms } from "./utils/programDiscovery";
 
 import {
@@ -83,6 +89,7 @@ const DEFAULT_COUNTRIES = [
 type Verification = {
   status?: string;
   eligibility_automation_ready?: boolean;
+  requirements_complete?: boolean;
 };
 
 type Program = {
@@ -100,6 +107,7 @@ type Scholarship = {
   id: string;
   name?: string;
   provider?: string;
+  university?: string;
   country?: string;
   countries?: string[];
   funding_type?: string;
@@ -117,31 +125,22 @@ type ProfileForm = {
   budget_usd: string;
 };
 
-type EligibilityStatus =
-  | "satisfied"
-  | "violated"
-  | "unknown";
-
-type EvaluationCondition = {
-  field: string;
-  status: EligibilityStatus;
-  expected?: unknown;
-  actual?: unknown;
-  note?: string | null;
-  source_ids?: string[];
-};
-
 type EvaluationItem = {
   target_id: string;
-  target_type: string;
+
+  // Backend returns "admission", not "program".
+  target_type: "admission" | "scholarship";
+
   status: EligibilityStatus;
   reason?: string;
   evaluation_performed: boolean;
-  conditions: EvaluationCondition[];
+  reasoning_engine?: string;
+  conditions: EligibilityCondition[];
 };
 
 type EvaluationResponse = {
   overall_status: EligibilityStatus;
+  reasoning_engine?: string;
   results: EvaluationItem[];
   note?: string;
 };
@@ -153,9 +152,11 @@ type Assessment = {
   subtitle: string;
   status: EligibilityStatus;
   reason: string;
-  conditions: EvaluationCondition[];
-  error?: string;
+  conditions: EligibilityCondition[];
+  evaluationPerformed: boolean;
+  reasoningEngine?: string;
   geographyUncertain?: boolean;
+  error?: string;
 };
 
 // ==========================================================
@@ -215,30 +216,6 @@ function isInvalidNumber(value: string): boolean {
   );
 }
 
-function displayValue(value: unknown): string {
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-    return "Not provided";
-  }
-
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
-
-  return String(value);
-}
-
-function displayField(value: string): string {
-  return value
-    .replace(/_/g, " ")
-    .replace(/\b\w/g, (character) =>
-      character.toUpperCase()
-    );
-}
-
 function displayDegree(value?: string): string {
   switch (value) {
     case "bachelor":
@@ -252,7 +229,9 @@ function displayDegree(value?: string): string {
   }
 }
 
-function normalizedStatus(value: unknown): EligibilityStatus {
+function normalizeStatus(
+  value: unknown
+): EligibilityStatus {
   if (value === "satisfied" || value === "violated") {
     return value;
   }
@@ -280,19 +259,20 @@ function statusCount(
   items: Assessment[],
   status: EligibilityStatus
 ): number {
-  return items.filter((item) => item.status === status).length;
+  return items.filter(
+    (item) => item.status === status
+  ).length;
 }
 
 function qualificationYearIsValid(value: string): boolean {
   if (!value.trim()) return true;
 
   const year = Number(value);
-  const currentYear = new Date().getFullYear();
 
   return (
     Number.isInteger(year) &&
     year >= 1950 &&
-    year <= currentYear
+    year <= new Date().getFullYear()
   );
 }
 
@@ -302,11 +282,17 @@ function getQualificationError(
 ): string | null {
   for (const item of languages) {
     if (!item.score.trim()) {
-      return `Please provide the score/level for ${item.certificate}, or remove the empty certificate.`;
+      return (
+        `Please enter a score or level for ` +
+        `${item.certificate}, or remove the empty certificate.`
+      );
     }
 
     if (!qualificationYearIsValid(item.test_year)) {
-      return `Please enter a valid test year for ${item.certificate}.`;
+      return (
+        `Please enter a valid test year for ` +
+        `${item.certificate}.`
+      );
     }
 
     if (
@@ -321,21 +307,20 @@ function getQualificationError(
         score > 9 ||
         score * 2 !== Math.round(score * 2)
       ) {
-        return "IELTS overall must be between 0 and 9 in 0.5-band increments.";
+        return (
+          "IELTS overall must be between 0 and 9 " +
+          "in 0.5-band increments."
+        );
       }
-    }
-
-    if (
-      item.certificate === "TOEFL iBT" &&
-      !Number.isFinite(toOptionalNumber(item.score))
-    ) {
-      return "Please enter a numeric TOEFL iBT score.";
     }
   }
 
   for (const item of academics) {
     if (!item.score.trim()) {
-      return `Please provide the score for ${item.exam}, or remove the empty test.`;
+      return (
+        `Please enter a score for ${item.exam}, ` +
+        "or remove the empty test."
+      );
     }
 
     if (!qualificationYearIsValid(item.test_year)) {
@@ -352,7 +337,10 @@ function getQualificationError(
         score > 1600 ||
         score % 10 !== 0
       ) {
-        return "SAT total score must be between 400 and 1600, in increments of 10.";
+        return (
+          "SAT total score must be between 400 and 1600, " +
+          "in increments of 10."
+        );
       }
     }
 
@@ -374,13 +362,11 @@ function getQualificationError(
 }
 
 function getLegacyIelts(
-  languages: LanguageCertificate[]
+  certificates: LanguageCertificate[]
 ): number | null {
-  // Compatibility with the current evaluator.
-  // Only IELTS Academic supplies this legacy field.
-  // No TOEIC/TOEFL/SAT score is converted into IELTS.
-
-  const record = languages.find(
+  // Only IELTS Academic can populate the legacy field.
+  // Other language/academic tests are never converted.
+  const record = certificates.find(
     (item) =>
       item.certificate === "IELTS Academic" &&
       item.score.trim() !== ""
@@ -402,9 +388,10 @@ async function fetchJson<T>(
   let response: Response;
 
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      signal,
-    });
+    response = await fetch(
+      `${API_URL}${path}`,
+      { signal }
+    );
   } catch (caught) {
     if (signal.aborted) throw caught;
 
@@ -422,7 +409,7 @@ async function fetchJson<T>(
   return (await response.json()) as T;
 }
 
-async function evaluateTarget(
+async function evaluateTargetApi(
   applicant: Record<string, unknown>,
   programId: string | null,
   scholarshipId: string | null
@@ -453,12 +440,15 @@ async function evaluateTarget(
   }
 
   if (!response.ok) {
-    const detail =
+    let detail = `HTTP ${response.status}`;
+
+    if (
       data &&
       typeof data === "object" &&
       "detail" in data
-        ? displayValue(data.detail)
-        : `HTTP ${response.status}`;
+    ) {
+      detail = JSON.stringify(data.detail);
+    }
 
     throw new Error(detail);
   }
@@ -479,12 +469,12 @@ async function evaluateTarget(
 
 function findEvaluationItem(
   response: EvaluationResponse,
-  id: string,
-  type: "program" | "scholarship"
+  targetId: string,
+  type: "admission" | "scholarship"
 ): EvaluationItem | undefined {
   return response.results.find(
     (item) =>
-      item.target_id === id &&
+      item.target_id === targetId &&
       item.target_type === type
   );
 }
@@ -494,15 +484,16 @@ function assessmentStatus(
   automationReady: boolean
 ): EligibilityStatus {
   if (!automationReady) return "unknown";
+
   if (!item || item.evaluation_performed !== true) {
     return "unknown";
   }
 
-  return normalizedStatus(item.status);
+  return normalizeStatus(item.status);
 }
 
 // ==========================================================
-// 6. ASSESSMENTS
+// 6. EVALUATE PROGRAMS AND SCHOLARSHIPS
 // ==========================================================
 
 async function assessProgram(
@@ -523,36 +514,50 @@ async function assessProgram(
   };
 
   try {
-    const response = await evaluateTarget(
+    const response = await evaluateTargetApi(
       applicant,
       program.id,
       null
     );
 
+    // FIX: Backend returns "admission".
     const item = findEvaluationItem(
       response,
       program.id,
-      "program"
+      "admission"
     );
 
     const ready =
       program.verification
-        ?.eligibility_automation_ready === true;
+        ?.eligibility_automation_ready === true &&
+      program.verification
+        ?.requirements_complete === true;
+
+    const status = assessmentStatus(
+      item,
+      ready
+    );
 
     return {
       ...base,
-      status: assessmentStatus(item, ready),
+      status,
+      evaluationPerformed:
+        ready && item?.evaluation_performed === true,
+      reasoningEngine: item?.reasoning_engine,
       reason: !ready
         ? "Verified admission requirements are not complete enough for a final automated determination."
         : item?.reason ||
-          response.note ||
           "More information is required.",
-      conditions: item?.conditions ?? [],
+      conditions:
+        item?.evaluation_performed === true
+          ? item.conditions ?? []
+          : [],
     };
   } catch (caught) {
     return {
       ...base,
       status: "unknown",
+      evaluationPerformed: false,
       reason: "Program evaluation could not be completed.",
       conditions: [],
       error: errorMessage(caught),
@@ -563,12 +568,12 @@ async function assessProgram(
 async function assessScholarship(
   applicant: Record<string, unknown>,
   scholarship: Scholarship,
-  selectedCountries: string[]
+  countries: string[]
 ): Promise<Assessment> {
   const geographyUncertain =
     scholarshipGeographyUncertain(
       scholarship,
-      selectedCountries
+      countries
     );
 
   const base = {
@@ -586,7 +591,7 @@ async function assessScholarship(
   };
 
   try {
-    const response = await evaluateTarget(
+    const response = await evaluateTargetApi(
       applicant,
       null,
       scholarship.id
@@ -600,27 +605,37 @@ async function assessScholarship(
 
     const ready =
       scholarship.verification
-        ?.eligibility_automation_ready === true;
+        ?.eligibility_automation_ready === true &&
+      scholarship.verification
+        ?.requirements_complete === true;
+
+    const evaluated =
+      ready && item?.evaluation_performed === true;
+
+    const status = geographyUncertain
+      ? "unknown"
+      : assessmentStatus(item, ready);
 
     return {
       ...base,
-      status: assessmentStatus(
-        item,
-        ready && !geographyUncertain
-      ),
+      status,
+      evaluationPerformed: evaluated,
+      reasoningEngine: item?.reasoning_engine,
       reason: geographyUncertain
-        ? "Geographic coverage of this scholarship must be verified for the selected destinations."
+        ? "The scholarship's geographical coverage still needs verification for the selected destinations."
         : !ready
           ? "Verified scholarship eligibility rules are not yet complete."
           : item?.reason ||
-            response.note ||
             "More information is required.",
-      conditions: item?.conditions ?? [],
+      conditions: evaluated
+        ? item?.conditions ?? []
+        : [],
     };
   } catch (caught) {
     return {
       ...base,
       status: "unknown",
+      evaluationPerformed: false,
       reason: "Scholarship evaluation could not be completed.",
       conditions: [],
       error: errorMessage(caught),
@@ -641,6 +656,7 @@ async function evaluateInBatches<T, R>(
     index += batchSize
   ) {
     const batch = items.slice(index, index + batchSize);
+
     const evaluated = await Promise.all(
       batch.map(evaluator)
     );
@@ -652,80 +668,83 @@ async function evaluateInBatches<T, R>(
 }
 
 // ==========================================================
-// 7. RESULT COMPONENTS
+// 7. RESULTS
 // ==========================================================
 
-function ResultCard({ item }: { item: Assessment }) {
+function ResultCard({
+  item,
+}: {
+  item: Assessment;
+}) {
+  const hasConditions =
+    item.evaluationPerformed &&
+    item.conditions.length > 0;
+
   return (
     <article className="result-item">
       <div className="result-heading">
         <strong>{item.name}</strong>
 
-        <span className={`status-tag ${item.status}`}>
+        <span
+          className={`status-tag ${item.status}`}
+        >
           {STATUS_LABELS[item.status]}
         </span>
       </div>
 
-      <p className="helper-text">{item.subtitle}</p>
+      <p className="helper-text">
+        {item.subtitle}
+      </p>
+
       <p>{item.reason}</p>
 
       {item.geographyUncertain && (
         <p className="helper-text">
-          Geographic applicability is provisional.
+          Destination eligibility is provisional and
+          must be verified independently.
         </p>
       )}
 
       {item.error && (
-        <p className="error-message">{item.error}</p>
+        <p
+          className="error-message"
+          role="alert"
+        >
+          {item.error}
+        </p>
       )}
 
-      {item.conditions.map((condition, index) => {
-        const status = normalizedStatus(
-          condition.status
-        );
+      {hasConditions ? (
+        <EligibilityTree
+          title={
+            item.type === "program"
+              ? "Admission Requirements"
+              : "Scholarship Eligibility Requirements"
+          }
+          conditions={item.conditions}
+        />
+      ) : (
+        <div className="profile-completeness-notice">
+          <strong>
+            Detailed Eligibility Assessment Unavailable
+          </strong>
 
-        return (
-          <div
-            className={`logic-check ${status}`}
-            key={`${condition.field}-${index}`}
-          >
-            <span
-              className="logic-icon"
-              aria-hidden="true"
-            >
-              {status === "satisfied"
-                ? "✓"
-                : status === "violated"
-                  ? "×"
-                  : "?"}
-            </span>
+          <p>
+            This opportunity does not yet have a
+            complete evaluated rule set. ScholarPath
+            cannot confirm eligibility from the
+            available information.
+          </p>
+        </div>
+      )}
 
-            <div className="logic-content">
-              <div className="logic-heading">
-                <strong>
-                  {displayField(condition.field)}
-                </strong>
-
-                <span className={`status-tag ${status}`}>
-                  {STATUS_LABELS[status]}
-                </span>
-              </div>
-
-              <p>
-                Required: {displayValue(condition.expected)}
-                {" · "}
-                Provided: {displayValue(condition.actual)}
-              </p>
-
-              {condition.note && (
-                <p className="logic-explanation">
-                  {condition.note}
-                </p>
-              )}
-            </div>
-          </div>
-        );
-      })}
+      {item.evaluationPerformed &&
+        item.reasoningEngine && (
+          <p className="helper-text">
+            Reasoning engine:{" "}
+            {item.reasoningEngine}
+          </p>
+        )}
     </article>
   );
 }
@@ -754,6 +773,7 @@ function ResultSection({
 
       <div className="program-discovery-summary">
         <strong>{items.length}</strong>
+
         <span>
           opportunities screened ·{" "}
           {statusCount(items, "satisfied")} satisfied ·{" "}
@@ -783,10 +803,6 @@ function ResultSection({
 // ==========================================================
 
 export default function App() {
-  // --------------------------------------------------------
-  // Catalog
-  // --------------------------------------------------------
-
   const [programs, setPrograms] =
     useState<Program[]>([]);
 
@@ -804,10 +820,6 @@ export default function App() {
 
   const [catalogError, setCatalogError] =
     useState("");
-
-  // --------------------------------------------------------
-  // Student profile
-  // --------------------------------------------------------
 
   const [profile, setProfile] =
     useState<ProfileForm>({
@@ -829,10 +841,6 @@ export default function App() {
     ...EMPTY_RESEARCH_PROPOSAL,
   });
 
-  // --------------------------------------------------------
-  // NEW: Qualifications
-  // --------------------------------------------------------
-
   const [
     languageCertificates,
     setLanguageCertificates,
@@ -843,20 +851,13 @@ export default function App() {
     setAcademicTests,
   ] = useState<AcademicTest[]>([]);
 
-  // --------------------------------------------------------
-  // Destination selection
-  // --------------------------------------------------------
-
   const [
     selectedCountries,
     setSelectedCountries,
   ] = useState<string[]>([]);
 
-  const [programId, setProgramId] = useState("");
-
-  // --------------------------------------------------------
-  // Analysis
-  // --------------------------------------------------------
+  const [programId, setProgramId] =
+    useState("");
 
   const [
     programResults,
@@ -875,6 +876,7 @@ export default function App() {
     useState(false);
 
   const [error, setError] = useState("");
+
   const [sampleLoaded, setSampleLoaded] =
     useState(false);
 
@@ -886,8 +888,10 @@ export default function App() {
 
   const analysisVersionRef = useRef(0);
 
+  const analysisLockRef = useRef(false);
+
   // ========================================================
-  // 9. LOAD BACKEND CATALOGS
+  // 9. LOAD CATALOG
   // ========================================================
 
   useEffect(() => {
@@ -953,7 +957,9 @@ export default function App() {
 
       if (scholarshipResult.status === "fulfilled") {
         setScholarships(
-          Array.isArray(scholarshipResult.value.scholarships)
+          Array.isArray(
+            scholarshipResult.value.scholarships
+          )
             ? scholarshipResult.value.scholarships
             : []
         );
@@ -991,7 +997,7 @@ export default function App() {
   }, []);
 
   // ========================================================
-  // 10. COUNTRY AND OPPORTUNITY DISCOVERY
+  // 10. DISCOVERY
   // ========================================================
 
   const availableCountries = useMemo(() => {
@@ -1002,6 +1008,7 @@ export default function App() {
           (country): country is string =>
             Boolean(country)
         ),
+
       ...scholarships.flatMap((scholarship) => [
         ...(scholarship.countries ?? []),
         ...(scholarship.country
@@ -1035,7 +1042,8 @@ export default function App() {
     const matching = discoverPrograms(programs, {
       country: "",
       degreeLevel: profile.target_degree_level,
-      targetFieldId: profile.target_field_of_study,
+      targetFieldId:
+        profile.target_field_of_study,
       academicFields,
     });
 
@@ -1144,7 +1152,7 @@ export default function App() {
   ]);
 
   // ========================================================
-  // 12. CLEAR OLD RESULTS
+  // 12. INVALIDATE OLD RESULTS
   // ========================================================
 
   function clearEvaluation() {
@@ -1198,7 +1206,7 @@ export default function App() {
   }
 
   // ========================================================
-  // 13. RESET / SAMPLE
+  // 13. RESET AND SAMPLE
   // ========================================================
 
   function resetAll() {
@@ -1224,7 +1232,6 @@ export default function App() {
       ...EMPTY_RESEARCH_PROPOSAL,
     });
 
-    // Explicitly labeled example, not a real certificate.
     setLanguageCertificates([
       {
         id: "sample-ielts",
@@ -1257,7 +1264,7 @@ export default function App() {
   ) {
     event.preventDefault();
 
-    if (analyzing) return;
+    if (analysisLockRef.current) return;
 
     clearEvaluation();
 
@@ -1289,13 +1296,15 @@ export default function App() {
     }
 
     const gpa = toOptionalNumber(profile.gpa);
+
     const budget = toOptionalNumber(
       profile.budget_usd
     );
 
     if (
       gpa !== null &&
-      (gpa < 0 || gpa > Number(profile.gpa_scale))
+      (gpa < 0 ||
+        gpa > Number(profile.gpa_scale))
     ) {
       setError(
         "GPA must be within the selected grading scale."
@@ -1304,7 +1313,9 @@ export default function App() {
     }
 
     if (budget !== null && budget < 0) {
-      setError("Annual budget cannot be negative.");
+      setError(
+        "Annual budget cannot be negative."
+      );
       return;
     }
 
@@ -1319,13 +1330,18 @@ export default function App() {
     }
 
     const applicant: Record<string, unknown> = {
-      nationality: profile.nationality.trim() || null,
+      nationality:
+        profile.nationality.trim() || null,
+
       previous_field_of_study:
         profile.previous_field_of_study || null,
+
       target_field_of_study:
         profile.target_field_of_study || null,
+
       degree_level:
         profile.target_degree_level || null,
+
       gpa,
       gpa_scale: profile.gpa_scale,
       budget_usd: budget,
@@ -1333,7 +1349,7 @@ export default function App() {
       // Compatibility with existing IELTS rules.
       ielts: getLegacyIelts(languageCertificates),
 
-      // Structured qualifications for future reasoning.
+      // Structured qualifications used in Module 11A.
       language_certificates:
         removeLocalIds(languageCertificates).map(
           (item) => ({
@@ -1357,8 +1373,10 @@ export default function App() {
         ),
 
       research_papers: removeLocalIds(papers),
+
       research_experiences:
         removeLocalIds(researchExperiences),
+
       research_proposal: researchProposal.status
         ? { ...researchProposal }
         : null,
@@ -1366,13 +1384,16 @@ export default function App() {
 
     const version = analysisVersionRef.current;
 
+    analysisLockRef.current = true;
     setAnalyzing(true);
 
     try {
-      const assessedPrograms = await evaluateInBatches(
-        visiblePrograms,
-        (program) => assessProgram(applicant, program)
-      );
+      const assessedPrograms =
+        await evaluateInBatches(
+          visiblePrograms,
+          (program) =>
+            assessProgram(applicant, program)
+        );
 
       if (analysisVersionRef.current !== version) {
         return;
@@ -1422,12 +1443,13 @@ export default function App() {
         setError(errorMessage(caught));
       }
     } finally {
+      analysisLockRef.current = false;
       setAnalyzing(false);
     }
   }
 
   // ========================================================
-  // 15. SUMMARY VALUES
+  // 15. RESULT SUMMARY
   // ========================================================
 
   const allResults = [
@@ -1441,7 +1463,8 @@ export default function App() {
     (item) => item.status !== "unknown"
   ).length;
 
-  const unknownCount = screeningTotal - determinateCount;
+  const unknownCount =
+    screeningTotal - determinateCount;
 
   // ========================================================
   // 16. RENDER
@@ -1464,6 +1487,7 @@ export default function App() {
             }`}
           >
             <span className="status-dot" />
+
             {catalogLoading
               ? "Checking Connection"
               : apiReady && !catalogError
@@ -1520,8 +1544,13 @@ export default function App() {
             </div>
 
             <div className="hero-features">
-              <span>Transparent eligibility reasoning</span>
-              <span>International opportunities</span>
+              <span>
+                Transparent eligibility reasoning
+              </span>
+
+              <span>
+                International opportunities
+              </span>
             </div>
           </div>
 
@@ -1550,20 +1579,27 @@ export default function App() {
 
             <div className="snapshot-detail">
               <span>Recorded Programs</span>
+
               <strong>
-                {catalogLoading ? "..." : programs.length}
+                {catalogLoading
+                  ? "..."
+                  : programs.length}
               </strong>
             </div>
 
             <div className="snapshot-detail">
               <span>Recorded Scholarships</span>
+
               <strong>
-                {catalogLoading ? "..." : scholarships.length}
+                {catalogLoading
+                  ? "..."
+                  : scholarships.length}
               </strong>
             </div>
 
             <div className="snapshot-detail">
               <span>Program Destinations</span>
+
               <strong>
                 {catalogLoading
                   ? "..."
@@ -1579,7 +1615,10 @@ export default function App() {
         </section>
 
         {catalogError && (
-          <div className="error-message" role="alert">
+          <div
+            className="error-message"
+            role="alert"
+          >
             Catalog loading error: {catalogError}
           </div>
         )}
@@ -1588,7 +1627,7 @@ export default function App() {
 
         <form onSubmit={analyzeProfile}>
           <div className="workspace redesigned-workspace">
-            {/* PROFILE */}
+            {/* ACADEMIC PROFILE */}
 
             <section
               className="panel profile-panel"
@@ -1600,9 +1639,11 @@ export default function App() {
 
                 <div>
                   <h2>Build Your Academic Profile</h2>
+
                   <p>
-                    Tell us about your academic background,
-                    qualifications and research experience.
+                    Tell us about your academic
+                    background, qualifications and
+                    research experience.
                   </p>
                 </div>
               </div>
@@ -1617,6 +1658,7 @@ export default function App() {
 
               <label>
                 Nationality
+
                 <input
                   type="text"
                   value={profile.nationality}
@@ -1632,16 +1674,28 @@ export default function App() {
 
               <label>
                 Target Degree Level
+
                 <select
                   value={profile.target_degree_level}
                   onChange={(event) =>
                     updateDegree(event.target.value)
                   }
                 >
-                  <option value="">All degree levels</option>
-                  <option value="bachelor">Bachelor's</option>
-                  <option value="master">Master's</option>
-                  <option value="phd">PhD</option>
+                  <option value="">
+                    All degree levels
+                  </option>
+
+                  <option value="bachelor">
+                    Bachelor's
+                  </option>
+
+                  <option value="master">
+                    Master's
+                  </option>
+
+                  <option value="phd">
+                    PhD
+                  </option>
                 </select>
               </label>
 
@@ -1665,6 +1719,7 @@ export default function App() {
                     "target_field_of_study",
                     value
                   );
+
                   setProgramId("");
                 }}
               />
@@ -1672,6 +1727,7 @@ export default function App() {
               <div className="field-grid">
                 <label>
                   GPA
+
                   <input
                     type="number"
                     min="0"
@@ -1722,6 +1778,7 @@ export default function App() {
 
                 <label>
                   Annual Budget (USD)
+
                   <input
                     type="number"
                     min="0"
@@ -1766,10 +1823,10 @@ export default function App() {
                 ))}
               </div>
 
-              {/* NEW LANGUAGE AND ACADEMIC QUALIFICATIONS */}
-
               <Qualifications
-                languageCertificates={languageCertificates}
+                languageCertificates={
+                  languageCertificates
+                }
                 academicTests={academicTests}
                 onLanguageChange={(items) => {
                   setLanguageCertificates(items);
@@ -1830,9 +1887,11 @@ export default function App() {
 
                 <div>
                   <h2>Discover Programs</h2>
+
                   <p>
-                    Explore programs across your preferred
-                    destinations and academic fields.
+                    Explore programs across your
+                    preferred destinations and
+                    academic fields.
                   </p>
                 </div>
               </div>
@@ -1855,8 +1914,10 @@ export default function App() {
                     ? "..."
                     : visiblePrograms.length}
                 </strong>
+
                 <span>
-                  recorded programs match the current filters
+                  recorded programs match the
+                  current filters
                 </span>
               </div>
 
@@ -1865,7 +1926,9 @@ export default function App() {
                   "other" && (
                   <p className="academic-filter-caption">
                     Target field:{" "}
-                    <strong>{selectedField.name}</strong>
+                    <strong>
+                      {selectedField.name}
+                    </strong>
                   </p>
                 )}
 
@@ -1873,14 +1936,16 @@ export default function App() {
                 !catalogLoading &&
                 !catalogError && (
                   <p className="academic-no-results">
-                    No recorded university programs match
-                    these filters. This does not imply
-                    that no opportunities exist worldwide.
+                    No recorded university programs
+                    match these filters. This does
+                    not imply that no opportunities
+                    exist worldwide.
                   </p>
                 )}
 
               <label>
                 University Program (Optional)
+
                 <select
                   value={programId}
                   onChange={(event) => {
@@ -1934,16 +1999,18 @@ export default function App() {
                 </div>
               )}
 
-              {/* SCHOLARSHIPS */}
+              {/* SCHOLARSHIP DISCOVERY */}
 
               <div className="section-heading second-heading">
                 <span className="step">03</span>
 
                 <div>
                   <h2>Explore Scholarships</h2>
+
                   <p>
-                    Screen recorded funding opportunities
-                    independently from university admission.
+                    Screen recorded funding
+                    opportunities independently
+                    from university admission.
                   </p>
                 </div>
               </div>
@@ -1956,8 +2023,8 @@ export default function App() {
                 </strong>
 
                 <span>
-                  recorded scholarships match destination
-                  and degree preferences
+                  recorded scholarships match
+                  destination and degree preferences
                 </span>
               </div>
 
@@ -1993,10 +2060,10 @@ export default function App() {
               )}
 
               <p className="helper-text">
-                Scholarship eligibility is separate from
-                program admission. Scholarship funding
-                for a specific university program must
-                be verified independently.
+                Scholarship eligibility is separate
+                from program admission. Scholarship
+                funding for a specific university
+                program must be verified independently.
               </p>
 
               {/* PROFILE GUIDANCE */}
@@ -2011,19 +2078,20 @@ export default function App() {
                   </strong>
 
                   <p>
-                    You can explore opportunities with
-                    your current profile. Additional
-                    information can improve screening
-                    when an opportunity has verified rules.
+                    You can explore opportunities
+                    with your current profile.
+                    Additional information can improve
+                    screening when an opportunity
+                    has verified rules.
                   </p>
 
-                  <p>
-                    Suggested information:
-                  </p>
+                  <p>Suggested information:</p>
 
                   <ul>
                     {profileSuggestions.map((message) => (
-                      <li key={message}>{message}</li>
+                      <li key={message}>
+                        {message}
+                      </li>
                     ))}
                   </ul>
 
@@ -2052,8 +2120,8 @@ export default function App() {
 
               <p className="research-note">
                 ScholarPath evaluates only supported,
-                verified requirements. Missing criteria
-                are reported as Unknown.
+                verified requirements. Missing
+                criteria are reported as Unknown.
               </p>
             </section>
           </div>
@@ -2068,7 +2136,7 @@ export default function App() {
           </div>
         )}
 
-        {/* RESULTS */}
+        {/* EXPLAINABLE RESULTS */}
 
         {hasEvaluated && (
           <section
@@ -2080,16 +2148,21 @@ export default function App() {
               <span className="step">04</span>
 
               <div>
-                <h2>Opportunity Screening Results</h2>
+                <h2>
+                  Opportunity Screening Results
+                </h2>
+
                 <p>
                   Admission and scholarship screening
-                  using the available verified rules.
+                  using available verified rules.
                 </p>
               </div>
             </div>
 
             <div className="program-discovery-summary">
-              <strong>{screeningTotal}</strong>
+              <strong>
+                {screeningTotal}
+              </strong>
 
               <span>
                 opportunities screened ·{" "}
@@ -2099,11 +2172,11 @@ export default function App() {
             </div>
 
             <p className="helper-text">
-              Screening does not guarantee eligibility.
-              Newly added language and academic tests
-              are recorded in the submitted profile but
-              require additional verified reasoning rules
-              before they can affect eligibility decisions.
+              An opportunity is marked Satisfied
+              only when its recorded, complete
+              verified requirement set has been
+              evaluated successfully. This does
+              not guarantee admission or funding.
             </p>
 
             <ResultSection
@@ -2124,8 +2197,9 @@ export default function App() {
               Results are limited to ScholarPath's
               recorded knowledge base. Satisfied
               conditions do not guarantee admission
-              or scholarship funding. Verify each
-              application with official sources.
+              or scholarship funding. Always
+              verify application requirements
+              and deadlines with official sources.
             </p>
           </section>
         )}
