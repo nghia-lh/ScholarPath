@@ -13,6 +13,10 @@ from backend.app.verified_catalog import (
 )
 
 
+# ============================================================
+# 1. EXISTING KNOWLEDGE BASE TESTS
+# ============================================================
+
 def test_real_catalog_integrity():
     result = validate_knowledge_base()
 
@@ -37,6 +41,7 @@ def test_source_lookup():
     )
 
     assert source is not None
+
     assert source["program_id"] == (
         "tuebingen_msc_machine_learning"
     )
@@ -182,8 +187,6 @@ def test_existing_catalog_remains_provisional():
     programs = get_verified_programs()
     scholarships = get_verified_scholarships()
 
-    # Module 12A must not silently activate
-    # automated eligibility decisions.
     for item in programs + scholarships:
         assert (
             item.get("verification", {}).get(
@@ -191,3 +194,137 @@ def test_existing_catalog_remains_provisional():
             )
             is not True
         )
+
+
+# ============================================================
+# 2. NEW EVIDENCE GATE CONSISTENCY TESTS
+# ============================================================
+
+def synthetic_ready_program():
+    """
+    Build a synthetic, metadata-complete program.
+
+    No real Knowledge Base data is modified.
+    """
+
+    source = {
+        "id": "test_source",
+        "url": "https://example.org/official",
+        "source_type": "test",
+    }
+
+    program = {
+        "id": "synthetic_ready_program",
+        "source_ids": ["test_source"],
+        "verification": {
+            "requirements_complete": True,
+            "eligibility_automation_ready": True,
+        },
+        "eligibility_rules": [
+            {
+                "field": "nationality",
+                "operator": "equals",
+                "expected": "Vietnam",
+                "verified": True,
+                "evidence_reviewed": True,
+                "evidence_excerpt": (
+                    "Synthetic reviewed evidence."
+                ),
+                "source_ids": ["test_source"],
+            }
+        ],
+    }
+
+    return program, source
+
+
+def test_ready_catalog_evidence_is_accepted():
+    program, source = synthetic_ready_program()
+
+    result = validate_knowledge_base(
+        programs=[program],
+        scholarships=[],
+        sources=[source],
+    )
+
+    assert result["valid"] is True, result["errors"]
+
+
+def test_ready_catalog_missing_review_is_rejected():
+    program, source = synthetic_ready_program()
+
+    program["eligibility_rules"][0][
+        "evidence_reviewed"
+    ] = False
+
+    result = validate_knowledge_base(
+        programs=[program],
+        scholarships=[],
+        sources=[source],
+    )
+
+    assert result["valid"] is False
+
+    assert any(
+        "evidence not reviewed" in error
+        for error in result["errors"]
+    )
+
+
+def test_ready_catalog_missing_excerpt_is_rejected():
+    program, source = synthetic_ready_program()
+
+    program["eligibility_rules"][0][
+        "evidence_excerpt"
+    ] = ""
+
+    result = validate_knowledge_base(
+        programs=[program],
+        scholarships=[],
+        sources=[source],
+    )
+
+    assert result["valid"] is False
+
+    assert any(
+        "missing evidence excerpt" in error
+        for error in result["errors"]
+    )
+
+
+def test_ready_catalog_with_malformed_source_url_is_rejected():
+    program, source = synthetic_ready_program()
+
+    source["url"] = "https://"
+
+    result = validate_knowledge_base(
+        programs=[program],
+        scholarships=[],
+        sources=[source],
+    )
+
+    assert result["valid"] is False
+
+    assert any(
+        "source URL" in error
+        for error in result["errors"]
+    )
+
+
+def test_malformed_ipv6_url_returns_validation_error_not_exception():
+    program, source = synthetic_ready_program()
+
+    source["url"] = "https://[not-valid-ipv6"
+
+    result = validate_knowledge_base(
+        programs=[program],
+        scholarships=[],
+        sources=[source],
+    )
+
+    assert result["valid"] is False
+
+    assert any(
+        "source URL" in error
+        for error in result["errors"]
+    )

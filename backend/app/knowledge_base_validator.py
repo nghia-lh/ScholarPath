@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlparse
 
+from .source_evidence import audit_target_evidence
 from .verified_catalog import (
     get_verified_programs,
     get_verified_scholarships,
@@ -26,17 +27,28 @@ def valid_source_url(value: Any) -> bool:
     if not isinstance(value, str):
         return False
 
-    parsed = urlparse(value)
+    if not value or any(
+        char.isspace() for char in value
+    ):
+        return False
 
-    return (
-        parsed.scheme == "https"
-        and bool(parsed.netloc)
-        and not parsed.username
-        and not parsed.password
-    )
+    try:
+        parsed = urlparse(value)
+
+        return (
+            parsed.scheme == "https"
+            and bool(parsed.hostname)
+            and parsed.username is None
+            and parsed.password is None
+        )
+
+    except ValueError:
+        return False
 
 
-def source_identifier(source: dict[str, Any]) -> str | None:
+def source_identifier(
+    source: dict[str, Any],
+) -> str | None:
     value = source.get("id")
 
     if isinstance(value, str) and value.strip():
@@ -53,22 +65,29 @@ def collect_rule_errors(
     """
     Recursively validate rule structure and source IDs.
 
-    This is structural validation, not a guarantee that
-    the source actually supports the factual requirement.
+    Structural validation does not prove that a source
+    supports a factual scholarship requirement.
     """
 
     errors: list[str] = []
 
     if not isinstance(rule, dict):
-        return [f"{path}: rule must be an object"]
+        return [
+            f"{path}: rule must be an object"
+        ]
 
     operator = rule.get("operator")
 
     if operator in GROUP_OPERATORS:
         children = rule.get("rules")
 
-        if not isinstance(children, list) or not children:
-            return [f"{path}: rule group must have children"]
+        if (
+            not isinstance(children, list)
+            or not children
+        ):
+            return [
+                f"{path}: rule group must have children"
+            ]
 
         for index, child in enumerate(children):
             errors.extend(
@@ -88,8 +107,13 @@ def collect_rule_errors(
 
     field = rule.get("field")
 
-    if not isinstance(field, str) or not field.strip():
-        errors.append(f"{path}: missing rule field")
+    if (
+        not isinstance(field, str)
+        or not field.strip()
+    ):
+        errors.append(
+            f"{path}: missing rule field"
+        )
 
     if rule.get("verified") is not True:
         errors.append(
@@ -98,15 +122,24 @@ def collect_rule_errors(
 
     references = rule.get("source_ids")
 
-    if not isinstance(references, list) or not references:
+    if (
+        not isinstance(references, list)
+        or not references
+    ):
         errors.append(
             f"{path}: rule has no evidence references"
         )
         return errors
 
     for reference in references:
-        if not isinstance(reference, str) or not reference.strip():
-            errors.append(f"{path}: invalid source ID")
+        if (
+            not isinstance(reference, str)
+            or not reference.strip()
+        ):
+            errors.append(
+                f"{path}: invalid source ID"
+            )
+
         elif reference not in source_ids:
             errors.append(
                 f"{path}: unknown source ID {reference!r}"
@@ -121,9 +154,13 @@ def validate_knowledge_base(
     sources: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """
-    Validate the recorded catalog.
+    Validate the recorded verified catalog.
 
-    Report errors without modifying the original data.
+    No data is modified.
+    No applicant eligibility is evaluated.
+
+    For automation-ready records, apply the same
+    evidence metadata policy as the evaluation service.
     """
 
     if programs is None:
@@ -138,9 +175,9 @@ def validate_knowledge_base(
     errors: list[str] = []
     warnings: list[str] = []
 
-    # --------------------------------------------------------
-    # Validate sources
-    # --------------------------------------------------------
+    # ======================================================
+    # 1. SOURCE REGISTRY
+    # ======================================================
 
     known_source_ids: set[str] = set()
 
@@ -148,7 +185,9 @@ def validate_knowledge_base(
         path = f"sources[{index}]"
 
         if not isinstance(source, dict):
-            errors.append(f"{path}: source must be an object")
+            errors.append(
+                f"{path}: source must be an object"
+            )
             continue
 
         source_id = source_identifier(source)
@@ -166,7 +205,9 @@ def validate_knowledge_base(
 
         known_source_ids.add(source_id)
 
-        if not valid_source_url(source.get("url")):
+        if not valid_source_url(
+            source.get("url")
+        ):
             errors.append(
                 f"{path}: source URL must be a valid HTTPS URL"
             )
@@ -176,9 +217,9 @@ def validate_knowledge_base(
                 f"{path}: missing source_type"
             )
 
-    # --------------------------------------------------------
-    # Validate programs and scholarships
-    # --------------------------------------------------------
+    # ======================================================
+    # 2. PROGRAMS AND SCHOLARSHIPS
+    # ======================================================
 
     known_target_ids: set[str] = set()
 
@@ -213,8 +254,13 @@ def validate_knowledge_base(
 
             known_target_ids.add(target_id)
 
+            # ----------------------------------------------
             # Direct source references
-            direct_sources = source_ids_for_target(record)
+            # ----------------------------------------------
+
+            direct_sources = source_ids_for_target(
+                record
+            )
 
             if not direct_sources:
                 warnings.append(
@@ -227,7 +273,14 @@ def validate_knowledge_base(
                         f"{path}: unknown source ID {reference!r}"
                     )
 
-            verification = record.get("verification", {})
+            # ----------------------------------------------
+            # Verification metadata
+            # ----------------------------------------------
+
+            verification = record.get(
+                "verification",
+                {},
+            )
 
             if not isinstance(verification, dict):
                 errors.append(
@@ -242,11 +295,19 @@ def validate_knowledge_base(
             )
 
             complete = (
-                verification.get("requirements_complete")
-                is True
+                verification.get(
+                    "requirements_complete"
+                ) is True
             )
 
-            rules = record.get("eligibility_rules", [])
+            # ----------------------------------------------
+            # Rule structure
+            # ----------------------------------------------
+
+            rules = record.get(
+                "eligibility_rules",
+                [],
+            )
 
             if not isinstance(rules, list):
                 errors.append(
@@ -259,9 +320,16 @@ def validate_knowledge_base(
                     collect_rule_errors(
                         rule,
                         known_source_ids,
-                        f"{path}.eligibility_rules[{rule_index}]",
+                        (
+                            f"{path}.eligibility_rules"
+                            f"[{rule_index}]"
+                        ),
                     )
                 )
+
+            # ----------------------------------------------
+            # Readiness consistency
+            # ----------------------------------------------
 
             if ready and not complete:
                 errors.append(
@@ -274,22 +342,58 @@ def validate_knowledge_base(
                     f"{path}: automation ready without rules"
                 )
 
+            # ----------------------------------------------
+            # Evidence Gate consistency
+            # ----------------------------------------------
+
+            # Do not duplicate the evidence validation
+            # logic inside this file.
+            #
+            # Reuse the same policy used by the
+            # Verified Evaluation Service.
+            #
+            # This only audits metadata; SWI-Prolog
+            # remains responsible for eligibility.
+
+            if ready and complete and rules:
+                audit = audit_target_evidence(
+                    record,
+                    sources,
+                )
+
+                if audit["evidence_status"] != "ready":
+                    for issue in audit["issues"]:
+                        errors.append(
+                            f"{path}: evidence not ready: {issue}"
+                        )
+
             if not ready:
                 warnings.append(
                     f"{path}: automated eligibility unavailable"
                 )
 
+            # ----------------------------------------------
+            # Multinational scope warning
+            # ----------------------------------------------
+
             if (
                 catalog_name == "scholarships"
                 and "multiple countries" in [
                     str(country).casefold()
-                    for country in record.get("countries", [])
+                    for country in record.get(
+                        "countries",
+                        [],
+                    )
                 ]
             ):
                 warnings.append(
                     f"{path}: multinational geographic "
                     "scope requires programme-specific checks"
                 )
+
+    # ======================================================
+    # 3. VALIDATION RESULT
+    # ======================================================
 
     return {
         "valid": len(errors) == 0,
