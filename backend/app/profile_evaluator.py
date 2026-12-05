@@ -18,6 +18,10 @@ from .professional_experience import (
     resolve_post_bachelor_professional_years,
 )
 from .research_profile import resolve_research_count
+from .qualification_dates import (
+    test_date_comparable,
+    validate_test_date_window,
+)
 from .scholarship_prolog_bridge import combine_with_prolog
 from .verified_catalog import (
     get_verified_programs,
@@ -114,6 +118,7 @@ def get_certificate_score(
     profile: dict[str, Any],
     field: str,
     certificate: str,
+    rule: dict[str, Any] | None = None,
 ) -> float | None:
     """Retrieve a declared score for an exact test name.
 
@@ -139,6 +144,9 @@ def get_certificate_score(
             continue
 
         if record.get(name_key) != certificate:
+            continue
+
+        if rule is not None and not test_date_comparable(record, rule):
             continue
 
         score = numeric_score(record.get("score"))
@@ -186,6 +194,7 @@ def get_actual_value(
             profile,
             field,
             certificate,
+            rule,
         )
 
     if field == "field":
@@ -315,6 +324,13 @@ def validate_rule(
             raise ValueError(
                 "A certificate rule must name the exact test"
             )
+
+        validate_test_date_window(rule)
+
+    elif any(rule.get(key) is not None for key in (
+        "test_date_not_before", "test_date_not_after",
+    )):
+        raise ValueError("Test-date bounds require a certificate rule")
 
     if (
         field == "gpa"

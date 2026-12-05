@@ -5,6 +5,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from .source_evidence import audit_target_evidence
+from .qualification_dates import validate_test_date_window
 from .verified_catalog import (
     get_verified_programs,
     get_verified_scholarships,
@@ -156,6 +157,18 @@ def collect_rule_errors(
         errors.append(
             f"{path}: missing rule field"
         )
+
+    # Optional certificate-date constraints require a valid,
+    # explicitly specified date window, never an assumed expiry.
+    if field in {"language_certificates", "academic_tests"}:
+        try:
+            validate_test_date_window(rule)
+        except ValueError as exc:
+            errors.append(f"{path}: {exc}")
+    elif any(rule.get(key) is not None for key in (
+        "test_date_not_before", "test_date_not_after",
+    )):
+        errors.append(f"{path}: test-date bounds require a certificate rule")
 
     if rule.get("verified") is not True:
         errors.append(

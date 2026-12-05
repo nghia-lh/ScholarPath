@@ -7,6 +7,7 @@ export type LanguageCertificate = {
   certificate: string;
   score: string;
   test_year: string;
+  test_date?: string;
 };
 
 export type AcademicTest = {
@@ -14,6 +15,7 @@ export type AcademicTest = {
   exam: string;
   score: string;
   test_year: string;
+  test_date?: string;
 };
 
 type Props = {
@@ -64,6 +66,7 @@ export function emptyLanguageCertificate(): LanguageCertificate {
     certificate: "IELTS Academic",
     score: "",
     test_year: "",
+    test_date: "",
   };
 }
 
@@ -73,6 +76,7 @@ export function emptyAcademicTest(): AcademicTest {
     exam: "SAT",
     score: "",
     test_year: "",
+    test_date: "",
   };
 }
 
@@ -238,6 +242,16 @@ export default function Qualifications({
                   placeholder="e.g. 2026"
                 />
               </label>
+              <label>
+                Exact test date (optional)
+                <input
+                  type="date"
+                  value={item.test_date || ""}
+                  onChange={(event) =>
+                    updateLanguage(item.id, "test_date", event.target.value)
+                  }
+                />
+              </label>
             </div>
           </div>
         ))}
@@ -349,6 +363,16 @@ export default function Qualifications({
                     )
                   }
                   placeholder="e.g. 2026"
+                />
+              </label>
+              <label>
+                Exact test date (optional)
+                <input
+                  type="date"
+                  value={item.test_date || ""}
+                  onChange={(event) =>
+                    updateAcademic(item.id, "test_date", event.target.value)
+                  }
                 />
               </label>
             </div>
