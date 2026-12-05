@@ -62,6 +62,41 @@ def _compile_rule(
             "Rule operator must be a string"
         )
 
+    if operator == "not":
+        child = rule.get("rule")
+        if not isinstance(child, dict):
+            raise RuleTreeError("not requires one child rule")
+        return {
+            "kind": "not",
+            "item": _compile_rule(
+                child, profile, resolver, trusted_sources,
+                values, f"{key}_0",
+            ),
+        }
+
+    if operator == "at_least":
+        children = rule.get("rules")
+        count = rule.get("count")
+        if (
+            not isinstance(children, list) or not children
+            or isinstance(count, bool) or not isinstance(count, int)
+            or not 1 <= count <= len(children)
+        ):
+            raise RuleTreeError(
+                "at_least requires 1 <= count <= number of children"
+            )
+        return {
+            "kind": "at_least",
+            "count": count,
+            "items": [
+                _compile_rule(
+                    child, profile, resolver, trusted_sources,
+                    values, f"{key}_{index}",
+                )
+                for index, child in enumerate(children)
+            ],
+        }
+
     if operator in GROUPS:
         children = rule.get("rules")
 
@@ -209,6 +244,35 @@ def _restore_tree(result: dict[str, Any]) -> dict[str, Any]:
         raise RuleTreeError(
             "Invalid Prolog explanation operator"
         )
+
+    if operator in {"not", "at_least"}:
+        count = (
+            expression.get("count")
+            if operator == "at_least"
+            else None
+        )
+
+        return {
+            "field": "rule_group",
+            "operator": operator,
+            "expected": count,
+            "count": count,
+            "actual": None,
+            "status": result["status"],
+            "source_ids": [],
+            "note": (
+                "The child condition is negated."
+                if operator == "not"
+                else (
+                    f"At least {count} child conditions "
+                    "are required."
+                )
+            ),
+            "children": [
+                _restore_tree(child)
+                for child in result.get("children", [])
+            ],
+        }
 
     if operator in GROUPS:
         return {

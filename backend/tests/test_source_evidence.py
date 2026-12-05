@@ -216,3 +216,60 @@ def test_duplicate_source_reference_in_rule_requires_review():
         "duplicate rule source ID" in issue
         for issue in result["issues"]
     )
+
+def test_new_rule_groups_require_reviewed_child_evidence():
+    from copy import deepcopy
+    from backend.app.source_evidence import (
+        audit_target_evidence,
+    )
+
+    source = {
+        "id": "test",
+        "url": "https://example.org/test",
+    }
+
+    leaf_rule = {
+        "operator": "equals",
+        "field": "nationality",
+        "expected": "Vietnam",
+        "verified": True,
+        "evidence_reviewed": True,
+        "evidence_excerpt": (
+            "Synthetic test evidence."
+        ),
+        "source_ids": ["test"],
+    }
+
+    target = {
+        "id": "test",
+        "verification": {
+            "requirements_complete": True,
+            "eligibility_automation_ready": True,
+        },
+        "eligibility_rules": [{
+            "operator": "not",
+            "rule": deepcopy(leaf_rule),
+        }],
+    }
+
+    assert audit_target_evidence(
+        target, [source]
+    )["evidence_status"] == "ready"
+
+    target["eligibility_rules"] = [{
+        "operator": "at_least",
+        "count": 1,
+        "rules": [deepcopy(leaf_rule)],
+    }]
+
+    assert audit_target_evidence(
+        target, [source]
+    )["evidence_status"] == "ready"
+
+    target["eligibility_rules"][0]["rules"][0][
+        "evidence_reviewed"
+    ] = False
+
+    assert audit_target_evidence(
+        target, [source]
+    )["evidence_status"] == "needs_review"

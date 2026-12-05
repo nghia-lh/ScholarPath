@@ -78,6 +78,48 @@ def collect_rule_errors(
 
     operator = rule.get("operator")
 
+    if not isinstance(operator, str):
+        return [
+            f"{path}: unsupported operator type"
+        ]
+
+    if operator == "not":
+        if not isinstance(rule.get("rule"), dict):
+            return [
+                f"{path}: not requires one child rule"
+            ]
+
+        return collect_rule_errors(
+            rule["rule"],
+            source_ids,
+            f"{path}.rule",
+        )
+
+    if operator == "at_least":
+        children = rule.get("rules")
+        count = rule.get("count")
+
+        if (
+            not isinstance(children, list) or not children
+            or isinstance(count, bool)
+            or not isinstance(count, int)
+            or not 1 <= count <= len(children)
+        ):
+            return [
+                f"{path}: invalid at_least count or children"
+            ]
+
+        for index, child in enumerate(children):
+            errors.extend(
+                collect_rule_errors(
+                    child,
+                    source_ids,
+                    f"{path}.rules[{index}]",
+                )
+            )
+
+        return errors
+
     if operator in GROUP_OPERATORS:
         children = rule.get("rules")
 

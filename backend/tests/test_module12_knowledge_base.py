@@ -328,3 +328,45 @@ def test_malformed_ipv6_url_returns_validation_error_not_exception():
         "source URL" in error
         for error in result["errors"]
     )
+
+def test_new_group_structure_validator_rejects_invalid_count():
+    from backend.app.knowledge_base_validator import (
+        collect_rule_errors,
+    )
+
+    atom = {
+        "operator": "equals",
+        "field": "nationality",
+        "expected": "Vietnam",
+        "verified": True,
+        "source_ids": ["synthetic_source"],
+    }
+
+    assert collect_rule_errors(
+        {
+            "operator": "not",
+            "rule": atom,
+        },
+        {"synthetic_source"},
+        "rule",
+    ) == []
+
+    assert collect_rule_errors(
+        {
+            "operator": "at_least",
+            "count": 1,
+            "rules": [atom],
+        },
+        {"synthetic_source"},
+        "rule",
+    ) == []
+
+    assert collect_rule_errors(
+        {
+            "operator": "at_least",
+            "count": 0,
+            "rules": [atom],
+        },
+        {"synthetic_source"},
+        "rule",
+    )

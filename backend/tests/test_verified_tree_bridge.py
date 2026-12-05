@@ -296,3 +296,98 @@ def test_malformed_rule_field_rejected_before_prolog(
             [rule],
             {"nationality": "Vietnam"},
         )
+
+def test_verified_not_prolog_status_and_explanation():
+    require_prolog()
+
+    result = evaluate(
+        [{
+            "operator": "not",
+            "rule": leaf(
+                "nationality", "equals", "Japan"
+            ),
+        }],
+        {"nationality": "Vietnam"},
+    )
+
+    assert result["status"] == "satisfied"
+
+    group = result["conditions"][0]
+
+    assert group["operator"] == "not"
+    assert group["children"][0]["status"] == "violated"
+
+
+def test_verified_not_unknown_stays_unknown():
+    require_prolog()
+
+    result = evaluate(
+        [{
+            "operator": "not",
+            "rule": leaf(
+                "nationality", "equals", "Japan"
+            ),
+        }],
+        {},
+    )
+
+    assert result["status"] == "unknown"
+
+
+def test_verified_at_least_prolog_status_and_explanation():
+    require_prolog()
+
+    rules = [{
+        "operator": "at_least",
+        "count": 2,
+        "rules": [
+            leaf(
+                "nationality", "equals", "Vietnam"
+            ),
+            leaf("ielts", "minimum", 7.0),
+            leaf("toefl", "minimum", 90),
+        ],
+    }]
+
+    result = evaluate(
+        rules,
+        {
+            "nationality": "Vietnam",
+            "ielts": 6.0,
+            "toefl": 100,
+        },
+    )
+
+    assert result["status"] == "satisfied"
+    assert (
+        result["conditions"][0]["operator"]
+        == "at_least"
+    )
+    assert result["conditions"][0]["expected"] == 2
+    assert len(
+        result["conditions"][0]["children"]
+    ) == 3
+
+
+@pytest.mark.parametrize(
+    "count",
+    [-1, 0, True, 4, 1.5],
+)
+def test_verified_at_least_invalid_count_rejected(count):
+    require_prolog()
+
+    with pytest.raises(RuleTreeError):
+        evaluate(
+            [{
+                "operator": "at_least",
+                "count": count,
+                "rules": [
+                    leaf(
+                        "nationality",
+                        "equals",
+                        "Vietnam",
+                    )
+                ],
+            }],
+            {"nationality": "Vietnam"},
+        )

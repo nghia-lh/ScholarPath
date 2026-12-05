@@ -105,6 +105,48 @@ def audit_target_evidence(
             issues.append(f"{path}: unsupported operator")
             return
 
+        if not isinstance(operator, str):
+            issues.append(
+                f"{path}: unsupported operator type"
+            )
+            return
+
+        if operator == "not":
+            if not isinstance(rule.get("rule"), dict):
+                issues.append(
+                    f"{path}: not requires one child rule"
+                )
+                return
+
+            check_rule(
+                rule["rule"],
+                f"{path}.rule",
+            )
+            return
+
+        if operator == "at_least":
+            children = rule.get("rules")
+            count = rule.get("count")
+
+            if (
+                not isinstance(children, list) or not children
+                or isinstance(count, bool)
+                or not isinstance(count, int)
+                or not 1 <= count <= len(children)
+            ):
+                issues.append(
+                    f"{path}: invalid at_least count or children"
+                )
+                return
+
+            for index, child in enumerate(children):
+                check_rule(
+                    child,
+                    f"{path}.{index}",
+                )
+
+            return
+
         if operator in GROUP_OPERATORS:
             children = rule.get("rules")
 

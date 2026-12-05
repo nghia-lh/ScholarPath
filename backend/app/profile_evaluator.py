@@ -7,27 +7,40 @@ from typing import Any
 from .verified_catalog import (
     get_verified_programs,
     get_verified_scholarships,
+    get_verified_sources,
 )
 
 from .scholarship_prolog_bridge import (
-    check_with_prolog,
     combine_with_prolog,
+)
+
+from .verified_tree_bridge import (
+    RuleTreeError,
+    evaluate_verified_tree,
 )
 
 
 # ============================================================
 # SCHOLARPATH - VERIFIED ELIGIBILITY EVALUATOR
 #
-# Module 11A
+# SWI-Prolog is the authoritative reasoning engine.
 #
-# - Verified rules only
-# - Three-valued reasoning
-# - Multiple language certificates
-# - Academic standardized tests
-# - Nested AND / OR conditions
-# - GPA scale protection
-# - SWI-Prolog reasoning
-# - Backward compatibility with previous backend tests
+# Python responsibilities:
+# - Validate rule structure and evidence metadata
+# - Resolve applicant profile values
+# - Check GPA grading scales
+# - Identify language and academic certificates
+# - Prepare verified rules for SWI-Prolog
+# - Format the API response
+#
+# SWI-Prolog responsibilities:
+# - Atomic requirement comparisons
+# - AND / OR logical reasoning
+# - Three-valued eligibility evaluation
+# - Recursive rule-tree evaluation
+# - Explanation-tree statuses
+#
+# No Python eligibility fallback is permitted.
 # ============================================================
 
 
@@ -190,6 +203,13 @@ def get_actual_value(
     profile: dict[str, Any],
     rule: dict[str, Any],
 ) -> Any:
+    """
+    Resolve the actual applicant value for a rule.
+
+    This function only retrieves and normalizes data.
+    It does not decide whether a requirement is satisfied.
+    """
+
     field = rule["field"]
 
     if field in {
@@ -240,10 +260,8 @@ def validate_rule(
     """
     Validate supported rule structure and evidence.
 
-    Evidence metadata must be present.
-
-    This does not independently authenticate
-    the cited source documents.
+    This checks metadata consistency, but does not
+    independently authenticate the source documents.
     """
 
     if not isinstance(rule, dict):
@@ -256,6 +274,35 @@ def validate_rule(
     # --------------------------------------------------------
     # Nested rule groups
     # --------------------------------------------------------
+
+    if not isinstance(operator, str):
+        raise ValueError("Rule operator must be a string")
+
+    if operator == "not":
+        if not isinstance(rule.get("rule"), dict):
+            raise ValueError("not requires one child rule")
+
+        validate_rule(rule["rule"])
+        return
+
+    if operator == "at_least":
+        children = rule.get("rules")
+        count = rule.get("count")
+
+        if (
+            not isinstance(children, list) or not children
+            or isinstance(count, bool)
+            or not isinstance(count, int)
+            or not 1 <= count <= len(children)
+        ):
+            raise ValueError(
+                "at_least requires 1 <= count <= number of children"
+            )
+
+        for child in children:
+            validate_rule(child)
+
+        return
 
     if operator in GROUP_OPERATORS:
         children = rule.get("rules")
@@ -274,7 +321,7 @@ def validate_rule(
         return
 
     # --------------------------------------------------------
-    # Atomic operator
+    # Atomic operators
     # --------------------------------------------------------
 
     if operator not in ALLOWED_OPERATORS:
@@ -283,7 +330,7 @@ def validate_rule(
         )
 
     # --------------------------------------------------------
-    # Supported profile field
+    # Supported profile fields
     # --------------------------------------------------------
 
     field = rule.get("field")
@@ -294,7 +341,7 @@ def validate_rule(
         )
 
     # --------------------------------------------------------
-    # Verified evidence
+    # Evidence metadata
     # --------------------------------------------------------
 
     sources = rule.get("source_ids")
@@ -331,7 +378,7 @@ def validate_rule(
             )
 
     # --------------------------------------------------------
-    # GPA scale
+    # GPA grading scale
     # --------------------------------------------------------
 
     if field == "gpa":
@@ -364,106 +411,54 @@ def validate_rule(
 
 
 # ============================================================
-# 6. ATOMIC RULE EVALUATION
+# 6. TRUSTED SOURCE REGISTRY
 # ============================================================
 
 
-def evaluate_atomic_rule(
-    rule: dict[str, Any],
-    profile: dict[str, Any],
-) -> dict[str, Any]:
-    field = rule["field"]
-    operator = rule["operator"]
-    expected = rule.get("expected")
-    source_ids = rule["source_ids"]
+def trusted_source_ids() -> set[str]:
+    """
+    Return uniquely identified sources from the
+    local verified catalog.
 
-    actual = get_actual_value(
-        profile,
-        rule,
-    )
+    Source presence is necessary but does not prove
+    that a cited page supports a particular rule.
 
-    note: str | None = None
+    Detailed source review is handled by the
+    Knowledge Base verification workflow.
+    """
 
-    # --------------------------------------------------------
-    # GPA must use the same grading scale
-    # --------------------------------------------------------
+    sources = get_verified_sources()
 
-    if field == "gpa":
-        required_scale = rule["scale"]
-        actual_scale = profile.get("gpa_scale")
-
-        if (
-            not is_present(actual_scale)
-            or str(required_scale) != str(actual_scale)
-        ):
-            status = "unknown"
-
-            note = (
-                "GPA scale is missing or does not match "
-                "the verified requirement scale."
-            )
-
-        else:
-            result = check_with_prolog(
-                operator,
-                expected,
-                actual,
-            )
-
-            status = result["status"]
-
-    # --------------------------------------------------------
-    # Other atomic conditions
-    # --------------------------------------------------------
-
-    else:
-        result = check_with_prolog(
-            operator,
-            expected,
-            actual,
+    if not isinstance(sources, list):
+        raise RuleTreeError(
+            "Invalid source registry"
         )
 
-        status = result["status"]
+    found: set[str] = set()
+    duplicates: set[str] = set()
 
-    # --------------------------------------------------------
-    # Certificate-specific explanation
-    # --------------------------------------------------------
+    for source in sources:
+        if not isinstance(source, dict):
+            continue
 
-    if field in {
-        "language_certificates",
-        "academic_tests",
-    }:
-        certificate = rule["certificate"]
+        source_id = source.get("id")
 
-        if actual is None:
-            note = (
-                f"No usable score for {certificate} "
-                "was provided. This does not establish "
-                "ineligibility."
-            )
+        if (
+            not isinstance(source_id, str)
+            or not source_id.strip()
+        ):
+            continue
 
-        elif note is None:
-            note = (
-                f"Compared with the recorded "
-                f"{certificate} score. "
-                "Certificate validity and accepted "
-                "versions are not automatically verified."
-            )
+        if source_id in found:
+            duplicates.add(source_id)
 
-    return {
-        "field": field,
-        "certificate": rule.get("certificate"),
-        "operator": operator,
-        "expected": expected,
-        "actual": actual,
-        "status": status,
-        "source_ids": source_ids,
-        "note": note,
-    }
+        found.add(source_id)
+
+    return found - duplicates
 
 
 # ============================================================
-# 7. RECURSIVE RULE EVALUATION
+# 7. SINGLE-RULE EVALUATION
 # ============================================================
 
 
@@ -472,67 +467,47 @@ def evaluate_rule(
     profile: dict[str, Any],
 ) -> dict[str, Any]:
     """
-    Evaluate an atomic rule or a nested AND/OR group.
+    Backward-compatible API for evaluating one rule.
 
-    all -> AND
-    any -> OR
-
-    Important:
-    Nested OR groups must pass mode="or" explicitly.
+    This function never evaluates eligibility in Python.
+    It delegates the complete rule to SWI-Prolog.
     """
 
-    operator = rule["operator"]
+    validate_rule(rule)
 
-    if operator in GROUP_OPERATORS:
-        children = [
-            evaluate_rule(child, profile)
-            for child in rule["rules"]
-        ]
+    result = evaluate_verified_tree(
+        rules=[rule],
+        profile=profile,
+        resolver=get_actual_value,
+        trusted_sources=trusted_source_ids(),
+    )
 
-        statuses = [
-            child["status"]
-            for child in children
-        ]
+    return result["conditions"][0]
 
-        mode = (
-            "and"
-            if operator == "all"
-            else "or"
+
+def evaluate_atomic_rule(
+    rule: dict[str, Any],
+    profile: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Backward-compatible API for an atomic rule.
+
+    The actual comparison is performed by SWI-Prolog.
+    """
+
+    if rule.get("operator") in GROUP_OPERATORS:
+        raise ValueError(
+            "Expected an atomic requirement"
         )
 
-        # FIX 1:
-        # Preserve the group's actual logical operator.
-        #
-        # Previously calling combine_with_prolog(statuses)
-        # made every group use AND, including "any".
-        status = combine_with_prolog(
-            statuses,
-            mode=mode,
-        )
-
-        return {
-            "field": "rule_group",
-            "operator": operator,
-            "expected": None,
-            "actual": None,
-            "status": status,
-            "source_ids": [],
-            "note": (
-                "All child conditions are required."
-                if operator == "all"
-                else "At least one child condition is required."
-            ),
-            "children": children,
-        }
-
-    return evaluate_atomic_rule(
+    return evaluate_rule(
         rule,
         profile,
     )
 
 
 # ============================================================
-# 8. TARGET ELIGIBILITY EVALUATION
+# 8. VERIFIED TARGET ELIGIBILITY EVALUATION
 # ============================================================
 
 
@@ -542,19 +517,63 @@ def evaluate_target(
     target_type: str,
 ) -> dict[str, Any]:
     """
-    Evaluate only complete, evidence-backed rule sets.
+    Evaluate a complete rule tree using one SWI-Prolog call.
 
-    Incomplete or unverified requirements
-    must remain unknown.
+    Python:
+      - Validates requirement completeness
+      - Validates rule structure and metadata
+      - Resolves profile data
+      - Checks source references
+
+    SWI-Prolog:
+      - Evaluates atomic requirements
+      - Evaluates nested AND / OR groups
+      - Determines three-valued eligibility
+      - Produces the explanation tree
+
+    Rule satisfaction does not guarantee university
+    admission or actual scholarship funding.
     """
 
-    verification = target.get(
-        "verification",
-        {},
-    )
+    if target_type not in {
+        "admission",
+        "scholarship",
+    }:
+        raise ValueError(
+            "Unsupported target type"
+        )
+
+    if (
+        not isinstance(target, dict)
+        or not isinstance(profile, dict)
+    ):
+        raise ValueError(
+            "Target and profile must be objects"
+        )
+
+    verification = target.get("verification")
 
     if not isinstance(verification, dict):
         verification = {}
+
+    rules = target.get("eligibility_rules")
+
+    base = {
+        "target_id": target.get("id"),
+        "target_type": target_type,
+        "name": (
+            target.get("program_name")
+            or target.get("name")
+        ),
+        "status": "unknown",
+        "reasoning_engine": "not_evaluated",
+        "conditions": [],
+        "evaluation_performed": False,
+    }
+
+    # --------------------------------------------------------
+    # Only complete, verified rule sets can be evaluated.
+    # --------------------------------------------------------
 
     ready = (
         verification.get(
@@ -565,28 +584,6 @@ def evaluate_target(
         ) is True
     )
 
-    rules = target.get(
-        "eligibility_rules",
-        [],
-    )
-
-    base = {
-        "target_id": target.get("id"),
-        "target_type": target_type,
-        "name": (
-            target.get("program_name")
-            or target.get("name")
-        ),
-        "status": "unknown",
-        "reasoning_engine": "swi_prolog",
-        "conditions": [],
-        "evaluation_performed": False,
-    }
-
-    # --------------------------------------------------------
-    # Requirement coverage is incomplete
-    # --------------------------------------------------------
-
     if not ready:
         return {
             **base,
@@ -596,7 +593,7 @@ def evaluate_target(
         }
 
     # --------------------------------------------------------
-    # No rules recorded
+    # An empty rule set never means eligible.
     # --------------------------------------------------------
 
     if (
@@ -611,50 +608,74 @@ def evaluate_target(
         }
 
     # --------------------------------------------------------
-    # Verify rule metadata before evaluation
+    # Validate the rules and source references.
     # --------------------------------------------------------
 
     try:
         for rule in rules:
             validate_rule(rule)
 
-    except UnverifiedRuleError:
+        # ----------------------------------------------------
+        # Single call for the complete rule tree.
+        #
+        # No Python recursion for eligibility decisions.
+        # ----------------------------------------------------
+
+        result = evaluate_verified_tree(
+            rules=rules,
+            profile=profile,
+            resolver=get_actual_value,
+            trusted_sources=trusted_source_ids(),
+        )
+
+    except (
+        UnverifiedRuleError,
+        RuleTreeError,
+        ValueError,
+        TypeError,
+    ) as exc:
+        # Untrusted or malformed requirement data must
+        # not result in a positive eligibility decision.
         return {
             **base,
-            "reason": (
-                "At least one rule lacks verification evidence"
-            ),
+            "reason": str(exc),
         }
 
     # --------------------------------------------------------
-    # Evaluate all top-level requirements
+    # Verify the reported inference engine.
     # --------------------------------------------------------
 
-    conditions = [
-        evaluate_rule(rule, profile)
-        for rule in rules
-    ]
+    if (
+        result.get("reasoning_engine")
+        != "swi_prolog"
+    ):
+        raise RuntimeError(
+            "Verified eligibility requires SWI-Prolog"
+        )
 
-    statuses = [
-        condition["status"]
-        for condition in conditions
-    ]
+    if result.get("status") not in {
+        "satisfied",
+        "violated",
+        "unknown",
+    }:
+        raise RuntimeError(
+            "Invalid SWI-Prolog eligibility status"
+        )
 
-    # FIX 2:
-    # The outer list uses AND by default.
-    #
-    # Do NOT pass mode="and" here.
-    # Older tests monkeypatch combine_with_prolog
-    # with a single-argument callable.
-    status = combine_with_prolog(statuses)
+    # --------------------------------------------------------
+    # Preserve the existing frontend response contract.
+    # --------------------------------------------------------
 
     return {
         **base,
-        "status": status,
-        "conditions": conditions,
+        "status": result["status"],
+        "reasoning_engine": "swi_prolog",
+        "conditions": result["conditions"],
         "evaluation_performed": True,
         "reason": (
-            "Evaluated recorded, verified requirement rules"
+            "Preliminary eligibility evaluated by the "
+            "unified SWI-Prolog reasoning engine. "
+            "Admission or funding is not guaranteed."
         ),
     }
 
@@ -670,10 +691,11 @@ def evaluate_profile(
     scholarship_id: str | None = None,
 ) -> dict[str, Any]:
     """
-    Evaluate admission and scholarship independently.
+    Evaluate university admission and scholarship
+    eligibility independently.
 
-    A scholarship evaluation does not confirm
-    funding coverage for a selected program.
+    This does not confirm that a scholarship covers
+    the selected university program.
     """
 
     if not program_id and not scholarship_id:
@@ -725,14 +747,14 @@ def evaluate_profile(
         )
 
     # --------------------------------------------------------
-    # Overall logical AND
+    # Combined logical AND evaluated by SWI-Prolog.
     # --------------------------------------------------------
 
-    # FIX 3:
-    # Keep the original single-argument interface.
-    # AND is the default combination.
     overall = combine_with_prolog(
-        [result["status"] for result in results]
+        [
+            result["status"]
+            for result in results
+        ]
     )
 
     return {
