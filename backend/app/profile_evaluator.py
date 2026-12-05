@@ -18,6 +18,7 @@ from .professional_experience import (
     resolve_post_bachelor_professional_years,
 )
 from .research_profile import resolve_research_count
+from .academic_background import ACADEMIC_FIELDS, resolve_academic_value
 from .qualification_dates import (
     test_date_comparable,
     validate_test_date_window,
@@ -66,7 +67,7 @@ ALLOWED_FIELDS = {
     "language_certificates",
     "academic_tests",
     "professional_experience_years",
-} | RESEARCH_FIELDS
+} | RESEARCH_FIELDS | ACADEMIC_FIELDS
 
 
 class UnverifiedRuleError(ValueError):
@@ -169,6 +170,9 @@ def get_actual_value(
         return resolve_post_bachelor_professional_years(
             profile
         )
+
+    if field in ACADEMIC_FIELDS:
+        return resolve_academic_value(profile, rule)
 
     if field in RESEARCH_FIELDS:
         return resolve_research_count(
@@ -311,6 +315,43 @@ def validate_rule(
             "At least one rule lacks verification evidence"
         )
 
+    if field == "has_completed_degree":
+        if (
+            not isinstance(rule.get("degree_level"), str)
+            or not rule["degree_level"].strip()
+        ):
+            raise ValueError(
+                "has_completed_degree requires degree_level"
+            )
+
+        if operator != "equals" or rule.get("expected") is not True:
+            raise ValueError(
+                "has_completed_degree requires equals true"
+            )
+
+    if field == "completed_subject_credits":
+        if (
+            not isinstance(rule.get("subject_code"), str)
+            or not rule["subject_code"].strip()
+        ):
+            raise ValueError(
+                "completed_subject_credits requires subject_code"
+            )
+
+        if (
+            not isinstance(rule.get("credit_system"), str)
+            or not rule["credit_system"].strip()
+        ):
+            raise ValueError(
+                "completed_subject_credits requires credit_system"
+            )
+
+        if operator not in {"minimum", "maximum"}:
+            raise ValueError(
+                "completed_subject_credits requires "
+                "a numeric comparison"
+            )
+
     if field in {
         "language_certificates",
         "academic_tests",
@@ -327,10 +368,16 @@ def validate_rule(
 
         validate_test_date_window(rule)
 
-    elif any(rule.get(key) is not None for key in (
-        "test_date_not_before", "test_date_not_after",
-    )):
-        raise ValueError("Test-date bounds require a certificate rule")
+    elif any(
+        rule.get(key) is not None
+        for key in (
+            "test_date_not_before",
+            "test_date_not_after",
+        )
+    ):
+        raise ValueError(
+            "Test-date bounds require a certificate rule"
+        )
 
     if (
         field == "gpa"
