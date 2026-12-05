@@ -1,26 +1,12 @@
 
-"""
-ScholarPath - Verified Profile Eligibility Evaluator.
+"""ScholarPath verified profile evaluator.
 
-SWI-Prolog is the authoritative reasoning engine.
+SWI-Prolog is the sole eligibility reasoning engine.
+The application service must enforce the Evidence Gate
+before invoking evaluate_target for real catalog data.
 
-Python responsibilities:
-- Validate rule structure and verification references.
-- Resolve applicant profile values.
-- Identify academic and language certificates.
-- Prepare the verified rule tree for SWI-Prolog.
-- Preserve the frontend/API response contract.
-
-SWI-Prolog responsibilities:
-- Atomic requirement comparisons.
-- AND / OR / NOT / AT_LEAST reasoning.
-- Three-valued eligibility decisions.
-- Recursive explanation-tree evaluation.
-
-No Python eligibility fallback is permitted.
-
-A preliminary eligibility result never guarantees
-university admission or scholarship funding.
+Applicant profile values are self-reported unless
+authenticated separately.
 """
 
 from __future__ import annotations
@@ -28,26 +14,21 @@ from __future__ import annotations
 import math
 from typing import Any
 
+from .professional_experience import (
+    resolve_post_bachelor_professional_years,
+)
+from .research_profile import resolve_research_count
+from .scholarship_prolog_bridge import combine_with_prolog
 from .verified_catalog import (
     get_verified_programs,
     get_verified_scholarships,
     get_verified_sources,
-)
-from .scholarship_prolog_bridge import (
-    combine_with_prolog,
-)
-from .professional_experience import (
-    resolve_post_bachelor_professional_years,
 )
 from .verified_tree_bridge import (
     RuleTreeError,
     evaluate_verified_tree,
 )
 
-
-# ============================================================
-# 1. RULE SCHEMA
-# ============================================================
 
 ALLOWED_OPERATORS = {
     "minimum",
@@ -63,10 +44,17 @@ GROUP_OPERATORS = {
     "at_least",
 }
 
+RESEARCH_FIELDS = {
+    "research_papers_declared_count",
+    "research_papers_accepted_count",
+    "research_papers_published_count",
+}
+
 ALLOWED_FIELDS = {
     "nationality",
     "degree_level",
     "field",
+    "previous_field_of_study",
     "gpa",
     "ielts",
     "toefl",
@@ -74,23 +62,17 @@ ALLOWED_FIELDS = {
     "language_certificates",
     "academic_tests",
     "professional_experience_years",
-}
+} | RESEARCH_FIELDS
 
 
 class UnverifiedRuleError(ValueError):
     """A rule lacks required verification references."""
 
 
-# ============================================================
-# 2. TARGET LOOKUP
-# ============================================================
-
 def get_target(
     target_id: str,
     items: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Find a catalog target by its canonical ID."""
-
     for item in items:
         if item.get("id") == target_id:
             return item
@@ -100,79 +82,43 @@ def get_target(
     )
 
 
-# ============================================================
-# 3. VALUE HELPERS
-# ============================================================
-
 def is_present(value: Any) -> bool:
-    """Check whether a value is provided."""
     return value is not None and value != ""
 
 
 def numeric_score(value: Any) -> float | None:
-    """
-    Parse a numeric score.
-
-    Does not convert between different test types
-    or grading scales.
-
-    Invalid values return None (unknown).
-    """
+    """Parse numeric data without inventing conversions."""
 
     if isinstance(value, bool):
         return None
 
-    if isinstance(value, (int, float)):
+    if isinstance(value, (int, float, str)):
         try:
-            number = float(value)
-        except (ValueError, OverflowError):
+            if isinstance(value, str):
+                parsed = float(
+                    value.strip().replace(",", ".")
+                )
+            else:
+                parsed = float(value)
+
+        except (OverflowError, ValueError):
             return None
 
-    elif isinstance(value, str):
-        try:
-            number = float(
-                value.strip().replace(",", ".")
-            )
-        except (ValueError, OverflowError):
-            return None
+        if math.isfinite(parsed):
+            return parsed
 
-    else:
-        return None
+    return None
 
-    if not math.isfinite(number):
-        return None
-
-    return number
-
-
-# ============================================================
-# 4. CERTIFICATE LOOKUP
-# ============================================================
 
 def get_certificate_score(
     profile: dict[str, Any],
     field: str,
     certificate: str,
 ) -> float | None:
-    """
-    Find the score for an explicitly named test.
+    """Retrieve a declared score for an exact test name.
 
-    language_certificates:
-        Uses the 'certificate' property.
-
-    academic_tests:
-        Uses the 'exam' property.
-
-    Only exactly matching names are considered.
-
-    If multiple matching records exist, the highest
-    numeric score is returned.
-
-    This does not establish:
-    - Certificate validity or authenticity.
-    - Test expiration.
-    - Accepted test versions.
-    - Institutional score-combination policies.
+    Test validity, expiration and accepted versions
+    must be verified separately.
     """
 
     records = profile.get(field)
@@ -195,50 +141,32 @@ def get_certificate_score(
         if record.get(name_key) != certificate:
             continue
 
-        score = numeric_score(
-            record.get("score")
-        )
+        score = numeric_score(record.get("score"))
 
         if score is not None:
             scores.append(score)
 
-    if not scores:
-        return None
+    return max(scores) if scores else None
 
-    return max(scores)
-
-
-# ============================================================
-# 5. PROFILE VALUE RESOLUTION
-# ============================================================
 
 def get_actual_value(
     profile: dict[str, Any],
     rule: dict[str, Any],
 ) -> Any:
-    """
-    Resolve the applicant value for a verified rule.
-
-    This function retrieves or normalizes profile data.
-    It NEVER determines rule satisfaction.
-
-    SWI-Prolog performs the actual eligibility comparison.
-    """
+    """Resolve profile values without deciding eligibility."""
 
     field = rule["field"]
-
-    # --------------------------------------------------------
-    # Professional experience after Bachelor completion
-    # --------------------------------------------------------
 
     if field == "professional_experience_years":
         return resolve_post_bachelor_professional_years(
             profile
         )
 
-    # --------------------------------------------------------
-    # Named certificates
-    # --------------------------------------------------------
+    if field in RESEARCH_FIELDS:
+        return resolve_research_count(
+            profile,
+            field,
+        )
 
     if field in {
         "language_certificates",
@@ -251,7 +179,7 @@ def get_actual_value(
             or not certificate.strip()
         ):
             raise ValueError(
-                "Certificate rule requires an exact test name"
+                "A certificate rule must name the exact test"
             )
 
         return get_certificate_score(
@@ -260,19 +188,11 @@ def get_actual_value(
             certificate,
         )
 
-    # --------------------------------------------------------
-    # Academic field
-    # --------------------------------------------------------
-
     if field == "field":
         return (
             profile.get("field")
             or profile.get("target_field_of_study")
         )
-
-    # --------------------------------------------------------
-    # Target degree
-    # --------------------------------------------------------
 
     if field == "degree_level":
         return (
@@ -280,28 +200,21 @@ def get_actual_value(
             or profile.get("target_degree_level")
         )
 
-    # --------------------------------------------------------
-    # Remaining supported scalar fields
-    # --------------------------------------------------------
+    if field in {
+        "gpa",
+        "ielts",
+        "toefl",
+        "budget_usd",
+    }:
+        return numeric_score(profile.get(field))
 
     return profile.get(field)
 
 
-# ============================================================
-# 6. RULE VALIDATION
-# ============================================================
-
 def validate_rule(
     rule: dict[str, Any],
 ) -> None:
-    """
-    Validate rule structure and verification metadata.
-
-    This is not an eligibility decision.
-
-    The Evidence Gate must separately verify whether
-    the complete set of requirements is trustworthy.
-    """
+    """Validate a rule; do not evaluate its truth."""
 
     if not isinstance(rule, dict):
         raise ValueError(
@@ -315,10 +228,6 @@ def validate_rule(
             "Rule operator must be a string"
         )
 
-    # --------------------------------------------------------
-    # NOT
-    # --------------------------------------------------------
-
     if operator == "not":
         child = rule.get("rule")
 
@@ -330,36 +239,11 @@ def validate_rule(
         validate_rule(child)
         return
 
-    # --------------------------------------------------------
-    # AT_LEAST
-    # --------------------------------------------------------
-
-    if operator == "at_least":
-        children = rule.get("rules")
-        count = rule.get("count")
-
-        if (
-            not isinstance(children, list)
-            or not children
-            or isinstance(count, bool)
-            or not isinstance(count, int)
-            or not 1 <= count <= len(children)
-        ):
-            raise ValueError(
-                "at_least requires 1 <= count "
-                "<= number of children"
-            )
-
-        for child in children:
-            validate_rule(child)
-
-        return
-
-    # --------------------------------------------------------
-    # ALL / ANY
-    # --------------------------------------------------------
-
-    if operator in {"all", "any"}:
+    if operator in {
+        "all",
+        "any",
+        "at_least",
+    }:
         children = rule.get("rules")
 
         if (
@@ -370,14 +254,23 @@ def validate_rule(
                 "Rule group requires nonempty rules"
             )
 
+        if operator == "at_least":
+            count = rule.get("count")
+
+            if (
+                isinstance(count, bool)
+                or not isinstance(count, int)
+                or not 1 <= count <= len(children)
+            ):
+                raise ValueError(
+                    "at_least requires 1 <= count "
+                    "<= number of children"
+                )
+
         for child in children:
             validate_rule(child)
 
         return
-
-    # --------------------------------------------------------
-    # Atomic operators
-    # --------------------------------------------------------
 
     if operator not in ALLOWED_OPERATORS:
         raise ValueError(
@@ -394,10 +287,6 @@ def validate_rule(
             f"Unsupported profile field: {field}"
         )
 
-    # --------------------------------------------------------
-    # Verification references
-    # --------------------------------------------------------
-
     sources = rule.get("source_ids")
 
     if (
@@ -405,18 +294,13 @@ def validate_rule(
         or not isinstance(sources, list)
         or not sources
         or not all(
-            isinstance(source, str)
-            and source.strip()
+            isinstance(source, str) and source.strip()
             for source in sources
         )
     ):
         raise UnverifiedRuleError(
             "At least one rule lacks verification evidence"
         )
-
-    # --------------------------------------------------------
-    # Certificate identity
-    # --------------------------------------------------------
 
     if field in {
         "language_certificates",
@@ -432,21 +316,15 @@ def validate_rule(
                 "A certificate rule must name the exact test"
             )
 
-    # --------------------------------------------------------
-    # GPA scale
-    # --------------------------------------------------------
-
-    if field == "gpa":
-        if not is_present(rule.get("scale")):
-            raise ValueError(
-                "GPA rule requires the source grading scale"
-            )
+    if (
+        field == "gpa"
+        and not is_present(rule.get("scale"))
+    ):
+        raise ValueError(
+            "GPA rule requires the source grading scale"
+        )
 
     expected = rule.get("expected")
-
-    # --------------------------------------------------------
-    # Numeric thresholds
-    # --------------------------------------------------------
 
     if operator in {"minimum", "maximum"}:
         if (
@@ -458,32 +336,24 @@ def validate_rule(
                 "Numeric requirement needs a finite threshold"
             )
 
-    # --------------------------------------------------------
-    # Membership options
-    # --------------------------------------------------------
-
     if operator == "one_of":
         if (
             not isinstance(expected, list)
             or not expected
             or any(
-                value is None
-                or isinstance(value, (dict, list))
+                item is None
+                or isinstance(item, (dict, list))
                 or (
-                    isinstance(value, float)
-                    and not math.isfinite(value)
+                    isinstance(item, float)
+                    and not math.isfinite(item)
                 )
-                for value in expected
+                for item in expected
             )
         ):
             raise ValueError(
                 "one_of requires a nonempty list "
                 "of valid scalar values"
             )
-
-    # --------------------------------------------------------
-    # Equality values
-    # --------------------------------------------------------
 
     if operator == "equals":
         if (
@@ -500,18 +370,8 @@ def validate_rule(
             )
 
 
-# ============================================================
-# 7. TRUSTED SOURCE REGISTRY
-# ============================================================
-
 def trusted_source_ids() -> set[str]:
-    """
-    Retrieve unique source identifiers from the verified
-    Knowledge Base.
-
-    Source presence alone does not prove that a quoted
-    page supports a particular rule.
-    """
+    """Return unique source IDs from the catalog registry."""
 
     sources = get_verified_sources()
 
@@ -520,7 +380,7 @@ def trusted_source_ids() -> set[str]:
             "Invalid source registry"
         )
 
-    found: set[str] = set()
+    seen: set[str] = set()
     duplicates: set[str] = set()
 
     for source in sources:
@@ -535,27 +395,19 @@ def trusted_source_ids() -> set[str]:
         ):
             continue
 
-        if source_id in found:
+        if source_id in seen:
             duplicates.add(source_id)
 
-        found.add(source_id)
+        seen.add(source_id)
 
-    return found - duplicates
+    return seen - duplicates
 
-
-# ============================================================
-# 8. SINGLE-RULE EVALUATION
-# ============================================================
 
 def evaluate_rule(
     rule: dict[str, Any],
     profile: dict[str, Any],
 ) -> dict[str, Any]:
-    """
-    Backward-compatible interface for one rule.
-
-    All statuses are supplied by SWI-Prolog.
-    """
+    """Delegate one complete rule to SWI-Prolog."""
 
     validate_rule(rule)
 
@@ -573,58 +425,28 @@ def evaluate_atomic_rule(
     rule: dict[str, Any],
     profile: dict[str, Any],
 ) -> dict[str, Any]:
-    """
-    Evaluate exactly one atomic requirement.
-
-    Rule groups must use evaluate_rule().
-    """
-
-    if not isinstance(rule, dict):
-        raise ValueError(
-            "Expected an atomic requirement"
-        )
-
-    operator = rule.get("operator")
+    """Delegate one atomic requirement to SWI-Prolog."""
 
     if (
-        not isinstance(operator, str)
-        or operator in GROUP_OPERATORS
+        not isinstance(rule, dict)
+        or not isinstance(rule.get("operator"), str)
+        or rule["operator"] in GROUP_OPERATORS
     ):
         raise ValueError(
             "Expected an atomic requirement"
         )
 
-    return evaluate_rule(
-        rule,
-        profile,
-    )
+    return evaluate_rule(rule, profile)
 
-
-# ============================================================
-# 9. VERIFIED TARGET EVALUATION
-# ============================================================
 
 def evaluate_target(
     target: dict[str, Any],
     profile: dict[str, Any],
     target_type: str,
 ) -> dict[str, Any]:
-    """
-    Evaluate complete verified requirements through SWI-Prolog.
+    """Evaluate verified requirements through SWI-Prolog.
 
-    Python:
-    - Checks readiness metadata.
-    - Validates rule structure.
-    - Resolves profile fields.
-    - Prepares the Prolog call.
-
-    SWI-Prolog:
-    - Evaluates every atomic requirement.
-    - Evaluates nested logical groups.
-    - Produces the eligibility and explanation statuses.
-
-    Rule satisfaction does not guarantee admission
-    or actual scholarship funding.
+    Public API calls must first pass Evidence Gate.
     """
 
     if target_type not in {
@@ -663,10 +485,6 @@ def evaluate_target(
         "evaluation_performed": False,
     }
 
-    # --------------------------------------------------------
-    # Only verified, complete targets can be evaluated
-    # --------------------------------------------------------
-
     ready = (
         verification.get(
             "eligibility_automation_ready"
@@ -684,10 +502,6 @@ def evaluate_target(
             ),
         }
 
-    # --------------------------------------------------------
-    # Empty rules must not be treated as eligible
-    # --------------------------------------------------------
-
     if (
         not isinstance(rules, list)
         or not rules
@@ -696,10 +510,6 @@ def evaluate_target(
             **base,
             "reason": "No eligibility rules available",
         }
-
-    # --------------------------------------------------------
-    # Validate and delegate all reasoning to Prolog
-    # --------------------------------------------------------
 
     try:
         for rule in rules:
@@ -723,14 +533,7 @@ def evaluate_target(
             "reason": str(exc),
         }
 
-    # --------------------------------------------------------
-    # Enforce SWI-Prolog authority
-    # --------------------------------------------------------
-
-    if (
-        result.get("reasoning_engine")
-        != "swi_prolog"
-    ):
+    if result.get("reasoning_engine") != "swi_prolog":
         raise RuntimeError(
             "Verified eligibility requires SWI-Prolog"
         )
@@ -743,10 +546,6 @@ def evaluate_target(
         raise RuntimeError(
             "Invalid SWI-Prolog eligibility status"
         )
-
-    # --------------------------------------------------------
-    # Preserve the established API contract
-    # --------------------------------------------------------
 
     return {
         **base,
@@ -762,24 +561,12 @@ def evaluate_target(
     }
 
 
-# ============================================================
-# 10. PROFILE EVALUATION
-# ============================================================
-
 def evaluate_profile(
     profile: dict[str, Any],
     program_id: str | None = None,
     scholarship_id: str | None = None,
 ) -> dict[str, Any]:
-    """
-    Evaluate admission and scholarship requirements
-    independently.
-
-    The overall status is combined by SWI-Prolog.
-
-    A matching scholarship does not necessarily cover
-    the requested university program.
-    """
+    """Evaluate program and scholarship independently."""
 
     if not program_id and not scholarship_id:
         raise ValueError(
@@ -792,10 +579,6 @@ def evaluate_profile(
         )
 
     results: list[dict[str, Any]] = []
-
-    # --------------------------------------------------------
-    # Admission requirements
-    # --------------------------------------------------------
 
     if program_id:
         program = get_target(
@@ -811,10 +594,6 @@ def evaluate_profile(
             )
         )
 
-    # --------------------------------------------------------
-    # Scholarship requirements
-    # --------------------------------------------------------
-
     if scholarship_id:
         scholarship = get_target(
             scholarship_id,
@@ -829,14 +608,10 @@ def evaluate_profile(
             )
         )
 
-    # --------------------------------------------------------
-    # Overall AND is evaluated by SWI-Prolog
-    # --------------------------------------------------------
-
     overall = combine_with_prolog(
         [
-            result["status"]
-            for result in results
+            item["status"]
+            for item in results
         ]
     )
 
