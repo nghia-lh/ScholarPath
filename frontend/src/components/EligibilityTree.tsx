@@ -1,10 +1,8 @@
-
+import type { ReactNode } from "react";
 import "./EligibilityTree.css";
+import "./EligibilityTree.extra.css";
 
-export type EligibilityStatus =
-  | "satisfied"
-  | "violated"
-  | "unknown";
+export type EligibilityStatus = "satisfied" | "violated" | "unknown";
 
 export type EligibilityCondition = {
   field: string;
@@ -16,341 +14,207 @@ export type EligibilityCondition = {
   source_ids?: string[];
   note?: string | null;
   children?: EligibilityCondition[];
+  count?: number;
+  minimum?: number;
+  k?: number;
+  reason?: string | null;
 };
 
 type Props = {
   conditions: EligibilityCondition[];
   title?: string;
+  compact?: boolean;
+  renderEditor?: (row: EligibilityCondition) => ReactNode;
 };
 
 const STATUS_LABEL: Record<EligibilityStatus, string> = {
-  satisfied: "Satisfied",
-  violated: "Not Met",
-  unknown: "Unknown",
+  satisfied: "Met",
+  violated: "Not met",
+  unknown: "Needs review",
 };
 
-function normalizeStatus(
-  status: unknown
-): EligibilityStatus {
-  if (status === "satisfied" || status === "violated") {
-    return status;
-  }
-
-  return "unknown";
+function normalizeStatus(value: unknown): EligibilityStatus {
+  return value === "satisfied" || value === "violated" ? value : "unknown";
 }
 
-function formatField(field: string): string {
+export function formatField(field: string): string {
   const names: Record<string, string> = {
-    nationality: "Nationality",
-    degree_level: "Degree Level",
-    field: "Academic Field",
-    gpa: "Grade Point Average",
-    ielts: "IELTS",
-    toefl: "TOEFL",
-    budget_usd: "Annual Budget (USD)",
+    nationality: "Nationality", degree_level: "Degree Level",
+    field: "Academic Field", gpa: "Grade Point Average",
+    ielts: "IELTS", toefl: "TOEFL", budget_usd: "Annual Budget (USD)",
     language_certificates: "Language Qualification",
     academic_tests: "Academic Standardized Test",
+    is_full_time_study: "Full-time study",
+    is_unsw_international_student: "International student at UNSW",
+    is_unsw_scientia_term1_2027_eligible_route: "Eligible UNSW on-campus course, Term 1 2027",
+    has_unsw_scientia_offer_by_2026_10_30: "Qualifying UNSW offer by 30 October 2026",
+    is_unsw_scientia_pending_year12_or_uac_applicant: "Pending Year 12 results or eligible UAC applicant",
+    has_unsw_isa_eligible_country_citizenship: "Citizenship on official ISA eligible-country list",
+    is_unsw_isa_eligible_2026_2027_start: "Starting UNSW studies in 2026 or 2027",
+    is_unsw_isa_new_eligible_study_route: "New eligible UNSW coursework route",
+    is_unsw_isa_not_current_student: "Not currently a UNSW student",
+    has_unsw_isa_completed_undergrad_to_postgrad: "Completed UNSW undergraduate; starting postgraduate degree",
+    has_unsw_isa_tuition_payable_to_unsw: "Tuition payable to UNSW",
+    has_unsw_isa_qualifying_admission_offer: "Qualifying UNSW admission offer",
+    has_unsw_isa_personal_statement_within_500_words: "Personal statement submitted, at most 500 words",
+    is_guiprs_2027_non_domestic_student: "Not an Australian domestic student",
+    has_guiprs_2027_eligible_hdr_enrolment: "Eligible Griffith research degree commenced or planned",
+    has_guiprs_2027_honours_2a_or_equivalent: "Honours 2A or officially confirmed equivalent",
+    has_guiprs_2027_within_two_applications_five_years: "Within two scholarship applications in five years",
+    is_international_fee_paying: "International fee-paying status",
+    meets_programme_entry_requirements: "Meet programme academic and English entry requirements",
+    has_griffith_vc_au_nz_citizenship: "Australian or New Zealand citizenship (including dual citizenship)",
+    has_programme_offer_by_deadline: "Programme offer received by scholarship deadline",
+    is_new_commencing_student: "New commencing student",
+    griffith_commencement_intake: "Planned Griffith intake",
+    is_deakin_excellence_new_international_student: "New international student enrolling at Deakin",
+    meets_deakin_excellence_programme_entry_requirements: "Meet Deakin degree admission and English requirements",
+    is_deakin_excellence_health_quota_programme: "Enrolling in a Health quota programme",
+    is_deakin_excellence_resident_in_home_country: "Resident in country of citizenship",
+    is_monash_merit_international_student: "International student",
+    has_monash_merit_unconditional_offer: "Unconditional Monash course offer",
+    is_monash_merit_australian_campus: "Australian Monash campus",
+    is_monash_merit_current_student: "Currently a Monash student",
+    is_monash_merit_australian_year12_student: "Studying Australian Year 12",
+    is_monash_merit_md_commencing: "Starting the excluded medical degree",
+    is_monash_merit_pathway_programme: "Monash pathway programme",
+    is_monash_merit_transfer_applicant: "Transfer from another campus / Australian university",
+    is_monash_merit_full_time_long_term_staff: "Excluded long-term Monash employment",
   };
-
-  return (
-    names[field] ??
-    field
-      .replace(/_/g, " ")
-      .replace(/\b\w/g, (letter) => letter.toUpperCase())
-  );
+  return names[field] ?? field.replace(/_/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());
 }
 
 function formatValue(value: unknown): string {
-  if (
-    value === null ||
-    value === undefined ||
-    value === ""
-  ) {
-    return "Not provided";
-  }
-
-  if (typeof value === "number") {
-    return String(value);
-  }
-
-  if (typeof value === "boolean") {
-    return value ? "Yes" : "No";
-  }
-
-  if (Array.isArray(value)) {
-    return value.map(formatValue).join(", ");
-  }
-
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
-
+  if (value === null || value === undefined || value === "") return "Not provided";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) return value.map(formatValue).join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 }
 
-function formatRequirement(
-  condition: EligibilityCondition
-): string {
+function formatRequirement(condition: EligibilityCondition): string {
   const expected = formatValue(condition.expected);
-
   switch (condition.operator) {
-    case "minimum":
-      return `At least ${expected}`;
-    case "maximum":
-      return `At most ${expected}`;
-    case "equals":
-      return `Equals ${expected}`;
-    case "one_of":
-      return `One of: ${expected}`;
-    default:
-      return expected;
+    case "minimum": return `At least ${expected}`;
+    case "maximum": return `At most ${expected}`;
+    case "equals": return expected;
+    case "one_of": return `One of: ${expected}`;
+    default: return expected;
   }
 }
 
-function StatusIcon({
-  status,
-}: {
-  status: EligibilityStatus;
-}) {
-  return (
-    <span
-      className={`et-status-icon et-status-icon--${status}`}
-      aria-hidden="true"
-    >
-      {status === "satisfied"
-        ? "✓"
-        : status === "violated"
-          ? "×"
-          : "?"}
-    </span>
-  );
+function StatusIcon({ status }: { status: EligibilityStatus }) {
+  return <span className={`et-status-icon et-status-icon--${status}`} aria-hidden="true">
+    {status === "satisfied" ? "✓" : status === "violated" ? "×" : "?"}
+  </span>;
 }
 
-function StatusLabel({
-  status,
-}: {
-  status: EligibilityStatus;
-}) {
-  return (
-    <span
-      className={`et-status-label et-status-label--${status}`}
-    >
-      <StatusIcon status={status} />
-      {STATUS_LABEL[status]}
-    </span>
-  );
+function StatusLabel({ status }: { status: EligibilityStatus }) {
+  return <span className={`et-status-label et-status-label--${status}`}>
+    <StatusIcon status={status} />{STATUS_LABEL[status]}
+  </span>;
 }
 
-function ConditionNode({
-  condition,
-  depth,
-}: {
-  condition: EligibilityCondition;
-  depth: number;
-}) {
+function ConditionNode({ condition, depth }: { condition: EligibilityCondition; depth: number }) {
   const status = normalizeStatus(condition.status);
-
-  const isGroup =
-    condition.operator === "all" ||
-    condition.operator === "any";
+  const operator = condition.operator;
+  const isGroup = operator === "all" || operator === "any" || operator === "not" || operator === "at_least";
 
   if (isGroup) {
-    const isAnd = condition.operator === "all";
-
-    return (
-      <div className="et-group">
-        <div className="et-group-header">
-          <div className="et-group-identity">
-            <span
-              className={
-                isAnd
-                  ? "et-operator et-operator--and"
-                  : "et-operator et-operator--or"
-              }
-            >
-              {isAnd ? "AND" : "OR"}
-            </span>
-
-            <div>
-              <strong>
-                {isAnd
-                  ? "All conditions required"
-                  : "At least one condition required"}
-              </strong>
-
-              <p>
-                {isAnd
-                  ? "Every condition in this group must be satisfied."
-                  : "Any one satisfied condition is enough."}
-              </p>
-            </div>
-          </div>
-
-          <StatusLabel status={status} />
+    const count = condition.count ?? condition.minimum ?? condition.k;
+    const group = operator === "all"
+      ? { code: "AND", title: "All conditions required", detail: "Every condition in this group must be satisfied." }
+      : operator === "any"
+        ? { code: "OR", title: "At least one condition required", detail: "Any one satisfied condition is enough." }
+        : operator === "not"
+          ? { code: "NOT", title: "Negated condition", detail: "The nested condition must not hold." }
+          : { code: "N-OF", title: "Minimum number of conditions", detail: typeof count === "number" ? `At least ${count} nested conditions must be satisfied.` : "Threshold not included in the evaluation response." };
+    return <div className="et-group">
+      <div className="et-group-header">
+        <div className="et-group-identity">
+          <span className={`et-operator et-operator--${operator}`}>{group.code}</span>
+          <div><strong>{group.title}</strong><p>{group.detail}</p></div>
         </div>
-
-        <div className="et-group-children">
-          {condition.children &&
-          condition.children.length > 0 ? (
-            condition.children.map((child, index) => (
-              <ConditionNode
-                key={`${depth}-${index}-${child.field}`}
-                condition={child}
-                depth={depth + 1}
-              />
-            ))
-          ) : (
-            <p className="et-empty">
-              No child conditions were provided.
-            </p>
-          )}
-        </div>
+        <StatusLabel status={status} />
       </div>
-    );
+      <div className="et-group-children">
+        {condition.children?.length ? condition.children.map((child, index) =>
+          <ConditionNode key={`${depth}-${index}-${child.field}`} condition={child} depth={depth + 1} />
+        ) : <p className="et-empty">No child conditions were provided.</p>}
+      </div>
+      {(condition.note || condition.reason) && <p className="et-note et-group-note">{condition.note || condition.reason}</p>}
+    </div>;
   }
 
-  const conditionName =
-    condition.certificate ||
-    formatField(condition.field);
-
+  const conditionName = condition.certificate || formatField(condition.field);
   const sourceIds = Array.isArray(condition.source_ids)
-    ? condition.source_ids.filter(
-        (value): value is string =>
-          typeof value === "string" &&
-          value.trim().length > 0
-      )
+    ? condition.source_ids.filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     : [];
 
-  return (
-    <div className={`et-leaf et-leaf--${status}`}>
-      <div className="et-leaf-header">
-        <div className="et-leaf-title">
-          <StatusIcon status={status} />
-          <strong>{conditionName}</strong>
-        </div>
-
-        <span
-          className={`et-pill et-pill--${status}`}
-        >
-          {STATUS_LABEL[status]}
-        </span>
-      </div>
-
-      <div className="et-leaf-values">
-        <div>
-          <span className="et-value-label">
-            Requirement
-          </span>
-
-          <strong>
-            {formatRequirement(condition)}
-          </strong>
-        </div>
-
-        <div>
-          <span className="et-value-label">
-            Your Profile
-          </span>
-
-          <strong>
-            {formatValue(condition.actual)}
-          </strong>
-        </div>
-      </div>
-
-      {condition.note && (
-        <p className="et-note">
-          {condition.note}
-        </p>
-      )}
-
-      {sourceIds.length > 0 && (
-        <div className="et-sources">
-          <span>Evidence references</span>
-
-          <div className="et-source-list">
-            {sourceIds.map((sourceId, index) => (
-              <span
-                className="et-source-tag"
-                key={`${sourceId}-${index}`}
-                title="Verified catalog source identifier"
-              >
-                {sourceId}
-              </span>
-            ))}
-          </div>
-
-          <small>
-            Source identifiers are shown as recorded.
-            Official links are not available in this
-            evaluation response.
-          </small>
-        </div>
-      )}
+  return <div className={`et-leaf et-leaf--${status}`}>
+    <div className="et-leaf-header">
+      <div className="et-leaf-title"><StatusIcon status={status}/><strong>{conditionName}</strong></div>
+      <span className={`et-pill et-pill--${status}`}>{STATUS_LABEL[status]}</span>
     </div>
-  );
+    <div className="et-leaf-values">
+      <div><span className="et-value-label">Requirement</span><strong>{formatRequirement(condition)}</strong></div>
+      <div><span className="et-value-label">Your Profile</span><strong>{formatValue(condition.actual)}</strong></div>
+    </div>
+    {(condition.note || condition.reason) && <p className="et-note">{condition.note || condition.reason}</p>}
+    {sourceIds.length > 0 && <div className="et-sources">
+      <span>Evidence references</span>
+      <div className="et-source-list">{sourceIds.map((id, index) =>
+        <span className="et-source-tag" key={`${id}-${index}`}>{id}</span>
+      )}</div>
+      <small>Rule-level source references. See recorded sources in the evidence panel for official URLs.</small>
+    </div>}
+  </div>;
 }
 
-export default function EligibilityTree({
-  conditions,
-  title = "Eligibility Requirements",
-}: Props) {
-  if (!conditions.length) {
-    return (
-      <div className="et-empty-state">
-        <strong>Detailed requirements unavailable</strong>
+export default function EligibilityTree({ conditions, title = "Eligibility Requirements", compact = false, renderEditor }: Props) {
+  if (!conditions.length) return <div className="et-empty-state">
+    <strong>Detailed requirements unavailable</strong>
+    <p>ScholarPath does not yet have an evaluated rule tree for this opportunity. No eligibility conclusion can be made.</p>
+  </div>;
 
-        <p>
-          ScholarPath does not yet have a complete
-          verified rule set for this opportunity.
-          No eligibility conclusion can be made.
-        </p>
+  // Presentation only: prioritize unresolved root requirements. Never infer a
+  // verdict by counting leaf nodes of OR/NOT/N-of groups.
+  const priority = { violated: 0, unknown: 1, satisfied: 2 };
+  const orderRows = (rows: EligibilityCondition[]) => [...rows].sort((a,b) => priority[normalizeStatus(a.status)] - priority[normalizeStatus(b.status)]);
+  return <section className="et-root" aria-label={title}>
+    <div className="et-title"><div><h4>{title}</h4><p>Recorded requirements evaluated through SWI-Prolog. A missing fact is not a failed condition.</p></div></div>
+    {compact ? <>
+      <div className="et-compact-list">
+        {orderRows(conditions).map((condition, index) => {
+          // The top-level AND is displayed as a group. OR/NOT/N-of groups remain intact.
+          const rows = condition.operator === "all" && condition.children?.length ? condition.children : [condition];
+          return <div className="et-compact-group" key={`${index}-${condition.field}`}>
+            {condition.operator === "all" && condition.children?.length ? <div className="et-compact-group-title"><strong>All conditions required (AND)</strong><StatusLabel status={normalizeStatus(condition.status)}/></div> : null}
+            {orderRows(rows).map((row, rowIndex) => {
+              const groupTitle = row.operator === "all" ? "All conditions (AND)" : row.operator === "any" ? "Alternative conditions (OR)" : row.operator === "not" ? "Exception / negation (NOT)" : row.operator === "at_least" ? "Minimum conditions (N-of)" : row.operator === "conditional" ? "Conditional requirement" : null;
+              return <div className={`et-compact-row et-row--${normalizeStatus(row.status)}`} key={`${rowIndex}-${row.field}`}>
+                <div><strong>{groupTitle ?? row.certificate ?? formatField(row.field)}</strong>
+                  {!groupTitle && <small>Your answer: {formatValue(row.actual)} · Required: {formatRequirement(row)}</small>}
+                  {groupTitle && <small>{row.operator === "any" ? "Only one alternative is required." : "Review the combined condition."} See the full rule explanation below.</small>}
+                  {renderEditor?.(row)}
+                </div><StatusLabel status={normalizeStatus(row.status)}/>
+              </div>;
+            })}
+          </div>;
+        })}
       </div>
-    );
-  }
-
-  return (
-    <section
-      className="et-root"
-      aria-label={title}
-    >
-      <div className="et-title">
-        <div>
-          <h4>{title}</h4>
-
-          <p>
-            Rule-based evaluation using recorded
-            evidence and SWI-Prolog.
-          </p>
-        </div>
-      </div>
-
-      <div className="et-nodes">
-        {conditions.map((condition, index) => (
-          <ConditionNode
-            key={`${index}-${condition.field}`}
-            condition={condition}
-            depth={0}
-          />
-        ))}
-      </div>
-
-      <div className="et-legend">
-        <span>
-          <StatusIcon status="satisfied" />
-          Requirement met
-        </span>
-
-        <span>
-          <StatusIcon status="violated" />
-          Requirement not met
-        </span>
-
-        <span>
-          <StatusIcon status="unknown" />
-          Insufficient information
-        </span>
-      </div>
-    </section>
-  );
+      <details className="et-full-details"><summary>View full Prolog rule explanation &amp; evidence</summary>
+        <div className="et-nodes">{conditions.map((condition, index) =>
+          <ConditionNode key={`${index}-${condition.field}`} condition={condition} depth={0}/>
+        )}</div>
+      </details>
+    </> :     <div className="et-nodes">{conditions.map((condition, index) =>
+      <ConditionNode key={`${index}-${condition.field}`} condition={condition} depth={0}/>
+    )}</div>}
+    <div className="et-legend">
+      <span><StatusIcon status="satisfied"/>Requirement met</span>
+      <span><StatusIcon status="violated"/>Requirement not met</span>
+      <span><StatusIcon status="unknown"/>Insufficient information</span>
+    </div>
+  </section>;
 }

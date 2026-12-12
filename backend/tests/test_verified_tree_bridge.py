@@ -391,3 +391,61 @@ def test_verified_at_least_invalid_count_rejected(count):
             }],
             {"nationality": "Vietnam"},
         )
+
+@pytest.mark.parametrize('alias,canonical', [
+    ('Lao PDR', 'Laos'),
+    ("Lao People's Democratic Republic", 'Laos'),
+    ('Brunei Darussalam', 'Brunei'),
+    ('East Timor', 'Timor-Leste'),
+    ('Timor Leste', 'Timor-Leste'),
+])
+def test_1c4d51_nationality_aliases_are_symmetric(alias, canonical):
+    """Official country naming must not change an applicant's Prolog outcome."""
+    require_prolog()
+    for actual, expected in [(alias, canonical), (canonical, alias)]:
+        output = evaluate(
+            [leaf('nationality', 'one_of', [expected])],
+            {'nationality': actual},
+        )
+        assert output['reasoning_engine'] == 'swi_prolog'
+        assert output['status'] == 'satisfied'
+
+
+def test_1c4d51_unrecognized_country_is_not_assumed_asean():
+    require_prolog()
+    output = evaluate(
+        [leaf('nationality', 'one_of', ['Laos', 'Brunei', 'Timor-Leste'])],
+        {'nationality': 'Canada'},
+    )
+    assert output['status'] == 'violated'
+
+
+def test_1c4d51_invalid_transfer_flag_is_missing_not_false():
+    from backend.app.profile_evaluator import get_actual_value, validate_rule
+    rule = leaf('is_transfer_applicant', 'equals', False)
+    validate_rule(rule)
+    assert get_actual_value({}, rule) is None
+    assert get_actual_value({'is_transfer_applicant':'false'}, rule) is None
+    assert get_actual_value({'is_transfer_applicant':0}, rule) is None
+    assert get_actual_value({'is_transfer_applicant':False}, rule) is False
+    assert get_actual_value({'is_transfer_applicant':True}, rule) is True
+    with pytest.raises(ValueError, match='boolean equals'):
+        validate_rule(leaf('is_transfer_applicant','minimum',0))
+
+
+def test_1c4d51_prolog_receives_canonical_nationality_on_both_sides(monkeypatch):
+    from backend.app import verified_tree_bridge as bridge
+    captured = []
+    monkeypatch.setattr(bridge.shutil,'which',lambda name:'/mock/swipl')
+    def fake_prolog(compiled, values):
+        captured.append((compiled, values))
+        return {'reasoning_engine':'swi_prolog', 'status':'unknown', 'checks':[
+            {'id':'requirement_0','status':'unknown','actual':None,'expression':compiled[0]['expr']}
+        ]}
+    monkeypatch.setattr(bridge,'evaluate_requirements',fake_prolog)
+    bridge.evaluate_verified_tree(
+        [leaf('nationality','one_of',['Lao PDR','Brunei Darussalam','East Timor'])],
+        {'nationality':'Laos'}, get_actual_value, TRUSTED_SOURCES)
+    expr = captured[0][0][0]['expr']
+    assert expr['values'] == ['Laos','Brunei','Timor-Leste']
+    assert captured[0][1]['value_0']=='Laos'

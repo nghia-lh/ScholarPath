@@ -1,4 +1,3 @@
-
 [
   {
     "id": "tuebingen_msc_machine_learning",
@@ -15,17 +14,42 @@
     "application_status": "upcoming",
     "requirements": {
       "degree_level": "bachelor",
+      "minimum_study_semesters": 6,
       "minimum_ects": 180,
       "minimum_german_grade": 2.0,
+      "maximum_german_grade": 2.0,
       "german_grade_direction": "lower_is_better",
+      "german_grade_conversion": "official_assessment_required",
       "minimum_math_ects": 27,
       "minimum_cs_ects": 18,
       "minimum_algorithms_ects": 6,
+      "algorithms_ects_included_in_cs_ects": true,
+      "related_bachelor_background_required": true,
+      "math_content_review_required": true,
       "english": {
         "ielts_academic_min": 7.0,
         "toefl_ibt_old_scale_min": 100,
+        "toefl_ibt_new_scale_min": 5.0,
         "cambridge_cae_min": 180,
-        "alternatives_and_exemptions": true
+        "test_certificate_max_age_years": 3,
+        "alternatives_and_exemptions": true,
+        "accepted_proofs": [
+          "IELTS Academic",
+          "TOEFL iBT - old score scale",
+          "TOEFL iBT - new score scale",
+          "Cambridge Certificate in Advanced English",
+          "Qualifying German Abitur with required years of English",
+          "University entrance qualification from an accepted English-speaking country"
+        ],
+        "accepted_entrance_qualification_countries": [
+          "United Kingdom",
+          "Ireland",
+          "United States",
+          "Canada",
+          "Australia",
+          "New Zealand"
+        ],
+        "notes": "English evidence must satisfy a specifically accepted pathway. A bachelor's degree from an English-speaking country does not automatically establish exemption. Do not convert TOEIC, SAT or other tests to IELTS."
       },
       "documents": [
         "CV",
@@ -33,20 +57,471 @@
         "Transcript",
         "Relevant Course Descriptions"
       ],
+      "document_details": {
+        "cv_max_pages": 1,
+        "motivation_letter_max_pages": 2,
+        "relevant_course_descriptions_required": true
+      },
       "additional_requirements": [
         "Relevant bachelor background",
+        "Academic content equivalence",
+        "Personal fit and motivation assessment",
         "APS certificate for applicable applicants"
+      ],
+      "aps": {
+        "required_for_bachelor_degree_countries": [
+          "China",
+          "India",
+          "Vietnam"
+        ],
+        "exceptions_and_special_cases": true,
+        "manual_review_required": true,
+        "notes": "APS applicability depends on the country where the bachelor's degree was obtained and the applicant's subsequent qualifications, not nationality alone."
+      },
+      "manual_review_required_for": [
+        "Official German-grade equivalence",
+        "Bachelor subject relevance",
+        "Mathematics course content and depth",
+        "Computer science and algorithm course equivalence",
+        "English evidence validity and accepted pathway",
+        "APS applicability",
+        "Motivation and personal fit",
+        "Document completeness",
+        "Final university admission decision"
       ]
     },
     "funding": {
       "university_scholarship_available": false,
       "external_funding": "not_assessed"
     },
+    "eligibility_rules": [],
     "verification": {
       "status": "official_source_reviewed",
       "source_id": "tuebingen_ml_admission_2027",
-      "verified_at": "2026-11-20",
-      "eligibility_automation_ready": false
+      "verified_at": "2026-11-22",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Student profile does not include required ECTS breakdown",
+        "Official German-grade equivalence not established",
+        "TOEFL score scale is not identified",
+        "Language test date and accepted alternative evidence not fully modeled",
+        "Bachelor degree origin and APS exceptions require additional information",
+        "Course equivalence and programme affinity require human assessment"
+      ]
     }
+  },
+  {
+    "id": "bristol_msc_computer_science_conversion_2027",
+    "university": "University of Bristol",
+    "program_name": "MSc Computer Science (Conversion)",
+    "country": "United Kingdom",
+    "degree_level": "master",
+    "field": "computer_science",
+    "fields": [
+      "computer_science",
+      "information_technology"
+    ],
+    "language": "English",
+    "duration_months": 12,
+    "study_mode": "full_time",
+    "intake": "September 2027",
+    "application_deadline": "2027-08-12",
+    "application_deadline_scope": "overseas applicants",
+    "application_status": "published_2027_cycle",
+    "requirements": {
+      "previous_degree": "Bachelor degree or international equivalent, typically UK upper second-class honours level",
+      "previous_degree_scope": "Degree must NOT be in Computer Science or a closely related subject; CS/Software Engineering/Computer Engineering and specified related disciplines excluded",
+      "previous_degree_exceptions": "Individual consideration may apply to slightly lower achieved grades; do not infer automatic admission",
+      "english_language": "Bristol profile level E; exact component thresholds and alternatives require official separate policy",
+      "documents": "Refer to programme-specific 2027 admissions statement and published application procedure"
+    },
+    "funding": {
+      "tuition_overseas_gbp_per_year": 37300,
+      "fee_year": "2027 published programme page",
+      "scholarship_award_confirmed": false
+    },
+    "eligibility_rules": [],
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_bristol_cs_conversion_msc_2027",
+      "verified_at": "2026-12-10",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Full 2027 admissions statement and country-specific degree equivalences not represented",
+        "English Profile E full pathways and component thresholds not yet modeled",
+        "Non-CS related-degree exclusion requires official degree mapping",
+        "Discretionary admission of slightly lower final grades cannot be represented as universal rule",
+        "Programme funding is not confirmed from generic scholarship listings"
+      ]
+    }
+  },
+  {
+    "id": "melbourne_master_information_technology_2027",
+    "university": "University of Melbourne",
+    "program_name": "Master of Information Technology",
+    "country": "Australia",
+    "degree_level": "master",
+    "field": "information_technology",
+    "fields": [
+      "information_technology",
+      "computer_science"
+    ],
+    "language": "English",
+    "study_mode": "full_time",
+    "duration_years_range": [
+      1,
+      2
+    ],
+    "intake": "March or July (year-specific deadlines by applicant type)",
+    "application_status": "published_course_requirements",
+    "requirements": {
+      "entry_points": [
+        "100 point (1 year)",
+        "150 point (1.5 years)",
+        "200 point (2 years)"
+      ],
+      "entry_point_selection": "Previous qualifications and experience; course-specific assessment required",
+      "english_language": {
+        "ielts_academic_overall_min": 6.5,
+        "ielts_academic_each_component_min": 6.0,
+        "alternatives": "TOEFL, PTE, Cambridge, LanguageCert, MET, approved previous study; all test dates and component/scale policies need checking"
+      },
+      "academic_grade": "University assesses equivalent WAM and prior studies; no universal GPA conversion is assumed",
+      "selection": "Academic performance, relevance of past study, and documentary work experience when applicable"
+    },
+    "funding": {
+      "scholarship_award_confirmed": false,
+      "tuition": "Depends on place category and entry point; no cost figure inferred"
+    },
+    "eligibility_rules": [],
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_melbourne_mit_entry_2027",
+      "verified_at": "2026-12-10",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Applicant category and exact 100/150/200-point entry pathway not yet selected",
+        "Country-specific grade equivalence/WAM not independently verified",
+        "Other English proof pathways, validity and exceptions not fully represented",
+        "Course entry assessment is discretionary and not automated",
+        "Funding and tuition need applicant/place-specific documentation"
+      ]
+    }
+  },
+  {
+    "university": "National University of Singapore",
+    "country": "Singapore",
+    "degree_level": "phd",
+    "language": "English",
+    "study_mode": "full_time",
+    "application_status": "published_route_check_intake",
+    "eligibility_rules": [],
+    "funding": {
+      "scholarship_id": "nus_research_scholarship",
+      "scholarship_consideration": "competitive_if_selected_and_admitted",
+      "tuition_and_stipend": "conditional_on_award",
+      "scholarship_award_confirmed": false
+    },
+    "verified_scholarship_links": [
+      {
+        "scholarship_id": "nus_research_scholarship",
+        "source_id": "src_nus_computing_phd_research_scholarship_2026",
+        "stage": "potential_consideration_only",
+        "guaranteed": false
+      }
+    ],
+    "requirements": {
+      "admission": "Good relevant Bachelor or Master degree; equivalence and school admission independently assessed",
+      "research_scholarship": "At least 2nd Class Upper Honours Bachelor degree or equivalent in Computing or related field; competitive award, not automatic",
+      "intakes": "August and January; semester and program-specific deadline check required",
+      "english": "English language requirement subject to official admission policy; no invented universal cutoff",
+      "admission_automation_ready": false
+    },
+    "id": "nus_computing_phd_computer_science_2026_27",
+    "program_name": "PhD Computer Science",
+    "field": "computer_science",
+    "fields": [
+      "computer_science"
+    ],
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_nus_computing_phd_cs_2026",
+      "verified_at": "2026-12-11",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Detailed intake-specific academic/language equivalence",
+        "Admission and scholarship selection distinct",
+        "No evidence of guaranteed scholarship funding"
+      ]
+    }
+  },
+  {
+    "university": "National University of Singapore",
+    "country": "Singapore",
+    "degree_level": "phd",
+    "language": "English",
+    "study_mode": "full_time",
+    "application_status": "published_route_check_intake",
+    "eligibility_rules": [],
+    "funding": {
+      "scholarship_id": "nus_research_scholarship",
+      "scholarship_consideration": "competitive_if_selected_and_admitted",
+      "tuition_and_stipend": "conditional_on_award",
+      "scholarship_award_confirmed": false
+    },
+    "verified_scholarship_links": [
+      {
+        "scholarship_id": "nus_research_scholarship",
+        "source_id": "src_nus_computing_phd_research_scholarship_2026",
+        "stage": "potential_consideration_only",
+        "guaranteed": false
+      }
+    ],
+    "requirements": {
+      "admission": "Good relevant Bachelor or Master degree; equivalence and school admission independently assessed",
+      "research_scholarship": "At least 2nd Class Upper Honours Bachelor degree or equivalent in Computing or related field; competitive award, not automatic",
+      "intakes": "August and January; semester and program-specific deadline check required",
+      "english": "English language requirement subject to official admission policy; no invented universal cutoff",
+      "admission_automation_ready": false
+    },
+    "id": "nus_computing_phd_information_systems_2026_27",
+    "program_name": "PhD Information Systems",
+    "field": "information_technology",
+    "fields": [
+      "information_technology"
+    ],
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_nus_computing_phd_is_2026",
+      "verified_at": "2026-12-11",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Detailed intake-specific academic/language equivalence",
+        "Admission and scholarship selection distinct",
+        "No evidence of guaranteed scholarship funding"
+      ]
+    }
+  },
+  {
+    "id": "monash_it_phd_0190_2027",
+    "program_name": "Doctor of Philosophy – Information Technology (0190)",
+    "university": "Monash University",
+    "country": "Australia",
+    "degree_level": "phd",
+    "field": "information_technology",
+    "fields": [
+      "information_technology"
+    ],
+    "application_status": "reviewed_2027_bounded_route_only",
+    "eligibility_rules": [],
+    "funding": {
+      "scholarship_id": "monash_graduate_scholarship",
+      "scholarship_consideration": "competitive_not_guaranteed",
+      "scholarship_award_confirmed": false
+    },
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_monash_it_phd_0190_2027",
+      "verified_at": "2026-12-12",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Full programme admission requirements and equivalences not reviewed",
+        "Scholarship selection is a separate decision",
+        "Course study-mode availability and campus must be checked for specific intake"
+      ]
+    },
+    "verified_scholarship_links": [
+      {
+        "scholarship_id": "monash_graduate_scholarship",
+        "source_id": "src_monash_graduate_scholarship",
+        "stage": "potential_consideration_only",
+        "guaranteed": false
+      }
+    ],
+    "study_mode_options": [
+      "full_time",
+      "part_time"
+    ],
+    "study_mode_evidence": {
+      "source_id": "src_monash_it_phd_0190_2027",
+      "source_url": "https://www.monash.edu/study/courses/find-a-course/information-technology-0190",
+      "evidence_locator": "Official programme page > Duration",
+      "evidence_excerpt": "3-4 years (full time), 6-8 years (part-time)",
+      "indicative_duration_by_mode": {
+        "full_time": "3–4 years",
+        "part_time": "6–8 years"
+      },
+      "availability_note": "Published course study modes; individual admission, enrolment arrangements and scholarship funding must be checked separately."
+    },
+    "programme_discovery_funding_notice": "Programme listing includes self-funded consideration; a linked scholarship is competitive and is not guaranteed for either study mode."
+  },
+  {
+    "id": "melbourne_engineering_it_phd_2027",
+    "program_name": "Doctor of Philosophy – Engineering and IT",
+    "university": "The University of Melbourne",
+    "country": "Australia",
+    "degree_level": "phd",
+    "field": "information_technology",
+    "fields": [
+      "information_technology"
+    ],
+    "application_status": "reviewed_2027_bounded_route_only",
+    "eligibility_rules": [],
+    "funding": {
+      "scholarship_id": "melbourne_graduate_research_2026_review",
+      "scholarship_consideration": "competitive_not_guaranteed",
+      "scholarship_award_confirmed": false
+    },
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_melbourne_engineering_it_phd_2027",
+      "verified_at": "2026-12-12",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Full programme admission requirements and equivalences not reviewed",
+        "Scholarship selection is a separate decision",
+        "Course study-mode availability and campus must be checked for specific intake"
+      ]
+    },
+    "verified_scholarship_links": [
+      {
+        "scholarship_id": "melbourne_graduate_research_2026_review",
+        "source_id": "src_melbourne_graduate_research_2026_review",
+        "stage": "potential_consideration_only",
+        "guaranteed": false
+      }
+    ],
+    "study_mode_options": [
+      "full_time",
+      "part_time"
+    ],
+    "study_mode_evidence": {
+      "source_id": "src_melbourne_engineering_it_phd_2027",
+      "source_url": "https://study.unimelb.edu.au/find/courses/graduate/doctor-of-philosophy-engineering-and-it",
+      "evidence_locator": "Official programme page > Duration",
+      "evidence_excerpt": "4 years full time / 8 years part time",
+      "indicative_duration_by_mode": {
+        "full_time": "4 years",
+        "part_time": "8 years"
+      },
+      "availability_note": "Published course study modes; individual admission, enrolment arrangements and scholarship funding must be checked separately."
+    },
+    "programme_discovery_funding_notice": "Programme listing includes self-funded consideration; a linked scholarship is competitive and is not guaranteed for either study mode."
+  },
+  {
+    "id": "monash_it_mphil_3337_2027",
+    "program_name": "Master of Philosophy – Information Technology (3337)",
+    "university": "Monash University",
+    "country": "Australia",
+    "degree_level": "research_master",
+    "field": "information_technology",
+    "fields": [
+      "information_technology"
+    ],
+    "application_status": "reviewed_2027_bounded_route_only",
+    "eligibility_rules": [],
+    "funding": {
+      "scholarship_id": "monash_graduate_scholarship",
+      "scholarship_consideration": "competitive_not_guaranteed",
+      "scholarship_award_confirmed": false,
+      "tuition_international_aud_per_year": 57240,
+      "fee_year": "2027",
+      "tuition_source_id": "src_monash_it_mphil_3337_2027"
+    },
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_monash_it_mphil_3337_2027",
+      "verified_at": "2026-12-12",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Full course entry requirements and equivalences not reviewed",
+        "Scholarship selection is separate",
+        "Applicant must confirm campus and intake; no award inferred"
+      ]
+    },
+    "verified_scholarship_links": [
+      {
+        "scholarship_id": "monash_graduate_scholarship",
+        "source_id": "src_monash_graduate_scholarship",
+        "stage": "potential_consideration_only",
+        "guaranteed": false
+      }
+    ],
+    "study_mode_options": [
+      "full_time"
+    ],
+    "study_mode_evidence": {
+      "source_id": "src_monash_it_mphil_3337_2027",
+      "source_url": "https://www.monash.edu/study/courses/find-a-course/information-technology-3337?international=true",
+      "evidence_locator": "Official programme page > Duration",
+      "evidence_excerpt": "2 years (full time)",
+      "indicative_duration_by_mode": {
+        "full_time": "2 years"
+      },
+      "availability_note": "Published full-time duration; part-time and named campus not established by this page."
+    },
+    "programme_discovery_funding_notice": "Programme listing includes self-funded consideration; a linked scholarship is competitive and is not guaranteed for either study mode."
+  },
+  {
+    "id": "melbourne_engineering_it_mphil_2027",
+    "program_name": "Master of Philosophy – Engineering and IT",
+    "university": "The University of Melbourne",
+    "country": "Australia",
+    "degree_level": "research_master",
+    "field": "information_technology",
+    "fields": [
+      "information_technology"
+    ],
+    "application_status": "reviewed_2027_bounded_route_only",
+    "eligibility_rules": [],
+    "funding": {
+      "scholarship_id": "melbourne_graduate_research_2026_review",
+      "scholarship_consideration": "competitive_not_guaranteed",
+      "scholarship_award_confirmed": false
+    },
+    "verification": {
+      "status": "official_source_reviewed_partial",
+      "source_id": "src_melbourne_engineering_it_mphil_2027",
+      "verified_at": "2026-12-12",
+      "requirements_complete": false,
+      "eligibility_automation_ready": false,
+      "automation_blockers": [
+        "Full course entry requirements and equivalences not reviewed",
+        "Scholarship selection is separate",
+        "Applicant must confirm campus and intake; no award inferred"
+      ]
+    },
+    "verified_scholarship_links": [
+      {
+        "scholarship_id": "melbourne_graduate_research_2026_review",
+        "source_id": "src_melbourne_engineering_it_mphil_2027",
+        "stage": "potential_consideration_only",
+        "guaranteed": false
+      }
+    ],
+    "study_mode_options": [
+      "full_time",
+      "part_time"
+    ],
+    "study_mode_evidence": {
+      "source_id": "src_melbourne_engineering_it_mphil_2027",
+      "source_url": "https://study.unimelb.edu.au/find/courses/graduate/master-of-philosophy-engineering-and-it/fees",
+      "evidence_locator": "Official programme page > Duration",
+      "evidence_excerpt": "2 years full time / 4 years part time",
+      "indicative_duration_by_mode": {
+        "full_time": "2 years",
+        "part_time": "4 years"
+      },
+      "availability_note": "Published course study modes; individual admission, enrolment arrangements and scholarship funding must be checked separately."
+    },
+    "programme_discovery_funding_notice": "Programme listing includes self-funded consideration; a linked scholarship is competitive and is not guaranteed for either study mode."
   }
 ]

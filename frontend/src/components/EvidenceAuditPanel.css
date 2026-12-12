@@ -1,0 +1,25 @@
+
+.ev-panel {
+  margin: 14px 0;
+  padding: 15px 17px;
+  border: 1px solid #dfe6f0;
+  border-radius: 12px;
+  background: #f9fbff;
+  color: #354963;
+  font-size: 12px;
+}
+.ev-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ev-heading strong, .ev-sources strong { color: #263c57; font-size: 13px; }
+.ev-state { padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+.ev-state--ready { color: #167347; background: #eaf8ef; }
+.ev-state--pending { color: #795719; background: #fff3d9; }
+.ev-message { margin: 10px 0 0; line-height: 1.65; }
+.ev-metrics { margin: 9px 0 0; color: #59708d; }
+.ev-issues { margin-top: 12px; }
+.ev-issues summary { cursor: pointer; font-weight: 700; }
+.ev-issues ul, .ev-sources ul { margin: 9px 0 0; padding-left: 20px; }
+.ev-issues li, .ev-sources li { margin: 5px 0; line-height: 1.6; }
+.ev-sources { margin-top: 13px; padding-top: 10px; border-top: 1px solid #e4eaf4; }
+.ev-sources a { color: #315ce6; overflow-wrap: anywhere; }
+.ev-sources small { display: block; color: #7588a1; }
+.ev-disclaimer { color: #7a8ba0; font-size: 11px; line-height: 1.6; margin: 10px 0 0; }

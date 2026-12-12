@@ -8,6 +8,12 @@ export type LanguageCertificate = {
   score: string;
   test_year: string;
   test_date?: string;
+  test_centre?: string;
+  retake_date?: string;
+  reading?: string;
+  listening?: string;
+  speaking?: string;
+  writing?: string;
 };
 
 export type AcademicTest = {
@@ -27,6 +33,7 @@ type Props = {
 
 export const LANGUAGE_OPTIONS = [
   "IELTS Academic",
+  "IELTS Academic One Skill Retake",
   "IELTS General Training",
   "TOEFL iBT",
   "TOEIC Listening & Reading",
@@ -120,7 +127,7 @@ export default function Qualifications({
           ? {
               ...item,
               [key]: value,
-              ...(key === "certificate" ? { score: "" } : {}),
+              ...(key === "certificate" ? { score: "", reading: "", listening: "", speaking: "", writing: "", test_centre: "", retake_date: "" } : {}),
             }
           : item
       )
@@ -215,7 +222,7 @@ export default function Qualifications({
                     )
                   }
                   placeholder={
-                    item.certificate === "IELTS Academic"
+                    ["IELTS Academic", "IELTS Academic One Skill Retake"].includes(item.certificate)
                       ? "e.g. 7.5"
                       : item.certificate === "JLPT"
                         ? "e.g. N2"
@@ -224,6 +231,21 @@ export default function Qualifications({
                 />
               </label>
 
+              {["IELTS Academic", "IELTS Academic One Skill Retake", "TOEFL iBT", "PTE Academic", "Cambridge C1 Advanced"].includes(item.certificate) &&
+                (["reading", "listening", "speaking", "writing"] as const).map((skill) => (
+                  <label key={skill}>
+                    {skill[0].toUpperCase() + skill.slice(1)} (optional)
+                    <input type="text" inputMode="decimal" value={item[skill] ?? ""}
+                      onChange={(event) => updateLanguage(item.id, skill, event.target.value)} />
+                  </label>
+                ))}
+              {item.certificate === "TOEFL iBT" && <p>Enter scores on the scale used on your certificate and the exact test date; no scale conversion is assumed.</p>}
+              {["IELTS Academic", "IELTS Academic One Skill Retake", "TOEFL iBT", "PTE Academic", "Cambridge C1 Advanced"].includes(item.certificate) && <label>
+                Test format (Monash research check, optional)
+                <select value={item.test_centre || ""} onChange={e => updateLanguage(item.id, "test_centre", e.target.value)}>
+                  <option value="">Unknown</option><option value="official_centre">Official test centre</option><option value="home_or_online">Home-based / online</option>
+                </select>
+              </label>}
               <label>
                 Test year
                 <input
@@ -243,7 +265,7 @@ export default function Qualifications({
                 />
               </label>
               <label>
-                Exact test date (optional)
+                {item.certificate === "IELTS Academic One Skill Retake" ? "Original four-skill test date (optional)" : "Exact test date (optional)"}
                 <input
                   type="date"
                   value={item.test_date || ""}
@@ -252,6 +274,12 @@ export default function Qualifications({
                   }
                 />
               </label>
+              {item.certificate === "IELTS Academic One Skill Retake" && <>
+                <label>One Skill Retake date (optional)
+                  <input type="date" value={item.retake_date ?? ""} onChange={e => updateLanguage(item.id, "retake_date", e.target.value)}/>
+                </label>
+                <p>Enter the overall and all four skills exactly as shown on the updated Academic report. The test year/date refer to the original full test. Do not combine separate reports.</p>
+              </>}
             </div>
           </div>
         ))}

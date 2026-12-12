@@ -1,0 +1,201 @@
+{
+  "version": "1C.4d.101",
+  "purpose": "Final submission 10 released policies (4 Bachelor, 4 Coursework, 2 Research); legacy 15 reviewed screening scope and 54-record catalog retained",
+  "selection_rule": "Active MVP differs from historical 25 primary scope; do not delete/alter primary/reserve/archived catalog groupings.",
+  "primary_ids": [
+    "griffith_vice_chancellor_international",
+    "griffith_international_academic_merit",
+    "unsw_international_student_award",
+    "unsw_international_scientia_coursework",
+    "bristol_think_big_scholarship",
+    "nus_international_undergraduate",
+    "nus_asean_undergraduate",
+    "nus_science_technology_undergraduate",
+    "deakin_international_excellence",
+    "maastricht_nl_high_potential_scholarship",
+    "oxford_clarendon_scholarship",
+    "nus_asean_masters_coursework",
+    "monash_international_merit_undergraduate",
+    "caldwell_international_student_academic",
+    "uq_international_excellence_coursework",
+    "anu_chancellors_international_scholarship",
+    "deakin_international_20_merit",
+    "helsinki_international_masters_scholarship",
+    "oxford_reach_undergraduate",
+    "daad_master_studies",
+    "daad_stem",
+    "mext_undergraduate",
+    "bristol_think_big_research_masters",
+    "griffith_guprs",
+    "griffith_guiprs"
+  ],
+  "reserve_ids": [
+    "gks_undergraduate",
+    "jasso_honors",
+    "fulbright_vietnamese_student_program",
+    "nus_asean_research_scholarship",
+    "melbourne_graduate_research_2026_review"
+  ],
+  "archived_ids": [
+    "anu_phd_scholarship",
+    "anu_university_research_scholarship",
+    "beijing_government_scholarship",
+    "csc_bilateral_2025_26_research_candidate",
+    "daad_epos",
+    "deakin_dupr_research",
+    "erasmus_mundus_joint_masters",
+    "helsinki_funded_doctoral_researcher",
+    "maastricht_global_studies_bachelor",
+    "melbourne_international_excellence_undergraduate",
+    "melbourne_international_graduate_coursework",
+    "mext_research_students",
+    "monash_graduate_scholarship",
+    "monash_international_student_excellence_vietnam",
+    "monash_international_tuition_scholarship",
+    "monash_rtp_stipend",
+    "nus_research_scholarship",
+    "tsinghua_tuition_scholarship",
+    "uq_graduate_research_school_scholarship",
+    "griffith_rtp_stipend",
+    "griffith_rtp_international_fee_offset",
+    "unsw_rtp_international_scholarship",
+    "deakin_rtp_research",
+    "gks_graduate"
+  ],
+  "status_semantics": {
+    "primary": "MVP review target, not verified fully eligible",
+    "reserve": "replacement only if simpler/complete from primary",
+    "archived": "hidden from MVP discovery but retained in original full catalog and original audit"
+  },
+  "eligibility_engine": "SWI-Prolog unchanged",
+  "active_release_candidates": 0,
+  "visa_scope": false,
+  "completion_target_15": {
+    "ids": [
+      "monash_international_merit_undergraduate",
+      "griffith_vice_chancellor_international",
+      "unsw_international_student_award",
+      "deakin_international_excellence",
+      "unsw_international_scientia_coursework",
+      "griffith_international_academic_merit",
+      "bristol_think_big_scholarship",
+      "maastricht_nl_high_potential_scholarship",
+      "griffith_guiprs",
+      "griffith_guprs",
+      "oxford_clarendon_scholarship",
+      "melbourne_graduate_research_2026_review",
+      "nus_asean_research_scholarship",
+      "nus_research_scholarship",
+      "monash_graduate_scholarship"
+    ],
+    "semantics": "Active Research-forward 15-scholarship scope: 4 Bachelor + 4 Coursework + 7 Research, all from the existing verified 54-record catalog; release gates remain independent.",
+    "selection": "Reuse existing partially reviewed catalog scholarships only; no new or external scholarship candidate in active MVP. Maintain independent official evidence gates.",
+    "release_goal": "15 independently verified source-specific initial eligibility schemes with SWI-Prolog explanations; never claim award selection.",
+    "groups": {
+      "bachelor": [
+        "monash_international_merit_undergraduate",
+        "griffith_vice_chancellor_international",
+        "unsw_international_student_award",
+        "deakin_international_excellence"
+      ],
+      "coursework": [
+        "unsw_international_scientia_coursework",
+        "griffith_international_academic_merit",
+        "bristol_think_big_scholarship",
+        "maastricht_nl_high_potential_scholarship"
+      ],
+      "research": [
+        "griffith_guiprs",
+        "griffith_guprs",
+        "oxford_clarendon_scholarship",
+        "melbourne_graduate_research_2026_review",
+        "nus_asean_research_scholarship",
+        "nus_research_scholarship",
+        "monash_graduate_scholarship"
+      ]
+    }
+  },
+  "completion_target_17": {
+    "ids": [
+      "monash_international_merit_undergraduate",
+      "griffith_vice_chancellor_international",
+      "unsw_international_student_award",
+      "deakin_international_excellence",
+      "unsw_international_scientia_coursework",
+      "griffith_international_academic_merit",
+      "bristol_think_big_scholarship",
+      "maastricht_nl_high_potential_scholarship",
+      "deakin_international_20_merit",
+      "griffith_guiprs",
+      "griffith_guprs",
+      "oxford_clarendon_scholarship",
+      "melbourne_graduate_research_2026_review",
+      "sydney_international_scholarship",
+      "nus_research_scholarship",
+      "monash_graduate_scholarship",
+      "adelaide_university_research_scholarship"
+    ],
+    "groups": {
+      "bachelor": [
+        "monash_international_merit_undergraduate",
+        "griffith_vice_chancellor_international",
+        "unsw_international_student_award",
+        "deakin_international_excellence"
+      ],
+      "coursework": [
+        "unsw_international_scientia_coursework",
+        "griffith_international_academic_merit",
+        "bristol_think_big_scholarship",
+        "maastricht_nl_high_potential_scholarship",
+        "deakin_international_20_merit"
+      ],
+      "research": [
+        "griffith_guiprs",
+        "griffith_guprs",
+        "oxford_clarendon_scholarship",
+        "melbourne_graduate_research_2026_review",
+        "sydney_international_scholarship",
+        "nus_research_scholarship",
+        "monash_graduate_scholarship",
+        "adelaide_university_research_scholarship"
+      ]
+    },
+    "semantics": "Research-forward work queue. Two external preliminary candidates are held separately from 54 reviewed catalog records; never automatically eligible.",
+    "release_goal": "17 source-complete initial eligibility policies, SWI-Prolog-only, when each passes Evidence Gate."
+  },
+  "active_mvp_target_key": "completion_target_15",
+  "target_version": "1c4d225_existing_catalog_15",
+  "final_submission_target_10": {
+    "ids": [
+      "monash_international_merit_undergraduate",
+      "griffith_vice_chancellor_international",
+      "unsw_international_student_award",
+      "deakin_international_excellence",
+      "unsw_international_scientia_coursework",
+      "griffith_international_academic_merit",
+      "bristol_think_big_scholarship",
+      "maastricht_nl_high_potential_scholarship",
+      "griffith_guiprs",
+      "griffith_guprs"
+    ],
+    "groups": {
+      "bachelor": [
+        "monash_international_merit_undergraduate",
+        "griffith_vice_chancellor_international",
+        "unsw_international_student_award",
+        "deakin_international_excellence"
+      ],
+      "coursework": [
+        "unsw_international_scientia_coursework",
+        "griffith_international_academic_merit",
+        "bristol_think_big_scholarship",
+        "maastricht_nl_high_potential_scholarship"
+      ],
+      "research": [
+        "griffith_guiprs",
+        "griffith_guprs"
+      ]
+    },
+    "semantics": "Frozen final submission scope: 10 published initial eligibility policies; five additional bounded reviews and all 54 records retained. Not award or admission decisions."
+  }
+}

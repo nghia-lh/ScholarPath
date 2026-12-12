@@ -1,0 +1,34 @@
+[
+  {
+    "scholarship_id": "daad_epos",
+    "classification": "verified_mandatory",
+    "source_ids": ["src_daad_epos"],
+    "official_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50076777",
+    "evidence_note": "Official DAAD EPOS listing requires at least two years related professional experience after Bachelor by application. Course-specific exceptions and documentation still need review.",
+    "next_action": "Reuse professional_experience_years normalized from dated work history; check programme-specific evidence and other scholarship requirements before live activation."
+  },
+  {
+    "scholarship_id": "fulbright_vietnamese_student_program",
+    "classification": "historic_mandatory_needs_cycle_check",
+    "source_ids": ["src_fulbright_vietnamese_student_program"],
+    "official_url": "https://foreign.fulbrightonline.org/about/foreign-student-program?country=vietnam",
+    "evidence_note": "Vietnamese Student Program 2027-28 announcement specifies at least two years work experience after undergraduate graduation; older US Mission FAQ also supports this. Official registry link is a general Fulbright discovery page, NOT adequate cycle-specific evidence for an automated rule. Do not assume experience must be relevant to target field.",
+    "next_action": "Attach official Vietnam programme announcement for target cycle; verify work categories, date cutoff, gaps and evidence; stage criterion only after source-level verification."
+  },
+  {
+    "scholarship_id": "daad_master_studies",
+    "classification": "experience_mentioned_not_numeric_requirement",
+    "source_ids": ["src_daad_master"],
+    "official_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50026200",
+    "evidence_note": "Official DAAD Master Studies asks for relevant internships/work experience IF APPLICABLE; this is not a universal 2-year minimum.",
+    "next_action": "Record work history as documentary/competitive context, not a minimum-years eligibility rule. Check chosen country and cycle."
+  },
+  {
+    "scholarship_id": "maastricht_nl_high_potential_scholarship",
+    "classification": "experience_mentioned_not_numeric_requirement",
+    "source_ids": ["src_maastricht_nl_high_potential_scholarship"],
+    "official_url": "https://www.maastrichtuniversity.nl/studeren/toelating-inschrijving/financing-your-studies/scholarships/maastricht-university-nl-high",
+    "evidence_note": "Official application asks CV listing education and (job) experience. It does not establish a universal numeric minimum of years.",
+    "next_action": "Keep CV requirements distinct from hard employment-duration thresholds; check programme-specific conditions."
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "evidence_review_date": "2026-12-07",
+  "entries": [
+    {
+      "scholarship_id": "fulbright_vietnamese_student_program",
+      "application_cycle": "2027-2028",
+      "source_url": "https://moj.gov.vn/qt/thongbao/Lists/ThongBao/Attachments/3066/H%E1%BB%8Dc%20b%E1%BB%95ng%20Fulbright%202026-F.pdf",
+      "source_origin": "US Mission Vietnam announcement republished by Vietnam Ministry of Justice",
+      "source_locator": "Page 1, TIÊU CHÍ DỰ TUYỂN and NGÀNH HỌC HỢP LỆ",
+      "claims": [
+        {"key":"citizenship_residency","type":"mandatory","text":"Vietnamese citizenship, without dual citizenship, and resident in Vietnam throughout application","automation":"manual_or_verified_atomic"},
+        {"key":"degree","type":"mandatory","text":"Completed undergraduate degree","automation":"manual_or_verified_atomic"},
+        {"key":"experience","type":"mandatory","text":"At least 2 years work experience after undergraduate graduation by application date; no blanket related-to-field requirement stated in this announcement","automation":"potential_atomic_after_source_registration"},
+        {"key":"language","type":"mandatory_any_of","text":"TOEFL iBT >=80 OR IELTS >=6.5 OR TOEFL Essentials >=8.5 OR Duolingo >=110; use cycle-correct official test rules","automation":"manual_or_verified_atomic"},
+        {"key":"field_exclusions","type":"mandatory_exception","text":"Medicine, dentistry and nursing excluded","automation":"manual_or_verified_atomic"},
+        {"key":"deadline","type":"cycle_metadata","text":"17:00 Vietnam time, 15 April 2026; historical cycle, do not suppress historical eligibility","automation":"metadata_only"}
+      ],
+      "unresolved": ["Cross-check all exclusions, dual-nationality interpretation, employment evidence and application instructions", "Register cycle-specific official source before staging Prolog requirements", "Do not apply these rules to 2028-2029 without separate evidence"]
+    },
+    {
+      "scholarship_id": "bristol_think_big_scholarship",
+      "application_cycle": "2026-2027",
+      "source_url": "https://www.bristol.ac.uk/students/support/finances/scholarships/bristol-international-scholarship-terms/",
+      "source_origin": "University of Bristol official terms",
+      "source_locator": "Eligibility and Awards sections",
+      "claims": [
+        {"key":"undergraduate_route","type":"mandatory","text":"Full-time in-person eligible undergraduate course; Dental School and Medical School excluded","automation":"programme_route_check"},
+        {"key":"postgraduate_route","type":"mandatory","text":"Full-time in-person master's programme","automation":"programme_route_check"},
+        {"key":"fee_status","type":"mandatory","text":"Overseas tuition fee status","automation":"manual_or_verified_atomic"},
+        {"key":"offer","type":"mandatory","text":"Offer required by 24 April 2026; not required before submitting scholarship application","automation":"cycle_specific"},
+        {"key":"deferral","type":"exception","text":"Award valid only for September 2026; cannot transfer award to later year after deferral","automation":"cycle_specific"},
+        {"key":"other_funding","type":"mandatory_exception","text":"Cannot combine Think Big with other University tuition discounts except Alumni Discount; external tuition funding cannot exceed fees","automation":"funding_combination"}
+      ],
+      "unresolved": ["Confirm eligibility for each named course and record-specific degree route", "Do not reuse 2026/27 deadlines for the 2027/28 intake"]
+    },
+    {
+      "scholarship_id": "bristol_think_big_research_masters",
+      "application_cycle": "2026-2027",
+      "source_url": "https://www.bristol.ac.uk/students/support/finances/scholarships/bristol-international-scholarship-terms/",
+      "source_origin": "University of Bristol official terms",
+      "source_locator": "Scope, eligibility and awards sections; Think Big about Research included in common terms",
+      "claims": [
+        {"key":"scheme_scope","type":"provider_observation","text":"Think Big about Research is included under the Think Big terms","automation":"not_eligibility_rule"},
+        {"key":"course_route","type":"mandatory_pending_route_review","text":"Postgraduate full-time in-person master's offer and overseas fee status are addressed by the common terms; specific research route must be checked","automation":"programme_route_check"},
+        {"key":"other_funding","type":"mandatory_exception","text":"Common Think Big restrictions on combining university tuition discounts and external funding apply","automation":"funding_combination"}
+      ],
+      "unresolved": ["Verify whether the record maps to an actual current Think Big about Research award and eligible research degree", "Do not automatically infer all research master's programmes are eligible"]
+    }
+  ]
+}

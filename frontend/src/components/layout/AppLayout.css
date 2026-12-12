@@ -1,0 +1,559 @@
+
+/* ScholarPath v0.2 — Unified Layout */
+
+.sp-unified-shell {
+  --sp-nav-width: 248px;
+  min-height: 100vh;
+  padding-left: var(--sp-nav-width);
+  background: #f6f9fe;
+}
+
+.sp-unified-sidebar {
+  position: fixed;
+  z-index: 110;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--sp-nav-width);
+  padding: 21px 15px 18px;
+  overflow-y: auto;
+  background: linear-gradient(
+    162deg,
+    #153457,
+    #0b213e
+  );
+  color: #eef5ff;
+  scrollbar-color: #6c8fb3 transparent;
+  scrollbar-width: thin;
+}
+
+.sp-unified-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 1px 9px 22px;
+  border: 0;
+  background: transparent;
+  color: white;
+  text-align: left;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.sp-unified-brand svg {
+  flex: 0 0 32px;
+}
+
+.sp-unified-nav {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid #ffffff39;
+}
+
+.sp-unified-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 41px;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #e3edf9;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 590;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.sp-unified-nav-item:hover,
+.sp-unified-nav-item.is-active {
+  background: #39689a;
+  color: white;
+}
+
+.sp-unified-nav-item.is-active {
+  box-shadow: inset 3px 0 0 #8fc8ff;
+}
+
+.sp-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  min-width: 21px;
+}
+
+.sp-nav-filter-slot {
+  display: none;
+  padding-top: 14px;
+}
+
+.sp-unified-shell[data-view="scholarships"]
+  .sp-nav-filter-slot,
+.sp-unified-shell[data-view="saved"]
+  .sp-nav-filter-slot {
+  display: block;
+}
+
+.sp-sidebar-profile {
+  padding: 15px 4px 18px;
+  border-bottom: 1px solid #ffffff30;
+}
+
+.sp-sidebar-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sp-sidebar-section-header h3 {
+  margin: 0;
+  color: #f2f7ff;
+  font-size: 13px;
+}
+
+.sp-sidebar-section-header button {
+  border: 0;
+  background: transparent;
+  color: #9bcbff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sp-sidebar-summary {
+  display: grid;
+  gap: 10px;
+}
+
+.sp-sidebar-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.sp-sidebar-summary-row span {
+  color: #b4c8df;
+}
+
+.sp-sidebar-summary-row strong {
+  max-width: 56%;
+  color: #f6faff;
+  text-align: right;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.sp-sidebar-eval-state {
+  margin-top: 14px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #ffffff14;
+  color: #bbd6ef;
+  font-size: 11px;
+}
+
+.sp-sidebar-eval-state.is-ready {
+  color: #9fe5bf;
+}
+
+.sp-unified-sidebar-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding: 18px 8px 0;
+  border-top: 1px solid #ffffff26;
+  color: #d4e2f1;
+  font-size: 11px;
+}
+
+.sp-unified-sidebar-footer small {
+  flex-basis: 100%;
+  opacity: 0.7;
+}
+
+.sp-connection-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a5b6ca;
+}
+
+.sp-connection-dot.is-online {
+  background: #42d695;
+}
+
+/* Content visibility */
+
+.sp-classic-content {
+  display: block;
+}
+
+.sp-scholarship-content {
+  display: none;
+}
+
+.sp-unified-shell[data-view="scholarships"]
+  .sp-classic-content,
+.sp-unified-shell[data-view="saved"]
+  .sp-classic-content {
+  display: none;
+}
+
+.sp-unified-shell[data-view="scholarships"]
+  .sp-scholarship-content,
+.sp-unified-shell[data-view="saved"]
+  .sp-scholarship-content {
+  display: block;
+}
+
+.sp-unified-shell .site-header {
+  min-height: 64px;
+  padding: 12px 34px;
+  background: #fff;
+  border-bottom: 1px solid #e2e9f3;
+}
+
+.sp-unified-shell .site-header .brand {
+  display: none;
+}
+
+.sp-unified-shell
+  > .sp-classic-content
+  > .container {
+  width: min(100%, 1400px);
+  margin: 0 auto;
+  padding: 29px 32px 64px;
+}
+
+/* Page heading */
+
+.sp-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 27px;
+}
+
+.sp-page-heading h1 {
+  margin: 3px 0 5px;
+  color: #11213a;
+  font-size: clamp(26px, 2.5vw, 34px);
+  letter-spacing: -1px;
+}
+
+.sp-page-heading p {
+  margin: 0;
+  color: #6d7c93;
+}
+
+.sp-page-heading .sp-eyebrow {
+  color: #1f70bc;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.sp-action-button {
+  padding: 12px 17px;
+  border: 0;
+  border-radius: 10px;
+  background: #176cc2;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sp-action-button:disabled {
+  opacity: 0.55;
+}
+
+.sp-empty-state {
+  padding: 28px;
+}
+
+/* Legacy sections during migration */
+
+.sp-unified-shell[data-view="home"]
+  .sp-legacy-form,
+.sp-unified-shell[data-view="home"]
+  .results-panel,
+.sp-unified-shell[data-view="profile"]
+  .hero,
+.sp-unified-shell[data-view="profile"]
+  .catalog-panel,
+.sp-unified-shell[data-view="profile"]
+  .results-panel,
+.sp-unified-shell[data-view="programs"]
+  .hero,
+.sp-unified-shell[data-view="programs"]
+  .sp-legacy-form,
+.sp-unified-shell[data-view="programs"]
+  .profile-panel,
+.sp-unified-shell[data-view="programs"]
+  .results-panel,
+.sp-unified-shell[data-view="results"]
+  .hero,
+.sp-unified-shell[data-view="results"]
+  .sp-legacy-form {
+  display: none;
+}
+
+.sp-unified-shell[data-view="profile"]
+  #opportunities-section,
+.sp-unified-shell[data-view="programs"]
+  #profile-section {
+  display: none;
+}
+
+.sp-unified-shell[data-view="profile"]
+  .workspace,
+.sp-unified-shell[data-view="programs"]
+  .workspace {
+  display: block;
+}
+
+.sp-unified-shell[data-view="profile"]
+  #profile-section,
+.sp-unified-shell[data-view="programs"]
+  #opportunities-section {
+  width: 100%;
+  max-width: 100%;
+}
+
+.sp-unified-shell[data-view="results"]
+  .results-panel {
+  display: block;
+  margin: 0;
+}
+
+/* Scholarship discovery */
+
+.sp-unified-shell .sdb-app {
+  display: grid;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.sp-unified-shell
+  .sdb-app.sp-discovery--list-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sp-unified-shell
+  .sdb-app.sp-discovery--details-open {
+  grid-template-columns:
+    minmax(360px, 1.08fr)
+    minmax(360px, 0.92fr);
+}
+
+.sp-unified-shell .sdb-main,
+.sp-unified-shell .sdb-detail {
+  min-width: 0;
+}
+
+.sp-unified-shell .sdb-main {
+  padding: 27px 24px;
+}
+
+.sp-unified-shell .sdb-detail {
+  background: white;
+  border-left: 1px solid #e5ebf4;
+}
+
+/* Scholarship filters */
+
+.sp-nav-filter-slot .sdb-filters {
+  overflow: visible;
+  max-height: none;
+  padding: 0;
+}
+
+.sp-nav-filter-slot .sdb-filters h3 {
+  color: white;
+}
+
+.sp-nav-filter-slot .sdb-filters label,
+.sp-nav-filter-slot .sdb-filters legend {
+  color: #e6f0ff;
+}
+
+.sp-nav-filter-slot
+  .sdb-filters input[type="search"] {
+  background: #254566;
+  color: white;
+  border-color: #6683a6;
+}
+
+.sp-nav-filter-slot .sdb-filters .sdb-clear,
+.sp-nav-filter-slot .sdb-filters .sdb-link {
+  color: #bfdfff;
+}
+
+/* Responsive */
+
+.sp-mobile-nav-toggle,
+.sp-mobile-backdrop {
+  display: none;
+}
+
+@media (max-width: 1250px) {
+  .sp-unified-shell
+    .sdb-app.sp-discovery--details-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .sp-unified-shell {
+    padding-left: 0;
+  }
+
+  .sp-mobile-nav-toggle {
+    display: block;
+    position: fixed;
+    z-index: 130;
+    top: 10px;
+    left: 10px;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #d9e5f0;
+    border-radius: 10px;
+    background: white;
+    color: #103052;
+  }
+
+  .sp-mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 115;
+    border: 0;
+    background: #0b1d33aa;
+  }
+
+  .sp-unified-sidebar {
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+  }
+
+  .sp-unified-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sp-unified-shell .site-header {
+    padding-left: 65px;
+  }
+
+  .sp-unified-shell
+    > .sp-classic-content
+    > .container {
+    padding: 24px 15px 44px;
+  }
+
+  .sp-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sp-unified-shell .sdb-main {
+    padding: 67px 14px 24px;
+  }
+
+  .sp-unified-shell .sdb-detail {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid #dae5f2;
+  }
+}
+
+/* Accessibility */
+
+.sp-unified-brand:focus-visible,
+.sp-unified-nav-item:focus-visible,
+.sp-mobile-nav-toggle:focus-visible {
+  outline: 2px solid #91caff;
+  outline-offset: 3px;
+}
+
+/* Batch 296: progressive disclosure for the student profile. */
+.sp-unified-shell[data-view="profile"] #profile-section {
+  max-width: 980px;
+  margin-inline: auto;
+  padding: clamp(18px, 3vw, 30px);
+}
+.sp-profile-disclosure, .sp-policy-group {
+  min-width: 0;
+  margin: 12px 0;
+  border: 1px solid #dce6f1;
+  border-radius: 11px;
+  background: #fff;
+  scroll-margin-top: 18px;
+}
+.sp-profile-disclosure > summary, .sp-policy-group > summary {
+  cursor: pointer;
+  padding: 14px 16px;
+  color: #172b46;
+  font-size: 14px;
+  font-weight: 650;
+}
+.sp-profile-disclosure > summary > span {
+  display: block;
+  margin: 5px 0 0 17px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #62758a;
+}
+.sp-profile-disclosure[open] > summary, .sp-policy-group[open] > summary {
+  border-bottom: 1px solid #e4ebf3;
+  background: #f3f7fc;
+  border-radius: 10px 10px 0 0;
+}
+.sp-policy-fields { padding: 12px 16px; }
+.sp-policy-fields > label { margin-bottom: 12px; }
+.sp-policy-fields > .helper-text { display: block; margin: 8px 0 14px; }
+.sp-policy-group { background: #fcfdff; }
+.sp-profile-bottom-action {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #e0e8f2;
+}
+.sp-profile-bottom-action p { margin: 0; color: #64758b; font-size: 13px; }
+.sp-profile-disclosure summary:focus-visible, .sp-policy-group summary:focus-visible { outline: 2px solid #1879c8; outline-offset: 2px; }
+
+/* Batch 297 shared product palette. Keep navigation and all controls intact. */
+.sp-unified-shell {background:#eef3f8;--primary:#126a9c;--primary-dark:#0c517a;--primary-soft:#e5f1f7;--navy:#172d45;--border:#d6e2ed;}
+.sp-unified-sidebar {background:#102d49;padding:20px 14px 17px;color:#eaf3fc;}
+.sp-unified-brand {font-size:20px;padding-bottom:20px;}
+.sp-unified-brand svg {filter:drop-shadow(0 2px 4px #0b213e66);}
+.sp-unified-nav {gap:5px;border-bottom-color:#ffffff24;padding-bottom:15px;}
+.sp-unified-nav-item {min-height:39px;font-size:13px;border-radius:8px;}
+.sp-unified-nav-item.is-active {background:#116d87;box-shadow:inset 3px 0 0 #7cddd5;color:#fff;}
+.sp-unified-nav-item:hover:not(.is-active) {background:#1e4764;}
+.sp-sidebar-profile {border:1px solid #4b718c66;background:#193b57;border-radius:11px;margin:14px 0 5px;padding:12px;}
+.sp-sidebar-summary {gap:8px;}
+.sp-sidebar-summary-row {font-size:11.5px;}
+.sp-sidebar-summary-row span {color:#c4d4e4;}
+.sp-sidebar-section-header button {color:#92e2df;}
+.sp-sidebar-eval-state.is-ready {background:#123f43;color:#b5f0d6;}
+.spd-filters fieldset {border-color:#ffffff26;}
+.spd-filters input[type=checkbox] {accent-color:#31b7c1;}
+.sp-unified-shell[data-view="profile"] #profile-section {background:#fff;border:1px solid #d4e1ec;border-radius:16px;box-shadow:0 5px 24px #17395108;}
+.sp-unified-shell[data-view="profile"] .sp-profile-disclosure,.sp-unified-shell[data-view="profile"] .sp-policy-group {border-color:#d3e2ee;}
+.sp-unified-shell[data-view="profile"] .sp-profile-disclosure > summary {background:#f2f8fc;border-radius:10px;}
+.sp-unified-shell[data-view="profile"] .sp-destination-option.is-selected {background:#e1f3f1;border-color:#78b6b8;}
+.sp-unified-shell [aria-label="Profile-based programme decisions"] .result-item {border:1px solid #d5e2ec;border-radius:12px;box-shadow:0 2px 8px #17395108;padding:15px;margin:12px 0;}
+.sp-unified-shell [aria-label="Profile-based programme decisions"] .result-heading {color:#174a70;}

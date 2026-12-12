@@ -1,0 +1,25 @@
+[
+  {
+    "rule_id": "griffith_academic_merit_2026_2027_tertiary_threshold",
+    "scholarship_id": "griffith_international_academic_merit",
+    "academic_cycle": "2026-2027",
+    "qualification_type": "tertiary",
+    "verification_status": "official_rule_reviewed",
+    "method": "official_threshold_equivalence",
+    "source_url": "https://www.griffith.edu.au/__data/assets/pdf_file/0032/2189417/International-Academic-Merit-Scholarship-GPA-Conversion.pdf",
+    "target_scale": 7,
+    "target_minimum_gpa": 4.5,
+    "equivalent_source_thresholds": [
+      {"scale":4,"pass_mark":1.0,"minimum_gpa":1.5},
+      {"scale":4,"pass_mark":1.5,"minimum_gpa":2.0},
+      {"scale":4,"pass_mark":1.75,"minimum_gpa":2.2},
+      {"scale":4,"pass_mark":2.0,"minimum_gpa":2.4},
+      {"scale":4,"pass_mark":2.25,"minimum_gpa":2.6},
+      {"scale":4,"pass_mark":2.33,"minimum_gpa":2.7},
+      {"scale":10,"pass_mark":3.0,"minimum_gpa":4.2},
+      {"scale":10,"pass_mark":4.0,"minimum_gpa":5.0},
+      {"scale":10,"pass_mark":5.0,"minimum_gpa":5.9},
+      {"scale":10,"pass_mark":6.0,"minimum_gpa":6.7}
+    ]
+  }
+]

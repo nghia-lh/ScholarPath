@@ -1,0 +1,74 @@
+[
+  {
+    "scholarship_id": "daad_stem",
+    "classification": "experience_if_applicable_not_fixed_years",
+    "official_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=57742130",
+    "evidence_locator": "Application documents: relevant internships or work experience, if applicable",
+    "evidence_note": "DAAD STEM asks for relevant internships/work experience if applicable; this does not establish a universal numerical minimum.",
+    "remaining_uncertainty": "Programme-specific admission rules, application cycle and country/route requirements require independent checking."
+  },
+  {
+    "scholarship_id": "nus_research_scholarship",
+    "classification": "research_experience_competitive_not_fixed_years",
+    "official_url": "https://nusgs.nus.edu.sg/scholarships/nus-research-scholarship",
+    "evidence_locator": "Eligibility/application guidance: indicators of research skills and experience strengthen application",
+    "evidence_note": "Research experience strengthens the application, but the central scholarship page does not publish a universal professional-employment duration minimum.",
+    "remaining_uncertainty": "Individual degree, supervisor and graduate-school routes may impose additional experience expectations."
+  },
+  {
+    "scholarship_id": "nus_asean_research_scholarship",
+    "classification": "research_experience_competitive_not_fixed_years",
+    "official_url": "https://nusgs.nus.edu.sg/scholarships/nus-asean-research-scholarship",
+    "evidence_locator": "Eligibility/application guidance: research experience among strengths of application",
+    "evidence_note": "Research experience may strengthen an application; do not turn that into a required employment-years threshold.",
+    "remaining_uncertainty": "Check ASEAN nationality, admission route and any school-specific research/experience prerequisites."
+  },
+  {
+    "scholarship_id": "erasmus_mundus_joint_masters",
+    "classification": "programme_specific_route_required",
+    "official_url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
+    "evidence_locator": "Application process: each master's own website lists entry requirements",
+    "evidence_note": "The European Commission delegates detailed entry requirements to each Erasmus Mundus consortium; a universal work-years rule for every EMJM is unsupported.",
+    "remaining_uncertainty": "A named joint-master programme and its cycle-specific admission guide are necessary to decide whether experience is required."
+  },
+  {
+    "scholarship_id": "monash_graduate_scholarship",
+    "classification": "research_experience_competitive_not_fixed_years",
+    "official_url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/monash-graduate-scholarship-mgs",
+    "evidence_locator": "Selection: academic excellence, research outputs and prior research experience",
+    "evidence_note": "Prior research experience is a selection factor; this scholarship page does not establish a universal 2-year professional-work minimum.",
+    "remaining_uncertainty": "Graduate research entry can consider professional experience as an alternative pathway; degree/faculty admission must be checked separately."
+  },
+  {
+    "scholarship_id": "anu_university_research_scholarship",
+    "classification": "admission_equivalence_experience_not_fixed_years",
+    "official_url": "https://research.anu.edu.au/postgraduate-research-candidates/research-degree-scholarships",
+    "evidence_locator": "Eligibility: special cases with other qualifications and/or research experience",
+    "evidence_note": "ANU notes research experience may support exceptional admission eligibility; this does not imply a universal number of employment years for URS.",
+    "remaining_uncertainty": "Verify individual HDR admission, eligibility and award round."
+  },
+  {
+    "scholarship_id": "uq_graduate_research_school_scholarship",
+    "classification": "provider_page_no_numeric_years_route_check",
+    "official_url": "https://scholarships.uq.edu.au/scholarship/graduate-school-scholarships-uqgss-%E2%80%93-includes-rtp",
+    "evidence_locator": "Eligibility: HDR admission requirements and scholarship round",
+    "evidence_note": "UQ directs candidates to PhD/MPhil admission conditions and scholarship round; no universal prior employment-years cutoff was established from the reviewed page.",
+    "remaining_uncertainty": "Check selected HDR programme and any special entry pathways."
+  },
+  {
+    "scholarship_id": "melbourne_graduate_research_2026_review",
+    "classification": "research_potential_selection_not_fixed_years",
+    "official_url": "https://scholarships.unimelb.edu.au/awards/graduate-research-scholarships",
+    "evidence_locator": "Eligibility and selection: prior academic results and research potential",
+    "evidence_note": "Selection assesses academic results and research potential. A fixed universal professional employment-years minimum was not established on this scholarship page.",
+    "remaining_uncertainty": "Faculty HDR admission and research-equivalence evidence may include experience; verify by route and cycle."
+  },
+  {
+    "scholarship_id": "oxford_clarendon_scholarship",
+    "classification": "provider_page_no_numeric_years_route_check",
+    "official_url": "https://www.ox.ac.uk/admissions/graduate/fees-and-funding/funding/clarendon/applicants",
+    "evidence_locator": "Information for applicants: academic selection varies by subject and taught/research degree",
+    "evidence_note": "Clarendon selection guidance varies by subject. The reviewed provider guidance does not prescribe universal years of employment.",
+    "remaining_uncertainty": "Review chosen Oxford course's admissions and any professional qualification conditions separately."
+  }
+]

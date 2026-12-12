@@ -30,6 +30,8 @@ def _parse_date(value: Any) -> date | None:
 
 def resolve_post_bachelor_professional_years(
     profile: dict[str, Any],
+    *,
+    require_field_relevance: bool = True,
 ) -> float | None:
     """Return professional experience years or None (unknown).
 
@@ -44,11 +46,14 @@ def resolve_post_bachelor_professional_years(
         employment_type="professional"
         relevant_to_target=True/False
 
+    require_field_relevance defaults to True to preserve the existing
+    DAAD/relevance-aware behaviour. Set False only for a source-reviewed
+    scholarship rule that does NOT require field-related employment.
     The returned value is self-reported, not independently
     verified employment evidence.
     """
 
-    if not isinstance(profile, dict):
+    if not isinstance(profile, dict) or not isinstance(require_field_relevance, bool):
         return None
 
     graduation = _parse_date(
@@ -64,8 +69,11 @@ def resolve_post_bachelor_professional_years(
     if raw_reference is not None and reference is None:
         return None
 
+    # Experience is measured at the application's actual cutoff, including
+    # historical cycles. Never count employment beyond an unspecified cutoff.
+    # In particular, the current date is NOT a valid historical cycle default.
     if reference is None:
-        reference = date.today()
+        return None
 
     records = profile.get("professional_experiences")
 
@@ -83,11 +91,11 @@ def resolve_post_bachelor_professional_years(
 
         relevance = record.get("relevant_to_target")
 
-        if relevance is False:
-            continue
-
-        if relevance is not True:
-            return None
+        if require_field_relevance:
+            if relevance is False:
+                continue
+            if relevance is not True:
+                return None
 
         if record.get("employment_type") != "professional":
             return None
@@ -113,7 +121,7 @@ def resolve_post_bachelor_professional_years(
         periods.append((start, end))
 
     if not periods:
-        if all(
+        if require_field_relevance and all(
             isinstance(record, dict)
             and record.get("relevant_to_target") is False
             for record in records

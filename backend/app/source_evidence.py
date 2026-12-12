@@ -111,6 +111,14 @@ def audit_target_evidence(
             )
             return
 
+        if operator == "conditional":
+            if not isinstance(rule.get("condition"), dict) or not isinstance(rule.get("rule"), dict):
+                issues.append(f"{path}: conditional requires condition and rule objects")
+                return
+            check_rule(rule["condition"], f"{path}.condition")
+            check_rule(rule["rule"], f"{path}.rule")
+            return
+
         if operator == "not":
             if not isinstance(rule.get("rule"), dict):
                 issues.append(

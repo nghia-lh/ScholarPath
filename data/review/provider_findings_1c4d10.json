@@ -1,0 +1,54 @@
+{
+  "review_date": "2026-12-07",
+  "purpose": "Source observations, NOT complete eligibility sign-off or executable Prolog rules.",
+  "scholarships": {
+    "oxford_reach_undergraduate": {
+      "cycle": "Oxford official Reach Oxford page; 2026 entry closed, 2027 application details pending January 2027",
+      "findings": [
+        ["mandatory", "Reach Oxford applies to new undergraduate entrants who have an Oxford offer; a scholarship application without an offer cannot be considered.", "Am I eligible?; introductory paragraph"],
+        ["mandatory", "Applicant must be a national of a listed OECD DAC official-development-assistance recipient country; Vietnam appears on the published list.", "Am I eligible? — Nationality"],
+        ["mandatory", "The undergraduate course must be in Oxford's eligible subject listing; medicine is excluded.", "Am I eligible? — Level of study / Subject"],
+        ["selection", "Financial need, social commitment, lack of suitable study opportunity at home and intent to return home are significant selection criteria; priority for applicants without previous undergraduate study.", "Am I eligible? — Other criteria"],
+        ["funding", "Award covers course fees, a living-cost grant and one return airfare annually, generally for three or four years.", "What does it cover?"],
+        ["application_cycle", "2026 applications are closed; Oxford says 2027 entry details will be posted in January 2027.", "How do I apply?"]
+      ],
+      "pending": ["Confirm Oxford offer and the student's course and college route.", "Review all 2027 application instructions after publication, including deadlines and documents.", "Determine whether non-numeric financial/social/return-intent criteria require manual review."]
+    },
+    "monash_international_tuition_scholarship": {
+      "cycle": "Monash MITS provider page, 2026 closing dates shown; confirm the student's round",
+      "findings": [
+        ["mandatory", "Applicant must be an international student taking a Research Doctorate or Research Masters degree at a Monash campus in Australia.", "Overview; Am I eligible?"],
+        ["mandatory", "Applicant must meet Monash's competitive graduate research scholarship selection requirements and English language proficiency requirements.", "Am I eligible? — selection and English requirements"],
+        ["exception", "A Joint Research Award can be eligible when Monash is the home institution.", "Am I eligible? — Joint Research Awards"],
+        ["funding", "MITS covers course tuition fees and a single Overseas Student Health Cover policy; stipend is not stated as included.", "Benefits"],
+        ["selection", "Academic excellence, research outputs and prior research experience are competitive selection factors; the page does not publish a universal numeric GPA cutoff.", "Selection criteria"],
+        ["application_cycle", "Monash lists international scholarship rounds closing 31 March and 31 July, with an explicit note on the 2026 Round 3 change.", "Applications; How to apply"]
+      ],
+      "pending": ["Inspect linked competitive selection policy and programme-specific academic requirements.", "Validate current-round dates, exclusions, previous awards and scholarship conditions.", "Confirm research admission and English requirements on the linked official pages."]
+    },
+    "uq_international_excellence_coursework": {
+      "cycle": "UQ International Excellence page; explicitly describes commencement in 2027",
+      "findings": [
+        ["mandatory", "Applicant must be an international student entering an eligible full-time undergraduate or postgraduate coursework program at UQ commencing in 2027.", "Eligibility — international student and full-time program commencing in 2027"],
+        ["mandatory", "Applicant must satisfy all offer conditions, program entry rank and English language requirements.", "Eligibility — program offer and entry criteria"],
+        ["selection", "UQ determines a competitive score relative to other offer holders in the semester; the page does not publish one universal numeric GPA threshold.", "Eligibility — competitive score"],
+        ["exception", "Applicant must not receive another UQ scholarship or tuition reduction, except the UQ English Language Scholarship; a full external scholarship excludes, while partial external sponsorship may be considered.", "Eligibility — And you have not"],
+        ["funding", "The award reduces tuition fees by 25% each semester for the duration of the program.", "Scholarship value; Scholarship duration"],
+        ["application_route", "No separate scholarship application is needed; UQ assesses students through their course application.", "How to apply"]
+      ],
+      "pending": ["Read 2027 scholarship terms-and-conditions PDF for every program exclusion and definition.", "Verify individual offer and entry-rank/English requirements; competitive score requires selection evidence.", "Check award retention and sponsorship combination conditions in the current terms."]
+    },
+    "deakin_international_20_merit": {
+      "cycle": "Deakin 20% Merit current provider page checked 2026-12-07; exact course start intake not specified",
+      "findings": [
+        ["mandatory", "Applicant must be a new international student enrolling in a Deakin degree and meet the academic and English entry requirements of their chosen program.", "Am I eligible?"],
+        ["mandatory", "For undergraduate and postgraduate degrees, the published academic threshold is a previous-study average of at least 65% or an accepted equivalent.", "Am I eligible? — minimum academic requirements"],
+        ["exception", "Postgraduate applicants who are both Indian citizens and residing in India are eligible at a previous-study average of 60% or accepted equivalent; do not apply this exception to other applicants.", "Am I eligible? — Postgraduate degree exception"],
+        ["exception", "Students enrolled in Health quota programs are excluded.", "Conditions of eligibility"],
+        ["funding", "Award covers 20% of the indicative tuition fees for the normal program duration; it excludes study beyond standard duration.", "Value and duration; Conditions of eligibility"],
+        ["gpa_equivalence", "The source states percentage or equivalent, but does not publish a conversion formula from Vietnamese 4-point or 10-point GPA; neither 65%=2.6/4 nor 65%=6.5/10 is established by this page.", "Am I eligible? — academic requirements"]
+      ],
+      "pending": ["Verify the student's origin grading scheme and Deakin-accepted percentage equivalence before GPA comparison.", "Review the applicable intake/program entry requirements and Health quota definition.", "Verify exact eligibility and continuation terms for the current academic cycle."]
+    }
+  }
+}

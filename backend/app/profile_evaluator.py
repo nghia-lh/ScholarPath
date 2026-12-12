@@ -12,8 +12,12 @@ authenticated separately.
 from __future__ import annotations
 
 import math
+import json
+from pathlib import Path
+from datetime import date
 from typing import Any
 
+from .academic_fields import ACADEMIC_FIELDS as DISCOVERY_ACADEMIC_FIELDS
 from .professional_experience import (
     resolve_post_bachelor_professional_years,
 )
@@ -31,6 +35,7 @@ from .verified_catalog import (
 )
 from .verified_tree_bridge import (
     RuleTreeError,
+    canonicalize_nationality_label,
     evaluate_verified_tree,
 )
 
@@ -47,6 +52,7 @@ GROUP_OPERATORS = {
     "any",
     "not",
     "at_least",
+    "conditional",
 }
 
 RESEARCH_FIELDS = {
@@ -55,19 +61,401 @@ RESEARCH_FIELDS = {
     "research_papers_published_count",
 }
 
+GRIFFITH_VC_CITIZENSHIP_FIELD = "has_griffith_vc_au_nz_citizenship"
+GRIFFITH_VC_SOURCE = "src_griffith_vice_chancellor_international"
+GRIFFITH_VC_EXCLUDED_ROUTES = frozenset({"higher_degree_research", "non_award", "study_abroad", "diploma", "masters_qualifying", "geli_english"})
+GRIFFITH_VC_EXCLUDED_DELIVERY = frozenset({"online", "part_time_only", "partner_delivered"})
+GRIFFITH_VC_MBA_CODE = "5158"
+GRIFFITH_MERIT_SOURCE = "src_griffith_international_academic_merit"
+# Griffith International Academic Merit has a longer exclusion list than VC:
+# exact programme codes verified against its own 2025-T3 / 2026 / 2027 page.
+# A code not on the list is UNKNOWN, not approved. Do not reuse these for VC.
+GRIFFITH_MERIT_EXCLUDED_CODES = frozenset({
+    "5158",  # MBA
+    "1306", "1280", "2099",  # Medical Science / Hons
+    "1577", "2126",          # Dental Health Science / Hons
+    "5703", "5099",          # Dentistry / Doctor of Medicine
+    "5706", "5567",          # Speech Pathology
+})
+GRIFFITH_MERIT_EXCLUDED_DELIVERY = frozenset({"part_time_only", "partner_delivered"})
+
+MONASH_MERIT_SOURCE = "src_monash_international_merit_undergraduate"
+MONASH_MERIT_STAFF_SOURCE = "src_monash_coursework_terms_2027"
+MONASH_MERIT_FIELDS = frozenset(('is_monash_merit_international_student', 'has_monash_merit_unconditional_offer', 'is_monash_merit_australian_campus', 'is_monash_merit_current_student', 'is_monash_merit_australian_year12_student', 'is_monash_merit_md_commencing', 'is_monash_merit_pathway_programme', 'is_monash_merit_transfer_applicant', 'is_monash_merit_full_time_long_term_staff'))
+
+DEAKIN_EXCELLENCE_SOURCE = "src_deakin_international_excellence"
+DEAKIN_EXCELLENCE_FIELDS = frozenset(('is_deakin_excellence_new_international_student', 'meets_deakin_excellence_programme_entry_requirements', 'is_deakin_excellence_health_quota_programme', 'is_deakin_excellence_resident_in_home_country'))
+
+DEAKIN_20_SOURCE = "src_deakin_international_20_merit"
+# Exact course codes on the official Deakin 20% Merit exclusions page.
+# Unknown/unlisted codes never imply eligibility: only listed codes prove exclusion.
+DEAKIN_20_EXCLUDED_CODES = frozenset({
+    "D302", "H309", "H318", "H330", "H355", "H413", "H452",
+    "H650", "H675", "H718", "H743", "H744", "H750", "H752",
+    "H758", "H765", "H911",
+})
+NUS_SCITECH_ASIAN_SOURCE = "src_nus_science_technology_undergraduate"
+DEAKIN_20_FIELDS = frozenset(('is_deakin_new_international_student', 'meets_deakin_programme_entry_requirements', 'is_deakin_excluded_health_programme', 'has_accepted_deakin_scholarship_terms', 'is_deakin_resident_in_india'))
+
 ALLOWED_FIELDS = {
+    "is_international_student",  # Source-verified Australian Research bounded applicant category.
+    "maastricht_2027_programme",
+    "is_maastricht_2027_non_excluded_nationality",
+    "has_maastricht_2027_no_excluded_dual_citizenship",
+    "is_maastricht_2027_participating_full_time_master",
+    "has_maastricht_2027_no_dutch_degree_enrolment",
+    "is_maastricht_2027_35_or_younger_on_sept_1",
+    "has_maastricht_2027_ambassador_commitment",
+    "has_maastricht_2027_met_specific_programme_admission_requirements",
+    GRIFFITH_VC_CITIZENSHIP_FIELD,
+    "is_monash_merit_international_student",
+    "has_monash_merit_unconditional_offer",
+    "is_monash_merit_australian_campus",
+    "is_monash_merit_current_student",
+    "is_monash_merit_australian_year12_student",
+    "is_monash_merit_md_commencing",
+    "is_monash_merit_pathway_programme",
+    "is_monash_merit_transfer_applicant",
+    "is_monash_merit_full_time_long_term_staff",
+    "is_deakin_excellence_new_international_student",
+    "meets_deakin_excellence_programme_entry_requirements",
+    "is_deakin_excellence_health_quota_programme",
+    "is_deakin_excellence_resident_in_home_country",
+
+    "is_nus_scitech_asian_citizen",
+    "is_deakin_new_international_student",
+    "meets_deakin_programme_entry_requirements",
+    "is_deakin_excluded_health_programme",
+    "has_accepted_deakin_scholarship_terms",
+    "is_deakin_resident_in_india",
+
+    "is_guiprs_2027_non_domestic_student",
+    "has_guiprs_2027_eligible_hdr_enrolment",
+    "has_guiprs_2027_honours_2a_or_equivalent",
+    "has_guiprs_2027_within_two_applications_five_years",
+    "has_guprs_2027_eligible_hdr_entry_or_enrolment",
+    "has_guprs_2027_first_class_honours",
+    "has_guprs_2027_significant_research_masters",
+    "has_guprs_2027_dean_approved_equivalent_research",
+    "has_guprs_2027_no_same_or_higher_degree_conflict",
+    "has_guprs_2027_prior_candidature_within_limit",
+    "has_guprs_2027_no_prior_candidature_credit_request",
+    "has_guprs_2027_no_previous_equivalent_award",
+    "has_guprs_2027_previous_award_exception",
+    "has_guprs_2027_prior_award_terminated_within_six_months",
+    "has_guprs_2027_prior_award_for_lower_degree",
+    "has_guprs_2027_prior_award_transfer_application",
+
+    "has_guprs_2027_no_recent_australia_award",
+    "has_guprs_2027_dfat_approval",
+    "has_guprs_2027_within_two_applications_five_years",
+
+    "is_gks_u_born_after_2002_03_01",
+    "has_gks_u_2027_non_korean_applicant_citizenship",
+    "has_gks_u_2027_invited_citizenship_for_selected_route",
+    "has_gks_u_2027_officially_confirmed_uic_route",
+
+    "has_gks_u_non_korean_parent_citizenship",
+    "has_gks_u_eligible_previous_education_by_2026_12_31",
+    "has_no_gks_u_prior_bachelors_degree",
+    "has_no_gks_u_korean_secondary_or_associate_education",
+    "has_no_gks_u_prior_korean_gov_degree_scholarship",
+    "jasso_official_prior_year_grade_coefficient",
+    "is_jasso_grade_equivalence_officially_confirmed",
+    "is_jasso_language_exempt_preparatory_route",
+    "has_jasso_jlpt_n2_or_higher",
+    "jasso_eju_japanese_language_score",
+    "has_jasso_recognized_japanese_level",
+    "has_jasso_english_cefr_b2_or_higher",
+    "is_jasso_privately_financed",
+    "has_jasso_student_residence_status",
+    "is_jasso_eligible_enrollment_route",
+    "has_no_jasso_incompatible_scholarship",
+    "has_no_jasso_exchange_support",
+    "jasso_japan_supporter_income_compliant_or_absent",
+    "jasso_non_tuition_monthly_allowance_jpy",
     "nationality",
     "degree_level",
     "field",
     "previous_field_of_study",
     "gpa",
+    "gpa_scale",
     "ielts",
     "toefl",
     "budget_usd",
     "language_certificates",
     "academic_tests",
     "professional_experience_years",
+    "class_rank_top_percent",
+    "is_transfer_applicant",
+    "is_applying_to_nus_undergraduate_admission",
+    "is_full_time_study",
+    "is_international_fee_paying",
+    "meets_programme_entry_requirements",
+    "is_griffith_excluded_programme",
+    "has_programme_offer_by_deadline",
+    "griffith_commencement_intake",
+    "is_new_commencing_student",
+    "has_applied_to_eligible_programme",
+    "is_unsw_international_student",
+    "is_unsw_isa_eligible_2026_2027_start",
+    "is_unsw_isa_new_eligible_study_route",
+    "has_unsw_isa_eligible_country_citizenship",
+    "is_unsw_isa_not_current_student",
+    "has_unsw_isa_completed_undergrad_to_postgrad",
+    "has_unsw_isa_tuition_payable_to_unsw",
+
+    "has_unsw_isa_qualifying_admission_offer",
+    "has_unsw_isa_personal_statement_within_500_words",
+    "is_unsw_scientia_term1_2027_eligible_route",
+    "has_unsw_scientia_offer_by_2026_10_30",
+    "is_unsw_scientia_pending_year12_or_uac_applicant",
+    "has_bristol_offer_by_2027_04_08",
+    "has_multiple_bristol_study_offers",
+    "has_selected_one_bristol_offer_for_scholarship",
+    "has_bristol_2027_ug_met_ucas_offer_conditions_by_aug31",
+    "is_bristol_september_2027_entry",
+    "is_bristol_firm_ucas_choice",
+    "is_bristol_in_person_programme",
+    "has_bristol_external_full_tuition_funding",
+    "has_applied_to_oxford_new_degree_by_course_funding_deadline",
+    "has_applied_for_melbourne_research_degree",
+    "meets_melbourne_research_course_entry_requirements",
+    "is_currently_enrolled_melbourne_graduate_research",
+    "has_nus_research_upper_honours_or_equivalent",
+    "has_nus_asean_official_upper_honours_or_equivalent",
+    "is_nus_asean_research_degree_at_nus",
+    "is_nus_research_degree_at_nus",
+    "is_monash_mgs_research_at_australian_campus",
+    "is_monash_mgs_joint_research_with_monash_home_institution",
+    "meets_monash_mgs_english_proficiency",
+    "has_deferred_graduate_offer",
+    "is_continuing_same_degree",
+
+    "is_nus_melbourne_dvm_concurrent_route",
+    "nus_undergraduate_school",
+    "is_nus_scitech_excluded_programme",
+    "has_dual_citizenship",
+    "has_us_permanent_residency",
+    "resided_in_vietnam_throughout_selection",
+    "previous_fulbright_award",
+    "intended_field_is_medicine_dentistry_or_nursing", "intended_field_is_pharmacy",
+    "currently_living_or_studying_abroad",
+    "us_bachelor_or_master_degree_within_three_years",
+    "us_mission_employee_or_dependent_in_restricted_period",
+    "fully_funded_overseas_postgraduate_scholarship_within_five_years",
+    "target_is_engineering_or_physical_sciences",
+    "undergraduate_field_related_to_proposed_master",
 } | RESEARCH_FIELDS | ACADEMIC_FIELDS
+
+
+# A deliberately narrow set of exact, controlled ScholarPath discovery-field
+# labels. These fields are unambiguously outside the Fulbright health-field
+# exclusions. NEVER extrapolate from arbitrary free text, similar names,
+# interdisciplinary courses, or subjects absent from this list.
+_FULBRIGHT_NON_HEALTH_DISCOVERY_IDS = frozenset({
+    "computer_science", "artificial_intelligence", "machine_learning",
+    "data_science", "software_engineering", "cybersecurity",
+    "information_technology",
+})
+_FULBRIGHT_NON_HEALTH_FIELD_LABELS = frozenset(
+    label.strip().casefold()
+    for entry in DISCOVERY_ACADEMIC_FIELDS
+    if entry.get("id") in _FULBRIGHT_NON_HEALTH_DISCOVERY_IDS
+    for label in (entry.get("id", ""), entry.get("name", ""))
+    if isinstance(label, str) and label.strip()
+)
+
+_FULBRIGHT_HEALTH_EXCLUSION_FIELDS = frozenset({
+    "intended_field_is_medicine_dentistry_or_nursing",
+    "intended_field_is_pharmacy",
+})
+# Do not infer an applicant fact for a different scholarship just because it
+# happens to reuse the same profile field. The non-health inference is justified
+# only for these exact source-scoped Fulbright exclusions.
+_FULBRIGHT_HEALTH_POLICY_SOURCE = "src_fulbright_us_mission_2027_2028_announcement"
+
+
+def _is_fulbright_health_exclusion_rule(rule: dict[str, Any]) -> bool:
+    source_ids = rule.get("source_ids")
+    return (
+        rule.get("field") in _FULBRIGHT_HEALTH_EXCLUSION_FIELDS
+        and rule.get("operator") == "equals"
+        and rule.get("expected") is True
+        and isinstance(source_ids, list)
+        and source_ids == [_FULBRIGHT_HEALTH_POLICY_SOURCE]
+    )
+
+
+def _known_non_health_study_field(profile: dict[str, Any]) -> bool:
+    """Recognize only exact, controlled CS/IT field labels, not loose synonyms.
+
+    Returns False for absent or conflicting declarations. An unsupported
+    field is NEVER interpreted as proof that a health-field restriction passes.
+    """
+    candidates = [profile.get(key) for key in ("field", "target_field_of_study")]
+    declared = [value for value in candidates if value is not None and value != ""]
+    return bool(declared) and all(
+        isinstance(value, str)
+        and value.strip().casefold() in _FULBRIGHT_NON_HEALTH_FIELD_LABELS
+        for value in declared
+    )
+
+
+# Named programmes appearing on the official NUS Science & Technology
+# Undergraduate Scholarship page (checked 2026-12-09). The page says
+# "includes" for some faculty lists; this is a CONFIRMED subset, not
+# an exhaustive blacklist of all other NUS programmes. Never infer
+# rejection merely because a programme name is absent from this mapping.
+_NUS_SCITECH_CONFIRMED_PROGRAMMES = {
+    # School of Computing
+    "Artificial Intelligence": "Computing",
+    "Business Analytics": "Computing",
+    "Business Artificial Intelligence Systems": "Computing",
+    "Computer Science": "Computing",
+    "Information Security": "Computing",
+    # College of Design and Engineering
+    "Biomedical Engineering": "Engineering",
+    "Chemical Engineering": "Engineering",
+    "Civil Engineering": "Engineering",
+    "Computer Engineering": "Engineering",
+    "Electrical Engineering": "Engineering",
+    "Engineering Science": "Engineering",
+    "Environmental and Sustainability Engineering": "Engineering",
+    "Industrial & Systems Engineering": "Engineering",
+    "Materials Science & Engineering": "Engineering",
+    "Mechanical Engineering": "Engineering",
+    "Robotics & Machine Intelligence": "Engineering",
+    # College of Humanities and Sciences
+    "Chemistry": "Science",
+    "Data Science and Analytics": "Science",
+    "Data Science and Economics": "Science",
+    "Food Science and Technology": "Science",
+    "Geospatial Intelligence": "Science",
+    "Life Sciences": "Science",
+    "Mathematics": "Science",
+    "Pharmaceutical Science": "Science",  # different from excluded Pharmacy
+    "Physics": "Science",
+    "Quantitative Finance": "Science",
+    "Statistics": "Science",
+}
+_NUS_SCITECH_EXPLICIT_EXCLUSIONS = {
+    "Infrastructure and Project Management": "Engineering",
+    "Environmental Studies": "Science",
+    "Pharmacy": "Science",
+}
+_NUS_SCITECH_SOURCE = "src_nus_science_technology_undergraduate"
+
+
+# Allowed exact official source IDs for institution-scoped UNSW claims.
+GKS_U_SOURCE = "src_gks_u_2027_official"
+MAASTRICHT_2027_PROGRAMME_SOURCE = "src_maastricht_hhp_participating_programmes_2027_28"
+# Content is the exact 2027/28 official PDF whitelist, shared with frontend.
+# Python only validates source integrity and passes the raw programme name;
+# SWI-Prolog alone evaluates membership.
+MAASTRICHT_2027_PROGRAMMES = json.loads(
+    (Path(__file__).resolve().parents[2] / "data/verified/maastricht_2027_programmes.json").read_text(encoding="utf-8")
+)["programmes"]
+MAASTRICHT_2027_SOURCE = "src_maastricht_nl_high_potential_scholarship"
+MAASTRICHT_2027_FIELDS = frozenset(('is_maastricht_2027_non_excluded_nationality', 'has_maastricht_2027_no_excluded_dual_citizenship', 'is_maastricht_2027_participating_full_time_master', 'has_maastricht_2027_no_dutch_degree_enrolment', 'is_maastricht_2027_35_or_younger_on_sept_1', 'has_maastricht_2027_ambassador_commitment', 'has_maastricht_2027_met_specific_programme_admission_requirements'))
+
+GKS_U_DECLARED_FIELDS = frozenset({
+    "is_gks_u_born_after_2002_03_01",
+    "has_gks_u_2027_non_korean_applicant_citizenship",
+    "has_gks_u_2027_invited_citizenship_for_selected_route",
+    "has_gks_u_2027_officially_confirmed_uic_route",
+
+    "has_gks_u_non_korean_parent_citizenship",
+    "has_gks_u_eligible_previous_education_by_2026_12_31",
+    "has_no_gks_u_prior_bachelors_degree",
+    "has_no_gks_u_korean_secondary_or_associate_education",
+    "has_no_gks_u_prior_korean_gov_degree_scholarship",
+})
+
+GRIFFITH_RESEARCH_FIELDS = {
+    "griffith_guiprs": frozenset(('is_guiprs_2027_non_domestic_student', 'has_guiprs_2027_eligible_hdr_enrolment', 'has_guiprs_2027_honours_2a_or_equivalent', 'has_guiprs_2027_within_two_applications_five_years')),
+    "griffith_guprs": frozenset(('has_guprs_2027_eligible_hdr_entry_or_enrolment', 'has_guprs_2027_first_class_honours', 'has_guprs_2027_significant_research_masters', 'has_guprs_2027_dean_approved_equivalent_research', 'has_guprs_2027_no_same_or_higher_degree_conflict', 'has_guprs_2027_prior_candidature_within_limit', 'has_guprs_2027_no_prior_candidature_credit_request', 'has_guprs_2027_no_previous_equivalent_award', 'has_guprs_2027_prior_award_terminated_within_six_months', 'has_guprs_2027_prior_award_for_lower_degree', 'has_guprs_2027_prior_award_transfer_application', 'has_guprs_2027_no_recent_australia_award', 'has_guprs_2027_dfat_approval', 'has_guprs_2027_within_two_applications_five_years')),
+}
+GRIFFITH_RESEARCH_SOURCE = {"griffith_guiprs": "src_griffith_guiprs", "griffith_guprs": "src_griffith_guprs"}
+GRIFFITH_FIELD_SOURCE_OVERRIDES: dict[str, str] = {}
+
+def griffith_field_source(award: str, field: str) -> str:
+    return GRIFFITH_FIELD_SOURCE_OVERRIDES.get(field, GRIFFITH_RESEARCH_SOURCE[award])
+
+JASSO_SOURCE = "src_jasso_honors_conditions_2026"
+JASSO_BOOLEAN_FIELDS = frozenset({
+    "is_jasso_privately_financed",
+    "has_jasso_student_residence_status",
+    "is_jasso_eligible_enrollment_route",
+    "has_no_jasso_incompatible_scholarship",
+    "has_no_jasso_exchange_support",
+    "jasso_japan_supporter_income_compliant_or_absent",
+})
+JASSO_BOOLEAN_FIELDS = JASSO_BOOLEAN_FIELDS | frozenset({
+    "is_jasso_grade_equivalence_officially_confirmed",
+    "is_jasso_language_exempt_preparatory_route",
+    "has_jasso_jlpt_n2_or_higher",
+    "has_jasso_recognized_japanese_level",
+    "has_jasso_english_cefr_b2_or_higher",
+})
+JASSO_AMOUNT_FIELD = "jasso_non_tuition_monthly_allowance_jpy"
+JASSO_GRADE_FIELD = "jasso_official_prior_year_grade_coefficient"
+JASSO_EJU_FIELD = "jasso_eju_japanese_language_score"
+JASSO_JAPANESE_SOURCE = "src_jasso_honors_japanese_conditions_2026"
+JASSO_JAPANESE_GRADE_FIELDS = frozenset({JASSO_GRADE_FIELD, "is_jasso_grade_equivalence_officially_confirmed"})
+
+# Official April and December 2026 UNSW ISA country lists are not identical.
+# Only proven POSITIVE country membership common to both is derived as an
+# applicant input fact. Non-membership NEVER proves ineligibility: additional
+# citizenships and changes between award cycles remain possible. SWI-Prolog
+# still evaluates the positive rule with complete three-valued explanations.
+_UNSW_ISA_COUNTRY_FACTS = json.loads(
+    (Path(__file__).resolve().parents[2] / "data/verified/unsw_isa_country_overlap_2026_2027.json").read_text(encoding="utf-8")
+)
+_UNSW_ISA_CONFIRMED_POSITIVE_COUNTRIES = frozenset(
+    canonicalize_nationality_label(name) for name in _UNSW_ISA_COUNTRY_FACTS["confirmed_positive_countries"]
+)
+
+UNSW_DECLARED_FIELD_SOURCES = {
+    "is_unsw_international_student": ('src_unsw_international_student_award', 'src_unsw_international_scientia_coursework'),
+    "is_unsw_isa_eligible_2026_2027_start": ('src_unsw_international_student_award',),
+    "is_unsw_isa_new_eligible_study_route": ('src_unsw_international_student_award',),
+    "has_unsw_isa_eligible_country_citizenship": ('src_unsw_international_student_award',),
+    "is_unsw_isa_not_current_student": ('src_unsw_international_student_award',),
+    "has_unsw_isa_completed_undergrad_to_postgrad": ('src_unsw_international_student_award',),
+    "has_unsw_isa_tuition_payable_to_unsw": ('src_unsw_international_student_award',),
+
+    "has_unsw_isa_qualifying_admission_offer": ('src_unsw_international_student_award',),
+    "has_unsw_isa_personal_statement_within_500_words": ('src_unsw_international_student_award',),
+    "is_unsw_scientia_term1_2027_eligible_route": ('src_unsw_international_scientia_coursework',),
+    "has_unsw_scientia_offer_by_2026_10_30": ('src_unsw_international_scientia_coursework',),
+    "is_unsw_scientia_pending_year12_or_uac_applicant": ('src_unsw_international_scientia_coursework',),
+}
+
+def _nus_scitech_programme_facts(profile: dict[str, Any], rule: dict[str, Any]):
+    """Return known source-scoped programme facts, never an eligibility result.
+
+    Unknown names, inconsistent aliases, and conflicting declared fields do
+    not become positive facts. Prolog still evaluates the reviewed rules.
+    """
+    field = rule.get("field")
+    if (rule.get("source_ids") != [_NUS_SCITECH_SOURCE]
+            or (field == "nus_undergraduate_school" and
+                (rule.get("operator") != "one_of" or rule.get("expected") != ["Computing", "Engineering", "Science"]))
+            or (field == "is_nus_scitech_excluded_programme" and
+                (rule.get("operator") != "equals" or rule.get("expected") is not True))):
+        return None
+    name = profile.get("nus_scitech_programme_name")
+    if not isinstance(name, str) or not name.strip():
+        return None
+    name = name.strip()
+    school = _NUS_SCITECH_CONFIRMED_PROGRAMMES.get(name)
+    if school is not None:
+        return school, False
+    school = _NUS_SCITECH_EXPLICIT_EXCLUSIONS.get(name)
+    if school is not None:
+        return school, True
+    return None
 
 
 class UnverifiedRuleError(ValueError):
@@ -167,8 +555,15 @@ def get_actual_value(
     field = rule["field"]
 
     if field == "professional_experience_years":
+        # A historical scholarship rule may pin the application cutoff.
+        # This supplies an input to Prolog, never an eligibility decision.
+        cutoff = rule.get("experience_as_of_date")
+        work_profile = profile if cutoff is None else {
+            **profile, "application_reference_date": cutoff
+        }
         return resolve_post_bachelor_professional_years(
-            profile
+            work_profile,
+            require_field_relevance=rule.get("experience_relevance_required", True),
         )
 
     if field in ACADEMIC_FIELDS:
@@ -201,6 +596,318 @@ def get_actual_value(
             rule,
         )
 
+    if field == "griffith_commencement_intake":
+        # Exact intake only. Do not infer from target degree, current year or
+        # deadline status. This is an applicant's planned commencement term.
+        value = profile.get(field)
+        allowed = {f"{year}-T{term}" for year in (2025, 2026, 2027)
+                   for term in (1, 2, 3)}
+        return value if isinstance(value, str) and value in allowed else None
+
+    if field == "nus_undergraduate_school":
+        # Exact named NUS programme is stronger evidence than a generic
+        # discovery field; do not overwrite a contradictory declared school.
+        facts = _nus_scitech_programme_facts(profile, rule)
+        value = profile.get(field)
+        if value is not None:
+            if not isinstance(value, str) or value not in {"Computing", "Engineering", "Science", "Other NUS programme"}:
+                return None
+            if facts is not None and value != facts[0]:
+                return None
+            return value
+        return facts[0] if facts is not None else None
+
+    if field == "is_nus_scitech_excluded_programme":
+        facts = _nus_scitech_programme_facts(profile, rule)
+        value = profile.get(field)
+        if value is not None:
+            if not isinstance(value, bool):
+                return None
+            if facts is not None and value is not facts[1]:
+                return None
+            return value
+        return facts[1] if facts is not None else None
+
+    if field == "is_applying_to_nus_undergraduate_admission":
+        # An applicant intention/application route is NOT the university offer,
+        # the scholarship selection result, or acceptance of the MOE Grant.
+        # Never inherit a differently scoped institutional attestation.
+        if rule.get("source_ids") not in (["src_nus_asean_undergraduate"],
+                                          ["src_nus_international_undergraduate"],
+                                          ["src_nus_science_technology_undergraduate"]):
+            return None
+        value = profile.get(field)
+        return value if isinstance(value, bool) else None
+
+    if any(field in allowed for allowed in GRIFFITH_RESEARCH_FIELDS.values()):
+        # Applicant declarations, not institution-approved equivalences. Never
+        # reuse between awards or infer a scholarship result from a GPA/degree.
+        matched = next(k for k, allowed in GRIFFITH_RESEARCH_FIELDS.items() if field in allowed)
+        if rule.get("source_ids") != [griffith_field_source(matched, field)]:
+            return None
+        claims = profile.get("institutional_claims")
+        scoped = claims.get(matched) if isinstance(claims, dict) else None
+        value = scoped.get(field) if isinstance(scoped, dict) else None
+        return value if isinstance(value, bool) else None
+
+    if field == "is_nus_scitech_asian_citizen":
+        # This is a declared geographic citizenship fact, NOT a finding that
+        # any arbitrary non-Singapore nationality belongs to Asia.
+        if (rule.get("source_ids") != [NUS_SCITECH_ASIAN_SOURCE]
+                or rule.get("operator") != "equals"
+                or rule.get("expected") is not True):
+            return None
+        raw = profile.get(field)
+        return raw if isinstance(raw, bool) else None
+
+    if field == GRIFFITH_VC_CITIZENSHIP_FIELD:
+        # A distinct, self-reported fact about ALL held citizenships. A
+        # Vietnamese primary nationality does not disprove Australian/NZ
+        # dual citizenship. Python only passes the input; Prolog decides.
+        if (rule.get("source_ids") != [GRIFFITH_VC_SOURCE]
+                or rule.get("operator") != "equals"
+                or rule.get("expected") is not False):
+            return None
+        claims = profile.get("institutional_claims")
+        griffith = claims.get("griffith") if isinstance(claims, dict) else None
+        raw = griffith.get(field) if isinstance(griffith, dict) else None
+        return raw if isinstance(raw, bool) else None
+
+    if field in MONASH_MERIT_FIELDS:
+        expected_source = MONASH_MERIT_STAFF_SOURCE if field == "is_monash_merit_full_time_long_term_staff" else MONASH_MERIT_SOURCE
+        if rule.get("source_ids") != [expected_source]:
+            return None
+        claims = profile.get("institutional_claims")
+        scoped = claims.get("monash_merit") if isinstance(claims, dict) else None
+        raw = scoped.get(field) if isinstance(scoped, dict) else None
+        return raw if isinstance(raw, bool) else None
+
+    if field in DEAKIN_EXCELLENCE_FIELDS:
+        if rule.get("source_ids") != [DEAKIN_EXCELLENCE_SOURCE]:
+            return None
+        claims = profile.get("institutional_claims")
+        scoped = claims.get("deakin_excellence") if isinstance(claims, dict) else None
+        raw = scoped.get(field) if isinstance(scoped, dict) else None
+        return raw if isinstance(raw, bool) else None
+
+    if field in DEAKIN_20_FIELDS:
+        # Award-specific applicant declarations; neither admission nor
+        # a scholarship offer is inferred. Unknown remains unknown.
+        if rule.get("source_ids") != [DEAKIN_20_SOURCE]:
+            return None
+        claims = profile.get("institutional_claims")
+        deakin = claims.get("deakin_20_merit") if isinstance(claims, dict) else None
+        raw = deakin.get(field) if isinstance(deakin, dict) else None
+        if field == "is_deakin_excluded_health_programme":
+            code = deakin.get("deakin_programme_code") if isinstance(deakin, dict) else None
+            if isinstance(code, str) and code.strip():
+                code = code.strip().upper()
+                # This is a positive exclusion fact only. Unlisted or
+                # malformed course codes stay unresolved unless separately
+                # attested; no blanket approval of unknown programmes.
+                if code in DEAKIN_20_EXCLUDED_CODES:
+                    if raw is False:
+                        return None  # conflicting applicant declarations
+                    return True
+        return raw if isinstance(raw, bool) else None
+
+    if field == "maastricht_2027_programme":
+        if (rule.get("source_ids") != [MAASTRICHT_2027_PROGRAMME_SOURCE]
+                or rule.get("operator") != "one_of"
+                or rule.get("expected") != MAASTRICHT_2027_PROGRAMMES):
+            return None
+        claims = profile.get("institutional_claims")
+        scoped = claims.get("maastricht_2027") if isinstance(claims, dict) else None
+        value = scoped.get(field) if isinstance(scoped, dict) else None
+        # Preserve unknown when absent; even unsupported names must be sent
+        # to Prolog for the final membership decision.
+        return value.strip() if isinstance(value, str) and value.strip() else None
+
+    if field in MAASTRICHT_2027_FIELDS:
+        # Only self-reported facts for this particular award/cycle. No inferred
+        # citizenship, programme eligibility, or age from today's date.
+        if (rule.get("source_ids") != [MAASTRICHT_2027_SOURCE]
+                or rule.get("operator") != "equals" or rule.get("expected") is not True):
+            return None
+        all_claims = profile.get("institutional_claims")
+        scoped = all_claims.get("maastricht_2027") if isinstance(all_claims, dict) else None
+        raw = scoped.get(field) if isinstance(scoped, dict) else None
+        return raw if isinstance(raw, bool) else None
+
+    if field in GKS_U_DECLARED_FIELDS:
+        # Signed applicant facts; independent of GPA, age calculated today,
+        # degree level or other countries' scholarship claims.
+        if rule.get("source_ids") != [GKS_U_SOURCE]:
+            return None
+        claims = profile.get("institutional_claims")
+        gks = claims.get("gks_u_2027") if isinstance(claims, dict) else None
+        value = gks.get(field) if isinstance(gks, dict) else None
+        return value if isinstance(value, bool) else None
+
+    if field in JASSO_BOOLEAN_FIELDS | {JASSO_AMOUNT_FIELD, JASSO_GRADE_FIELD, JASSO_EJU_FIELD}:
+        # No cross-award leakage. JASSO-specific applicant attestations are
+        # inputs only; SWI-Prolog makes every eligibility decision.
+        expected_source = (JASSO_JAPANESE_SOURCE if field in JASSO_JAPANESE_GRADE_FIELDS
+                           else JASSO_SOURCE)
+        if rule.get("source_ids") != [expected_source]:
+            return None
+        scoped = profile.get("institutional_claims")
+        jasso = scoped.get("jasso") if isinstance(scoped, dict) else None
+        raw = jasso.get(field) if isinstance(jasso, dict) else None
+        if field == "is_jasso_grade_equivalence_officially_confirmed" and isinstance(jasso, dict):
+            # The official equivalent-grade alternative applies only when an
+            # ordinary JASSO coefficient cannot be represented. Conflicting
+            # claims must NOT rescue a verified below-threshold coefficient.
+            coefficient = jasso.get(JASSO_GRADE_FIELD)
+            if (isinstance(coefficient, (int, float)) and not isinstance(coefficient, bool)
+                    and math.isfinite(coefficient) and 0 <= coefficient <= 3.0
+                    and raw is True):
+                # An asserted equivalence must not override a supplied official
+                # coefficient. An explicit False, however, remains evidence
+                # that the alternative is NOT met; let Prolog evaluate the OR.
+                return None
+        if field in JASSO_BOOLEAN_FIELDS:
+            return raw if isinstance(raw, bool) else None
+        if field == JASSO_GRADE_FIELD:
+            # Only JASSO's own grade coefficient. NEVER convert a generic GPA.
+            return (raw if isinstance(raw, (int, float)) and not isinstance(raw, bool)
+                    and math.isfinite(raw) and 0 <= raw <= 3.0 else None)
+        if field == JASSO_EJU_FIELD:
+            return (raw if isinstance(raw, int) and not isinstance(raw, bool)
+                    and 0 <= raw <= 400 else None)
+        # This average is JPY per month, excluding tuition/enrollment fees.
+        return (raw if isinstance(raw, int) and not isinstance(raw, bool)
+                and 0 <= raw <= 10**12 else None)
+
+    # UNSW applicant declarations are scholarship/source scoped. A statement
+    # about one institution/award must never satisfy another award implicitly.
+    if field in UNSW_DECLARED_FIELD_SOURCES:
+        if (rule.get("source_ids") != [UNSW_DECLARED_FIELD_SOURCES[field][0]]
+                and rule.get("source_ids") != [UNSW_DECLARED_FIELD_SOURCES[field][-1]]):
+            return None
+        claims = profile.get("institutional_claims")
+        unsw = claims.get("unsw") if isinstance(claims, dict) else None
+        value = unsw.get(field) if isinstance(unsw, dict) else None
+        if field == "has_unsw_isa_eligible_country_citizenship":
+            primary = profile.get("nationality")
+            recognized = (isinstance(primary, str) and primary.strip() and
+                          canonicalize_nationality_label(primary) in _UNSW_ISA_CONFIRMED_POSITIVE_COUNTRIES)
+            # A negative applicant declaration contradicts a documented
+            # positive primary-citizenship fact. Request evidence rather than
+            # override that conflict or convert it into True/False.
+            if recognized and value is False:
+                return None
+            if recognized and (value is True or value is None):
+                return True
+            # Raw malformed statements are never replaced by an inference.
+            if value is not None and not isinstance(value, bool):
+                return None
+        return value if isinstance(value, bool) else None
+
+    if field in {"has_bristol_offer_by_2027_04_08", "is_bristol_september_2027_entry", "is_bristol_firm_ucas_choice", "is_bristol_in_person_programme", "has_bristol_external_full_tuition_funding", "has_multiple_bristol_study_offers", "has_selected_one_bristol_offer_for_scholarship", "has_bristol_2027_ug_met_ucas_offer_conditions_by_aug31"}:
+        if rule.get("source_ids") != ["src_bristol_think_big_2027_terms"]:
+            return None
+        claims = profile.get("institutional_claims")
+        bristol = claims.get("bristol") if isinstance(claims, dict) else None
+        value = bristol.get(field) if isinstance(bristol, dict) else None
+        return value if isinstance(value, bool) else None
+
+    if field == "has_applied_to_oxford_new_degree_by_course_funding_deadline":
+        if rule.get("source_ids") != ["src_oxford_clarendon_scholarship"]:
+            return None
+        claims = profile.get("institutional_claims")
+        oxford = claims.get("oxford") if isinstance(claims, dict) else None
+        value = oxford.get(field) if isinstance(oxford, dict) else None
+        return value if isinstance(value, bool) else None
+
+    if field in {"is_international_fee_paying", "meets_programme_entry_requirements"} and rule.get("source_ids") == ["src_bristol_think_big_2027_terms"]:
+        scoped = profile.get("institutional_claims")
+        bristol = scoped.get("bristol") if isinstance(scoped, dict) else None
+        value = bristol.get(field) if isinstance(bristol, dict) else None
+        return value if isinstance(value, bool) else None
+
+    if field == "is_griffith_excluded_programme":
+        # The two Griffith 2026/27 awards publish DIFFERENT excluded-course
+        # lists. Use the claim for the exact award, never the other award.
+        # Legacy unscoped API profiles remain supported when no scoped
+        # Griffith claims are supplied; the frontend submits scoped claims.
+        sources = {
+            "src_griffith_international_academic_merit": "griffith_international_academic_merit",
+            "src_griffith_vice_chancellor_international": "griffith_vice_chancellor_international",
+        }
+        source = rule.get("source_ids")
+        if not isinstance(source, list) or len(source) != 1 or source[0] not in sources:
+            return None
+        claims = profile.get("institutional_claims")
+        griffith = claims.get("griffith") if isinstance(claims, dict) else None
+        if isinstance(griffith, dict) and source in ([GRIFFITH_VC_SOURCE], [GRIFFITH_MERIT_SOURCE]):
+            # Both awards use the same official Griffith programme identifiers,
+            # but the lists of exclusions differ by scholarship. Derive only a
+            # POSITIVE programme-exclusion fact from an official listed code or
+            # route. SWI-Prolog evaluates the existing NOT rule afterwards.
+            code = griffith.get("griffith_vc_programme_code")
+            route = griffith.get("griffith_vc_programme_route")
+            delivery = griffith.get("griffith_vc_delivery_mode")
+            if source == [GRIFFITH_VC_SOURCE]:
+                excluded_codes = frozenset({GRIFFITH_VC_MBA_CODE})
+                excluded_delivery = GRIFFITH_VC_EXCLUDED_DELIVERY
+            else:
+                excluded_codes = GRIFFITH_MERIT_EXCLUDED_CODES
+                excluded_delivery = GRIFFITH_MERIT_EXCLUDED_DELIVERY
+            proven_excluded = (
+                isinstance(code, str) and code.strip() in excluded_codes
+                or isinstance(route, str) and route in GRIFFITH_VC_EXCLUDED_ROUTES
+                or isinstance(delivery, str) and delivery in excluded_delivery
+            )
+            if proven_excluded:
+                manual = griffith.get(sources[source[0]])
+                return None if manual is False else True  # conflicting claims need review
+        if isinstance(griffith, dict):
+            # A scoped *citizenship* claim must not accidentally disable an
+            # unrelated legacy programme-exclusion fact. However, once any
+            # award-specific exclusion is present, fail closed for missing or
+            # invalid keys rather than borrow the other award's answer.
+            if any(award in griffith for award in sources.values()):
+                value = griffith.get(sources[source[0]])
+                return value if isinstance(value, bool) else None
+        legacy = profile.get(field)
+        return legacy if isinstance(legacy, bool) else None
+
+    if field in {"is_international_fee_paying", "meets_programme_entry_requirements", "has_bristol_offer_by_2027_04_08", "is_bristol_september_2027_entry", "is_bristol_firm_ucas_choice", "has_applied_to_oxford_new_degree_by_course_funding_deadline", "has_applied_for_melbourne_research_degree", "meets_melbourne_research_course_entry_requirements", "is_currently_enrolled_melbourne_graduate_research", "has_nus_research_upper_honours_or_equivalent", "is_nus_research_degree_at_nus", "has_nus_asean_official_upper_honours_or_equivalent", "is_nus_asean_research_degree_at_nus", "is_monash_mgs_research_at_australian_campus", "is_monash_mgs_joint_research_with_monash_home_institution", "meets_monash_mgs_english_proficiency", "is_griffith_excluded_programme", "has_programme_offer_by_deadline", "is_new_commencing_student", "has_applied_to_eligible_programme", "has_deferred_graduate_offer", "is_continuing_same_degree", "is_full_time_study", "is_nus_melbourne_dvm_concurrent_route", "is_transfer_applicant", "has_dual_citizenship", "has_us_permanent_residency",
+                 "resided_in_vietnam_throughout_selection", "previous_fulbright_award",
+                 "intended_field_is_medicine_dentistry_or_nursing", "intended_field_is_pharmacy",
+                 "currently_living_or_studying_abroad", "us_bachelor_or_master_degree_within_three_years", "us_mission_employee_or_dependent_in_restricted_period", "fully_funded_overseas_postgraduate_scholarship_within_five_years", "target_is_engineering_or_physical_sciences", "undergraduate_field_related_to_proposed_master"}:
+        # Explicit boolean only. Missing or string values must not silently
+        # satisfy a NOT rule through Python truthiness.
+        value = profile.get(field)
+        if isinstance(value, bool):
+            # Explicit applicant statements take precedence. Prolog decides
+            # the exclusion, including when a statement conflicts with a
+            # self-reported field label; never overwrite an adverse fact.
+            return value
+        if value is not None:
+            # Invalid strings/integers are not transformed into False.
+            return None
+        if (_is_fulbright_health_exclusion_rule(rule)
+                and _known_non_health_study_field(profile)):
+            # A strictly controlled, unequivocally non-health field can
+            # provide the *input fact* to Prolog's NOT rule. This does not
+            # evaluate the condition or the scholarship in Python.
+            return False
+        return None
+
+    if field == "nationality":
+        value = profile.get("nationality")
+        if not isinstance(value, str) or not value.strip():
+            return None
+        return canonicalize_nationality_label(value)
+
+    if field == "class_rank_top_percent":
+        # Rank percentile supplied by a school: 1 means top 1%, 20 means
+        # top 20%.  No inference from GPA or conversion between systems.
+        rank = numeric_score(profile.get("class_rank_top_percent"))
+        return rank if rank is not None and 0 <= rank <= 100 else None
+
     if field == "field":
         return (
             profile.get("field")
@@ -208,10 +915,21 @@ def get_actual_value(
         )
 
     if field == "degree_level":
-        return (
-            profile.get("degree_level")
-            or profile.get("target_degree_level")
-        )
+        degree = profile.get("degree_level") or profile.get("target_degree_level")
+        # UNSW's award landing page includes a Diploma pathway, while the
+        # April 2026 binding terms describe undergraduate/postgraduate
+        # coursework DEGREES. The review's Bachelor/Master rule cannot prove
+        # that a Diploma applicant is ineligible. Fail closed as unknown for
+        # this source only until the exact Diploma/offer policy is reconciled.
+        if (rule.get("source_ids") == ["src_unsw_international_student_award"]
+                and isinstance(degree, str)
+                and degree.strip().casefold() in {"diploma", "unsw_diploma", "unsw diploma"}):
+            return None
+        return degree
+
+    if field == "gpa_scale":
+        raw = profile.get("gpa_scale")
+        return raw if isinstance(raw, str) and raw in {"4.0", "10.0", "100"} else None
 
     if field in {
         "gpa",
@@ -240,6 +958,15 @@ def validate_rule(
         raise ValueError(
             "Rule operator must be a string"
         )
+
+    if operator == "conditional":
+        # Validate both the scope and the requirement; Prolog decides
+        # applicability and eligibility using three-valued logic.
+        if not isinstance(rule.get("condition"), dict) or not isinstance(rule.get("rule"), dict):
+            raise ValueError("conditional requires condition and rule objects")
+        validate_rule(rule["condition"])
+        validate_rule(rule["rule"])
+        return
 
     if operator == "not":
         child = rule.get("rule")
@@ -315,6 +1042,23 @@ def validate_rule(
             "At least one rule lacks verification evidence"
         )
 
+    if "experience_relevance_required" in rule:
+        if field != "professional_experience_years" or not isinstance(
+            rule["experience_relevance_required"], bool
+        ):
+            raise ValueError("experience_relevance_required must be a boolean on professional experience rules")
+
+    if "experience_as_of_date" in rule:
+        cutoff = rule["experience_as_of_date"]
+        if field != "professional_experience_years" or not isinstance(cutoff, str):
+            raise ValueError("experience_as_of_date requires an ISO date on professional experience rules")
+        try:
+            parsed = date.fromisoformat(cutoff)
+        except ValueError as exc:
+            raise ValueError("experience_as_of_date must be an ISO date") from exc
+        if parsed.isoformat() != cutoff:
+            raise ValueError("experience_as_of_date must be an ISO date")
+
     if field == "has_completed_degree":
         if (
             not isinstance(rule.get("degree_level"), str)
@@ -328,6 +1072,190 @@ def validate_rule(
             raise ValueError(
                 "has_completed_degree requires equals true"
             )
+
+    if field == "is_nus_scitech_asian_citizen":
+        if (rule.get("source_ids") != [NUS_SCITECH_ASIAN_SOURCE]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("NUS Science & Technology Asian citizenship requires its official source")
+
+    if field == GRIFFITH_VC_CITIZENSHIP_FIELD:
+        if (rule.get("source_ids") != [GRIFFITH_VC_SOURCE]
+                or operator != "equals" or rule.get("expected") is not False):
+            raise ValueError("Griffith VC all-citizenship declaration requires its source and equals false")
+
+    if field in MONASH_MERIT_FIELDS:
+        expected_source = MONASH_MERIT_STAFF_SOURCE if field == "is_monash_merit_full_time_long_term_staff" else MONASH_MERIT_SOURCE
+        if (rule.get("source_ids") != [expected_source]
+                or operator != "equals" or not isinstance(rule.get("expected"), bool)):
+            raise ValueError("Monash Merit policy fact requires boolean equals and its official source")
+
+    if field in DEAKIN_EXCELLENCE_FIELDS:
+        if (rule.get("source_ids") != [DEAKIN_EXCELLENCE_SOURCE]
+                or operator != "equals" or not isinstance(rule.get("expected"), bool)):
+            raise ValueError("Deakin Excellence policy attestation must be boolean and source-scoped")
+
+    if field in DEAKIN_20_FIELDS:
+        if rule.get("source_ids") != [DEAKIN_20_SOURCE]:
+            raise ValueError("Deakin 20 Merit declarations require the exact official source")
+        if operator != "equals" or not isinstance(rule.get("expected"), bool):
+            raise ValueError("Deakin 20 Merit declarations require boolean equals")
+
+    if field == "nus_undergraduate_school":
+        if operator != "one_of" or rule.get("expected") != ["Computing", "Engineering", "Science"]:
+            raise ValueError("nus_undergraduate_school requires source-scoped three-school one_of")
+        if rule.get("source_ids") != ["src_nus_science_technology_undergraduate"]:
+            raise ValueError("NUS Science & Technology school rule must have exact source scope")
+
+    if field in {"is_international_fee_paying", "meets_programme_entry_requirements", "is_griffith_excluded_programme", "has_programme_offer_by_deadline", "is_new_commencing_student", "has_applied_to_eligible_programme", "has_deferred_graduate_offer", "is_continuing_same_degree", "is_nus_scitech_excluded_programme", "is_full_time_study", "is_nus_melbourne_dvm_concurrent_route", "is_transfer_applicant", "has_dual_citizenship", "has_us_permanent_residency",
+                 "resided_in_vietnam_throughout_selection", "previous_fulbright_award",
+                 "intended_field_is_medicine_dentistry_or_nursing", "intended_field_is_pharmacy",
+                 "currently_living_or_studying_abroad", "us_bachelor_or_master_degree_within_three_years", "us_mission_employee_or_dependent_in_restricted_period", "fully_funded_overseas_postgraduate_scholarship_within_five_years", "target_is_engineering_or_physical_sciences", "undergraduate_field_related_to_proposed_master"}:
+        if rule.get("operator") != "equals" or not isinstance(rule.get("expected"), bool):
+            raise ValueError(f"{field} requires a boolean equals rule")
+
+    if field == "is_applying_to_nus_undergraduate_admission":
+        if (rule.get("source_ids") not in (
+                ["src_nus_asean_undergraduate"],
+                ["src_nus_international_undergraduate"],
+                ["src_nus_science_technology_undergraduate"])
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("NUS freshmen application route requires exact source and boolean equals true")
+
+    if any(field in allowed for allowed in GRIFFITH_RESEARCH_FIELDS.values()):
+        matched = next(k for k, allowed in GRIFFITH_RESEARCH_FIELDS.items() if field in allowed)
+        if (rule.get("source_ids") != [griffith_field_source(matched, field)]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Griffith HDR applicant fact must be positive boolean and award-source scoped")
+
+    if field == "gpa_scale":
+        if (rule.get("source_ids") != [MAASTRICHT_2027_SOURCE]
+                or rule.get("operator") != "equals"
+                or rule.get("expected") not in {"4.0", "10.0", "100"}):
+            raise ValueError("Maastricht GPA scale guard must use an official supported scale")
+
+    if field == "maastricht_2027_programme":
+        if (rule.get("source_ids") != [MAASTRICHT_2027_PROGRAMME_SOURCE]
+                or operator != "one_of"
+                or rule.get("expected") != MAASTRICHT_2027_PROGRAMMES):
+            raise ValueError("Maastricht programme whitelist must match official 2027/28 PDF and source")
+
+    if field in MAASTRICHT_2027_FIELDS:
+        if (rule.get("source_ids") != [MAASTRICHT_2027_SOURCE]
+                or rule.get("operator") != "equals" or rule.get("expected") is not True):
+            raise ValueError("Maastricht 2027-2028 fact must be positive and source scoped")
+
+    if field in GKS_U_DECLARED_FIELDS:
+        if (rule.get("source_ids") != [GKS_U_SOURCE]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("2027 GKS-U attestation must be positive boolean and official source-scoped")
+
+    if field in JASSO_BOOLEAN_FIELDS | {JASSO_AMOUNT_FIELD, JASSO_GRADE_FIELD, JASSO_EJU_FIELD}:
+        expected_source = (JASSO_JAPANESE_SOURCE if field in JASSO_JAPANESE_GRADE_FIELDS
+                           else JASSO_SOURCE)
+        if rule.get("source_ids") != [expected_source]:
+            raise ValueError("JASSO applicant facts require exact official source")
+        if field == JASSO_GRADE_FIELD:
+            if operator != "minimum" or rule.get("expected") != 2.30:
+                raise ValueError("JASSO grade must be the official 2.30 coefficient")
+        elif field == JASSO_EJU_FIELD:
+            if operator != "minimum" or rule.get("expected") != 200:
+                raise ValueError("JASSO EJU Japanese must be at least 200")
+        elif field == JASSO_AMOUNT_FIELD:
+            if operator != "maximum" or rule.get("expected") != 90000:
+                raise ValueError("JASSO allowance must be maximum JPY 90000 monthly")
+        elif operator != "equals" or rule.get("expected") is not (False if field == "is_jasso_language_exempt_preparatory_route" else True):
+            raise ValueError("JASSO attestation must have its exact policy polarity")
+
+    if field in UNSW_DECLARED_FIELD_SOURCES:
+        if (rule.get("source_ids") not in [[src] for src in UNSW_DECLARED_FIELD_SOURCES[field]]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("UNSW declared facts must be positive boolean and exact award-source scoped")
+
+    if field in {"has_bristol_offer_by_2027_04_08", "is_bristol_september_2027_entry", "is_bristol_firm_ucas_choice", "is_bristol_in_person_programme", "has_bristol_external_full_tuition_funding", "has_multiple_bristol_study_offers", "has_selected_one_bristol_offer_for_scholarship", "has_bristol_2027_ug_met_ucas_offer_conditions_by_aug31"}:
+        if (rule.get("source_ids") != ["src_bristol_think_big_2027_terms"]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Bristol 2027/28 institutional claims must be source-scoped")
+
+    if field in {"has_nus_research_upper_honours_or_equivalent", "is_nus_research_degree_at_nus", "has_nus_asean_official_upper_honours_or_equivalent", "is_nus_asean_research_degree_at_nus", "is_monash_mgs_research_at_australian_campus", "is_monash_mgs_joint_research_with_monash_home_institution", "meets_monash_mgs_english_proficiency"}:
+        required_source = ("src_nus_research" if field in {"has_nus_research_upper_honours_or_equivalent", "is_nus_research_degree_at_nus"} else "src_nus_asean" if field in {"has_nus_asean_official_upper_honours_or_equivalent", "is_nus_asean_research_degree_at_nus"} else "src_monash_graduate_scholarship")
+        if (rule.get("source_ids") != [required_source]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Research award self-reported fact must have exact award source and positive boolean equals")
+
+    if field in {"has_applied_for_melbourne_research_degree", "meets_melbourne_research_course_entry_requirements", "is_currently_enrolled_melbourne_graduate_research"}:
+        if (rule.get("source_ids") != ["src_melbourne_graduate_research_2026_review"]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Melbourne research applicant/enrolment facts require exact award source")
+
+    if field == "has_applied_to_oxford_new_degree_by_course_funding_deadline":
+        if (rule.get("source_ids") != ["src_oxford_clarendon_scholarship"]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Clarendon new graduate application funding deadline is source-specific")
+
+    if field == "has_applied_to_eligible_programme":
+        if (rule.get("source_ids") != ["src_bristol_think_big_2027_terms"]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Bristol application fact must use the official 2027/28 terms")
+
+    if field in {"has_deferred_graduate_offer", "is_continuing_same_degree"}:
+        if (rule.get("source_ids") != ["src_oxford_clarendon_scholarship"]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Oxford deferred/continuing exclusions require exact Clarendon source")
+
+    if field == "griffith_commencement_intake":
+        # Source-scoped and pinned to the 2025 T3–2027 and 2026–2027
+        # versions published by the respective official award pages.
+        merit = ["2025-T3", "2026-T1", "2026-T2", "2026-T3", "2027-T1", "2027-T2", "2027-T3"]
+        vc = merit[1:]
+        expected = rule.get("expected")
+        source = rule.get("source_ids")
+        if (operator != "one_of"
+                or not ((source == ["src_griffith_international_academic_merit"] and expected == merit)
+                        or (source == ["src_griffith_vice_chancellor_international"] and expected == vc))):
+            raise ValueError("Griffith intake list must match the exact official cycle and award")
+
+    if field == "is_new_commencing_student":
+        if (rule.get("source_ids") != ["src_griffith_vice_chancellor_international"]
+                or operator != "equals" or rule.get("expected") is not True):
+            raise ValueError("Griffith new commencing student applies only to Vice Chancellor award")
+
+    if field == "is_griffith_excluded_programme":
+        # The list of excluded programmes is award-specific, even though
+        # the same input field is reusable. No automatic inference from a
+        # generic CS/AI degree label or another university.
+        if rule.get("source_ids") not in (
+            ["src_griffith_international_academic_merit"],
+            ["src_griffith_vice_chancellor_international"],
+        ) or operator != "equals" or rule.get("expected") is not True:
+            raise ValueError("Griffith exclusion requires exact scholarship source and equals true")
+
+    if field == "is_nus_scitech_excluded_programme":
+        if rule.get("source_ids") != ["src_nus_science_technology_undergraduate"] or operator != "equals" or rule.get("expected") is not True:
+            raise ValueError("NUS Science & Technology course exclusion must be source-scoped equals true")
+
+    if field == "course_grade":
+        if not isinstance(rule.get("course_id"), str) or not rule["course_id"].strip():
+            raise ValueError("course_grade requires an exact reviewed course_id")
+        if not is_present(rule.get("scale")):
+            raise ValueError("course_grade requires grade scale")
+        if operator not in {"minimum", "maximum", "equals"}:
+            raise ValueError("course_grade requires grade comparison")
+
+    if field == "subject_gpa":
+        if (
+            not isinstance(rule.get("subject_code"), str)
+            or not rule["subject_code"].strip()
+            or not isinstance(rule.get("credit_system"), str)
+            or not rule["credit_system"].strip()
+            or not is_present(rule.get("scale"))
+            or rule.get("calculation_method") != "credit_weighted_mean"
+        ):
+            raise ValueError(
+                "subject_gpa requires subject_code, credit_system, scale "
+                "and source-reviewed credit_weighted_mean method"
+            )
+        if operator not in {"minimum", "maximum"}:
+            raise ValueError("subject_gpa requires numeric comparison")
 
     if field == "completed_subject_credits":
         if (
@@ -583,6 +1511,7 @@ def evaluate_target(
             profile=profile,
             resolver=get_actual_value,
             trusted_sources=trusted_source_ids(),
+            scholarship_id=target.get("id") if target_type == "scholarship" else None,
         )
 
     except (

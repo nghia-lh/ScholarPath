@@ -1,0 +1,60 @@
+title = "ScholarPath reviewed policy identifiers"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "Verified Fulbright internal review lookup identifier, not a credential"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(?:^|/)backend/app/fulbright_partial_tree_1c4d17\.py$''',
+  '''(?:^|/)scripts/upgrade_fulbright_review_1c4d16\.py$''',
+]
+regexes = [
+  "^\\s*KEY = 'verified_cycle_detail_1c4d16_corrected'\\s*$",
+]
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "34 verified public scholarship review lookup identifiers, not credentials"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|/)reports/requirement_reviews\.json$''']
+regexes = [
+  '''^\s*"key":\s*"jasso_eju_reservation_route_202606",\s*$''',
+  '''^\s*"key":\s*"gks_2027_route",\s*$''',
+  '''^\s*"key":\s*"gks_2026_route",\s*$''',
+  '''^\s*"key":\s*"nus_asean_2026_honours_equivalence",\s*$''',
+  '''^\s*"key":\s*"monash_mgs_20261208_stipend",\s*$''',
+  '''^\s*"key":\s*"monash_mgs_20261208_merit",\s*$''',
+  '''^\s*"key":\s*"monash_graduate_scholarship_20261208_scope_1",\s*$''',
+  '''^\s*"key":\s*"monash_graduate_scholarship_20261208_scope_2",\s*$''',
+  '''^\s*"key":\s*"monash_graduate_scholarship_20261208_scope_3",\s*$''',
+  '''^\s*"key":\s*"monash_international_tuition_scholarship_20261208_scope_1",\s*$''',
+  '''^\s*"key":\s*"monash_international_tuition_scholarship_20261208_scope_2",\s*$''',
+  '''^\s*"key":\s*"monash_international_tuition_scholarship_20261208_scope_3",\s*$''',
+  '''^\s*"key":\s*"anu_chancellor_20261208_sponsorship",\s*$''',
+  '''^\s*"key":\s*"anu_chancellor_20261208_prior_award",\s*$''',
+  '''^\s*"key":\s*"bristol_2027_offer_received",\s*$''',
+  '''^\s*"key":\s*"bristol_2027_ucas_ug_firm_choice",\s*$''',
+  '''^\s*"key":\s*"bristol_2027_in_person_delivery_gate_1c4d105",\s*$''',
+  '''^\s*"key":\s*"bristol_2027_ug_offer_conditions_met_by_aug31",\s*$''',
+  '''^\s*"key":\s*"anu_phd_scholarship_20261208_scope_1",\s*$''',
+  '''^\s*"key":\s*"anu_phd_scholarship_20261208_scope_2",\s*$''',
+  '''^\s*"key":\s*"anu_phd_scholarship_20261208_scope_3",\s*$''',
+  '''^\s*"key":\s*"unsw_isa_2026_27_country",\s*$''',
+  '''^\s*"key":\s*"unsw_isa_2026_27_previous_student",\s*$''',
+  '''^\s*"key":\s*"unsw_isa_2026_27_admission_offer",\s*$''',
+  '''^\s*"key":\s*"unsw_isa_2026_27_gpa_merit",\s*$''',
+  '''^\s*"key":\s*"unsw_isa_diploma_route_unresolved_2026_27",\s*$''',
+  '''^\s*"key":\s*"aus_20261208_moe_grant",\s*$''',
+  '''^\s*"key":\s*"aus_20261208_renewal_gpa",\s*$''',
+  '''^\s*"key":\s*"snt_20261208_citizenship",\s*$''',
+  '''^\s*"key":\s*"snt_20261208_majors",\s*$''',
+  '''^\s*"key":\s*"snt_20261208_renewal_gpa",\s*$''',
+  '''^\s*"key":\s*"nam_20261208_partner_university",\s*$''',
+  '''^\s*"key":\s*"nam_20261208_semester2_exclusion",\s*$''',
+  '''^\s*"key":\s*"nam_20261208_other_scholarships",\s*$''',
+]

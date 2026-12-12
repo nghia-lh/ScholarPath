@@ -1,0 +1,32 @@
+.et-operator--not { background: #fff0ec; color: #a34b35; }
+.et-operator--at_least { background: #e8f7f7; color: #1f7272; }
+.et-group-note { padding: 0 14px 12px; }
+
+/* Compact view retains the exact backend condition statuses; expand for all evidence. */
+.et-compact-list { display: grid; gap: 8px; }
+.et-compact-group { border: 1px solid #dce6ef; border-radius: 10px; overflow: hidden; background: #fff; }
+.et-compact-group-title, .et-compact-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; }
+.et-compact-group-title { background: #f1f6fc; }
+.et-compact-row + .et-compact-row { border-top: 1px solid #edf1f6; }
+.et-compact-row > div { min-width: 0; overflow-wrap: anywhere; }
+.et-compact-row strong, .et-compact-group-title strong { color: #23364e; font-size: 13px; }
+.et-compact-row small { display: block; margin-top: 3px; color: #60748b; font-size: 11px; }
+.et-compact-row .et-status-label { flex-shrink: 0; }
+.et-full-details { margin-top: 12px; }
+.et-full-details > summary { cursor: pointer; padding: 10px 0; font-weight: 650; color: #205e9e; font-size: 13px; }
+/* Guided answers: colour and text identify the returned check state. */
+.et-compact-row.et-row--satisfied{border-left:3px solid #2d9974;background:#f5fcf8}
+.et-compact-row.et-row--unknown{border-left:3px solid #d49b28;background:#fffaf0}
+.et-compact-row.et-row--violated{border-left:3px solid #ce5664;background:#fff4f4}
+.et-compact-row{align-items:flex-start;gap:8px}
+.et-compact-row>div:first-child{flex:1;min-width:0}
+.et-compact-row .et-status-label{margin-top:2px;white-space:nowrap}
+.sp-inline-answer{display:flex!important;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 2px;font-size:12px;color:#2b4c64;font-weight:600}
+.sp-inline-answer>span{display:none}
+.sp-inline-answer select{width:100%;max-width:220px;min-height:34px;border:1px solid #b6cadd;border-radius:7px;background:#fff;color:#213b53;padding:5px 8px;font:inherit}
+.sp-inline-answer select:focus-visible,.sp-guided-link:focus-visible,.sp-recheck-button:focus-visible{outline:3px solid #9cc9f4;outline-offset:2px}
+.sp-nested-answers{margin-top:8px;color:#334b62;font-size:12px}
+.sp-nested-answers summary{cursor:pointer;color:#1b6390;font-weight:650}
+.sp-nested-answers .sp-inline-answer{display:block!important}
+.sp-nested-answers .sp-inline-answer>span{display:block;margin:7px 0 4px}
+.sp-nested-answers p{font-size:11px;line-height:1.4}

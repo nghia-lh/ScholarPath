@@ -1,0 +1,100 @@
+{
+  "review_version": "1C.4d.24",
+  "checked_at": "2026-12-08",
+  "purpose": "Primary-source crosscheck of previously staged requirements, not eligibility-rule release",
+  "all_54_scholarships_reviewed_against_primary_sources": false,
+  "knowledge_base_modified": false,
+  "eligibility_automation_activated": false,
+  "crosschecks": [
+    {
+      "scholarship_id": "griffith_international_academic_merit",
+      "source_id": "src_griffith_international_academic_merit",
+      "official_url": "https://www.griffith.edu.au/international/scholarships-finance/scholarships/international-academic-merit-scholarship",
+      "source_section": "Eligibility; Terms and conditions; Ongoing enrolment requirements",
+      "source_kind": "primary_university_webpage",
+      "applicable_intakes_observed": ["Trimester 3 2025", "2026", "2027"],
+      "evidence_observations": [
+        {
+          "topic": "minimum_gpa",
+          "review_claim_id": "griffith_merit_gpa_7_point",
+          "observation": "Previous-study GPA minimum is 4.5 on Griffith's seven-point scale or an officially accepted equivalent; do not compare unrelated raw scales.",
+          "source_section": "Eligibility",
+          "comparison": "supports_previously_staged_threshold_on_native_scale"
+        },
+        {
+          "topic": "citizenship_scope",
+          "observation": "Applicant must hold citizenship outside Australia and New Zealand.",
+          "source_section": "Eligibility",
+          "comparison": "review_finding_not_yet_structured"
+        },
+        {
+          "topic": "coursework_admission",
+          "observation": "Chosen eligible coursework programme's academic and English entry requirements apply; admission is a separate programme-specific decision.",
+          "source_section": "Eligibility",
+          "comparison": "programme_specific_requirement_pending"
+        },
+        {
+          "topic": "program_exclusions",
+          "observation": "Higher Degree Research, MBA, specified medical/dental/speech programmes, and other routes are excluded; full published list must be mapped by programme, not just by broad field.",
+          "source_section": "Terms and conditions",
+          "comparison": "full_exclusion_list_not_yet_mapped"
+        },
+        {
+          "topic": "funding_retention",
+          "observation": "Scholarship provides 20 percent of tuition only; full-time enrolment and satisfactory course progress govern continued deductions, separately from initial entry eligibility.",
+          "source_section": "Award value; Ongoing enrolment requirements",
+          "comparison": "funding_and_retention_not_initial_eligibility"
+        }
+      ],
+      "still_unresolved": [
+        "Official GPA equivalency must be resolved by qualification country and level, not generic conversion.",
+        "Complete programme code exclusions and applicant-specific admission prerequisites.",
+        "Evidence completeness, course routes and additional terms need a separate reviewed signoff."
+      ],
+      "prolog_rules_added": 0,
+      "eligible_conclusion_permitted": false
+    },
+    {
+      "scholarship_id": "daad_epos",
+      "source_id": "src_daad_epos",
+      "official_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=50076777",
+      "source_section": "Overview; Application requirements; Application Procedure",
+      "source_kind": "primary_scholarship_provider_webpage",
+      "applicable_intakes_observed": ["2027/2028 programme-list reference"],
+      "evidence_observations": [
+        {
+          "topic": "post_bachelor_work_experience",
+          "review_claim_id": "daad_epos_post_bachelor_relevant_work_2y",
+          "observation": "Applicants are expected to have at least two years of related professional experience after their first academic degree by application time.",
+          "source_section": "Application requirements",
+          "comparison": "supports_previously_staged_experience_claim_with_context"
+        },
+        {
+          "topic": "academic_degree",
+          "observation": "The relevant first degree and academic performance are assessed with course-specific requirements; the provider describes upper-third academic performance and normally a related Bachelor's degree.",
+          "source_section": "Selection; Application requirements",
+          "comparison": "no_universal_numeric_gpa_threshold_supported"
+        },
+        {
+          "topic": "language_by_course",
+          "observation": "German-taught courses have B1 at application plus later examinations; English-taught courses use their individual language requirements.",
+          "source_section": "Language skills",
+          "comparison": "conditional_course_language_scope_pending"
+        },
+        {
+          "topic": "course_specific_procedure",
+          "observation": "EPOS applications, deadlines, eligible programmes and any additional documents depend on the chosen listed postgraduate course.",
+          "source_section": "What can be funded; Application deadline; Application documents",
+          "comparison": "programme_route_specific_complete_tree_pending"
+        }
+      ],
+      "still_unresolved": [
+        "Choose a concrete approved course and its historical intake before full eligibility release.",
+        "Map the country eligibility list, residence exclusions, document checklist and degree/age conditions without generic assumptions.",
+        "Do not convert qualitative upper-third academic performance into a made-up GPA threshold."
+      ],
+      "prolog_rules_added": 0,
+      "eligible_conclusion_permitted": false
+    }
+  ]
+}

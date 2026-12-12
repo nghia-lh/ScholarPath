@@ -1,0 +1,43 @@
+[
+  {
+    "scholarship_id": "griffith_international_academic_merit",
+    "evidence_kind": "official_threshold_table",
+    "finding": "For the 2026–2027 scholarship, Griffith publishes minimum GPA 4.5/7 and a country/grading-system equivalence PDF. This supports exact published threshold rows, NOT arbitrary converted GPA values.",
+    "source_url": "https://www.griffith.edu.au/international/scholarships-finance/scholarships/international-academic-merit-scholarship",
+    "secondary_source_url": "https://www.griffith.edu.au/__data/assets/pdf_file/0032/2189417/International-Academic-Merit-Scholarship-GPA-Conversion.pdf",
+    "cycle": "2026-2027",
+    "conversion_policy": "consult_registered_threshold_rows",
+    "review_stage": "evidence_lead_verified",
+    "notes": "Existing GPA registry includes published rows; never interpolate; requires source-system pass mark. This finding is not full eligibility review."
+  },
+  {
+    "scholarship_id": "deakin_international_20_merit",
+    "evidence_kind": "percentage_or_equivalent",
+    "finding": "The official Deakin International 20% Merit Scholarship page states at least a 65% average (or equivalent) for undergraduate previous studies. Equivalent conversion for a particular Vietnamese institution is not supplied by that statement.",
+    "source_url": "https://www.deakin.edu.au/study/fees-and-scholarships/scholarships/find-a-scholarship/deakin-international-20-merit-scholarship",
+    "cycle": "current_page_check_required",
+    "conversion_policy": "unknown_until_specific_equivalence_verified",
+    "review_stage": "evidence_lead_verified",
+    "notes": "Scope is undergraduate entry requirement only; check postgraduate criteria, national exceptions, selected programs and cycle before creating any decision rule."
+  },
+  {
+    "scholarship_id": "monash_international_merit_undergraduate",
+    "evidence_kind": "competitive_academic_merit_no_published_numeric_cutoff",
+    "finding": "The official Monash International Merit Scholarship page lists selection based on academic achievement; a universal scholarship GPA cutoff or direct Vietnamese GPA conversion is not published in the observed criteria.",
+    "source_url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/international-merit-5770?international=true",
+    "cycle": "2026",
+    "conversion_policy": "do_not_invent_numeric_cutoff",
+    "review_stage": "evidence_lead_verified",
+    "notes": "Do not confuse competitive selection, admission requirements and retention thresholds. Reverify current-year terms."
+  },
+  {
+    "scholarship_id": "anu_chancellors_international_scholarship",
+    "evidence_kind": "admission_conditions_not_numeric_scholarship_cutoff",
+    "finding": "The official ANU Chancellor's International Scholarship page requires meeting the conditions of the program offer; this does not alone yield a numeric GPA conversion for the scholarship.",
+    "source_url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-chancellors-international-scholarship",
+    "cycle": "2026",
+    "conversion_policy": "review_program_specific_admission_separately",
+    "review_stage": "evidence_lead_verified",
+    "notes": "Scholarship admission dependency must not be misrepresented as direct scholarship GPA threshold."
+  }
+]

@@ -1,0 +1,56 @@
+{
+  "schema_version": "1C.4d.26",
+  "checked_at": "2026-12-08",
+  "purpose": "Primary-source factual observations; not a complete eligibility policy or released rules",
+  "entire_catalog_verified": false,
+  "automatic_eligibility_released": false,
+  "records": [
+    {
+      "scholarship_id": "griffith_international_academic_merit",
+      "application_cycle": "Trimester 3 2025, all trimesters 2026 and 2027",
+      "official_url": "https://www.griffith.edu.au/international/scholarships-finance/scholarships/international-academic-merit-scholarship",
+      "source_id": "src_griffith_international_academic_merit",
+      "observations": [
+        {"id":"griffith26_citizenship","category":"nationality","kind":"mandatory","section":"Eligibility","fact":"Applicant must hold citizenship other than Australian or New Zealand; multiple citizenships and exceptions require careful interpretation.","mapping":"requires_country_logic_review"},
+        {"id":"griffith26_gpa","category":"gpa","kind":"mandatory","section":"Eligibility","fact":"At least 4.5 on Griffith's seven-point GPA scale, or an equivalent accepted by the university.","mapping":"existing_review_rule_requires_scale_check"},
+        {"id":"griffith26_admission","category":"admission","kind":"mandatory","section":"Eligibility","fact":"Must meet the academic and English entry requirements of the particular eligible coursework programme.","mapping":"requires_programme_specific_rules"},
+        {"id":"griffith26_intake","category":"intake","kind":"mandatory","section":"Eligibility / Terms and conditions","fact":"Must start full-time in Trimester 3 2025 or in a trimester in 2026 or 2027; deferral to 2028 or later excludes this award.","mapping":"requires_cycle_and_enrolment_rules"},
+        {"id":"griffith26_exclusions","category":"programme_scope","kind":"mandatory_exception","section":"Terms and conditions","fact":"Exclusions include Higher Degree Research, non-award, Study Abroad, Diploma, Masters Qualifying, MBA 5158, designated medicine/dentistry/speech pathology programmes, flight management diploma, English institute, part-time-only and partnered delivery; full published list must be respected.","mapping":"requires_programme_code_exclusion_tree"},
+        {"id":"griffith26_funding","category":"funding","kind":"award_term","section":"Award value / Terms and conditions","fact":"Tuition-only award covering 20 percent, not a fully funded living-cost award; higher-value Griffith scholarship supersedes this one.","mapping":"financial_and_stacking_not_eligibility"},
+        {"id":"griffith26_maintenance","category":"maintenance","kind":"post_award","section":"Ongoing enrolment requirements","fact":"Continuation requires progress, passing courses, and full-time enrolment subject to documented exceptions.","mapping":"post_award_not_initial_eligibility"}
+      ]
+    },
+    {
+      "scholarship_id": "daad_epos",
+      "application_cycle": "DAAD EPOS official listing displaying course deadlines 2027/2028; individual course cycles must be verified",
+      "official_url": "https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=50076777",
+      "source_id": "src_daad_epos",
+      "observations": [
+        {"id":"epos26_experience","category":"work_experience","kind":"mandatory","section":"Application requirements","fact":"At least two years of relevant professional experience after the first degree (Bachelor), measured by application time.","mapping":"existing_review_rule_requires_date_scope"},
+        {"id":"epos26_country","category":"nationality","kind":"mandatory","section":"Who can apply?","fact":"Applicant country must belong to the separate DAAD eligible-country list; do not infer citizenship eligibility from destination country.","mapping":"requires_eligible_country_list_version"},
+        {"id":"epos26_course","category":"programme_scope","kind":"mandatory","section":"What can be funded?","fact":"Funding is restricted to DAAD-listed approved EPOS postgraduate courses, each having its own deadline and additional entry requirements.","mapping":"requires_course_link_and_cycle"},
+        {"id":"epos26_residence","category":"residence","kind":"exclusion","section":"Application requirements","fact":"Residence in Germany longer than 15 months at the application deadline excludes the applicant.","mapping":"candidate_atomic_rule"},
+        {"id":"epos26_degree","category":"degree","kind":"mandatory","section":"Application requirements","fact":"Related Bachelor degree normally four years, with strong grades; upper-third academic record is described by DAAD, but do not invent a GPA conversion.","mapping":"requires_qualification_and_academic_review"},
+        {"id":"epos26_language","category":"language","kind":"conditional","section":"Language skills","fact":"German-taught courses have German-language requirements including B1 at application and later DSH 2 or TestDaF 4; English-taught courses follow the chosen course's rules.","mapping":"requires_conditional_course_tree"},
+        {"id":"epos26_documents","category":"documents","kind":"mandatory","section":"Application documents","fact":"DAAD specifies application form, CV, motivation letter, employer reference, employment certificates, language proof, degree and transcript; individual programmes can require more.","mapping":"requires_document_checklist_and_programme_review"},
+        {"id":"epos26_motivation","category":"competitive","kind":"selection","section":"Selection","fact":"Development motivation and social impact are considered in selection; do not turn qualitative selection into invented numeric cutoff.","mapping":"selection_factor_not_numeric_threshold"}
+      ]
+    }
+  ],
+  "staged_atomic_rules": [
+    {
+      "scholarship_id":"daad_epos",
+      "id":"epos_ger_residence_max15_1c4d26",
+      "field":"germany_residence_months_at_application_deadline",
+      "operator":"maximum",
+      "expected":15,
+      "source_ids":["src_daad_epos"],
+      "verified":true,
+      "evidence_reviewed":true,
+      "evidence_excerpt":"Applicants who have been resident in Germany for longer than 15 months at the application deadline cannot be considered",
+      "evidence_locator":"Application requirements — residence exclusion",
+      "scope_status":"staged_atom_ONLY; never complete scholarship rule tree",
+      "unresolved_dependencies":["exact applicant residence dates and deadline", "approved course", "nationality", "rest of EPOS conditions"]
+    }
+  ]
+}

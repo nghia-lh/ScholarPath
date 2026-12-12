@@ -1,0 +1,367 @@
+{
+  "schema_version": "1C.4d.27",
+  "checked_at": "2026-12-08",
+  "scope": "source_page_observations_only_not_complete_application_cycle",
+  "no_eligibility_release": true,
+  "no_conversions_inferred": true,
+  "records": [
+    {
+      "scholarship_id": "mext_undergraduate",
+      "registered_source_id": "src_mext",
+      "official_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+      "review_scope": "MEXT_overview_cycle_not_fixed",
+      "full_requirements_verified": false,
+      "eligibility_automation_ready": false,
+      "observations": [
+        {
+          "key": "age",
+          "classification": "mandatory_general",
+          "source_section": "Eligibility: Undergraduate students",
+          "statement": "Undergraduate category requires applicants under age 25.",
+          "unresolved": "cycle-specific birth-date cutoff still required",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "education",
+          "classification": "mandatory_general",
+          "source_section": "Eligibility: Undergraduate students",
+          "statement": "Completed 12 years of schooling or comparable secondary schooling; prospective graduates may qualify.",
+          "unresolved": "education equivalence and graduation-date verification pending",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "examination",
+          "classification": "route_specific",
+          "source_section": "Examinations Required for Embassy Recommendation",
+          "statement": "Embassy-recommended undergraduate applicants sit Japanese, English, mathematics and science examinations; science subject selection depends on field.",
+          "unresolved": "university-recommendation track differs",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "application_route",
+          "classification": "route_specific",
+          "source_section": "Application Process",
+          "statement": "Embassy recommendation and university recommendation are distinct routes with different detailed conditions.",
+          "unresolved": "embassy/accepting university and cycle-specific guidelines pending",
+          "status": "source_observation_not_released_rule"
+        }
+      ]
+    },
+    {
+      "scholarship_id": "mext_research_students",
+      "registered_source_id": "src_mext",
+      "official_url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
+      "review_scope": "MEXT_overview_cycle_not_fixed",
+      "full_requirements_verified": false,
+      "eligibility_automation_ready": false,
+      "observations": [
+        {
+          "key": "age",
+          "classification": "mandatory_general",
+          "source_section": "Eligibility: Research students",
+          "statement": "Research student category requires applicants under age 35.",
+          "unresolved": "cycle-specific date of birth boundary pending",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "degree",
+          "classification": "mandatory_general",
+          "source_section": "Eligibility: Research students",
+          "statement": "Must be eligible for admission to a Japanese graduate school master or doctoral programme.",
+          "unresolved": "admission programme-specific",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "examination",
+          "classification": "route_specific",
+          "source_section": "Examinations Required for Embassy Recommendation",
+          "statement": "Embassy-recommended research applicants take Japanese and English examinations.",
+          "unresolved": "check embassy cycle and university route",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "application_route",
+          "classification": "route_specific",
+          "source_section": "Application Process",
+          "statement": "Embassy and university recommendations are different application routes.",
+          "unresolved": "country and institution quotas depend on cycle",
+          "status": "source_observation_not_released_rule"
+        }
+      ]
+    },
+    {
+      "scholarship_id": "gks_undergraduate",
+      "registered_source_id": "src_gks",
+      "official_url": "https://www.studyinkorea.go.kr/in/plan/scholarship.do?tab=gks-tab4",
+      "review_scope": "GKS_general_page_cycle_not_fixed",
+      "full_requirements_verified": false,
+      "eligibility_automation_ready": false,
+      "observations": [
+        {
+          "key": "nationality",
+          "classification": "mandatory_general",
+          "source_section": "Undergraduate Eligibility Criteria",
+          "statement": "Applicant and both parents must hold non-Korean citizenship.",
+          "unresolved": "special nationality interpretations and guideline year need review",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "age",
+          "classification": "mandatory_general",
+          "source_section": "Undergraduate Eligibility Criteria",
+          "statement": "Undergraduate applicants must be under 25 under the relevant application-year cutoff.",
+          "unresolved": "birth-date cutoff is cycle-specific",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "education",
+          "classification": "mandatory_general",
+          "source_section": "Undergraduate Eligibility Criteria",
+          "statement": "Bachelor applicants need high-school or eligible associate-degree graduation (including expected graduates).",
+          "unresolved": "exact graduation deadline needs year guide",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "academic",
+          "classification": "mandatory_alternatives",
+          "source_section": "Undergraduate Eligibility Criteria",
+          "statement": "Academic performance alternatives include 80 percent cumulative score, class top 20 percent, or specified CGPA thresholds.",
+          "unresolved": "no automatic GPA conversion without official cycle scale",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "programme_scope",
+          "classification": "programme_specific",
+          "source_section": "Undergraduate programmes",
+          "statement": "Eligible universities/departments depend on published University Information File.",
+          "unresolved": "university information file for chosen year required",
+          "status": "source_observation_not_released_rule"
+        }
+      ]
+    },
+    {
+      "scholarship_id": "gks_graduate",
+      "registered_source_id": "src_gks",
+      "official_url": "https://www.studyinkorea.go.kr/in/plan/scholarship.do?tab=gks-tab4",
+      "review_scope": "GKS_general_page_cycle_not_fixed",
+      "full_requirements_verified": false,
+      "eligibility_automation_ready": false,
+      "observations": [
+        {
+          "key": "nationality",
+          "classification": "mandatory_general",
+          "source_section": "Graduate Eligibility Criteria",
+          "statement": "Applicant and both parents must hold non-Korean citizenship.",
+          "unresolved": "exceptions and year guidelines pending",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "age",
+          "classification": "mandatory_general",
+          "source_section": "Graduate Eligibility Criteria",
+          "statement": "Graduate applicants must be under 40 under the relevant cycle cutoff.",
+          "unresolved": "date of birth boundary requires cycle document",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "education",
+          "classification": "mandatory_general",
+          "source_section": "Graduate Eligibility Criteria",
+          "statement": "A prior bachelor or master degree is required as appropriate to target graduate level.",
+          "unresolved": "degree-specific progression and expected graduation rules need guidelines",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "academic",
+          "classification": "mandatory_general",
+          "source_section": "Graduate Eligibility Criteria",
+          "statement": "Academic performance requirement shown as 80 percent for recent programme on overview.",
+          "unresolved": "alternative CGPA equivalences and cycle guidelines still need review",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "programme_scope",
+          "classification": "programme_specific",
+          "source_section": "Graduate Programmes",
+          "statement": "R&D specialization and eligible departments depend on graduate University Information File.",
+          "unresolved": "degree-specific and institution-specific",
+          "status": "source_observation_not_released_rule"
+        }
+      ]
+    },
+    {
+      "scholarship_id": "nus_research_scholarship",
+      "registered_source_id": "src_nus_research",
+      "official_url": "https://nusgs.nus.edu.sg/scholarships/nus-research-scholarship/",
+      "review_scope": "NUS_provider_page_checked_2026-12-08_intake_unspecified",
+      "full_requirements_verified": false,
+      "eligibility_automation_ready": false,
+      "observations": [
+        {
+          "key": "degree",
+          "classification": "mandatory_general",
+          "source_section": "Eligibility: Qualification Types",
+          "statement": "Listed qualification types are PhD and Master by Research.",
+          "unresolved": "degree programme admission also required",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "nationality",
+          "classification": "no_citizenship_exclusion_listed",
+          "source_section": "Eligibility: Nationalities",
+          "statement": "Listed nationalities include Singapore citizens, PRs and international students.",
+          "unresolved": "other admissions conditions still apply",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "academic",
+          "classification": "mandatory_equivalence",
+          "source_section": "Academic Pre-Requisites",
+          "statement": "Undergraduate Second Class Honours (Upper) or Honours (Distinction) or equivalent.",
+          "unresolved": "no invented numeric GPA equivalence",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "documents",
+          "classification": "mandatory_general",
+          "source_section": "Other Eligibility Criteria",
+          "statement": "Relevant GPA, statement of purpose, letters of recommendation and CV are listed as compulsory items (1)-(4).",
+          "unresolved": "document quality cannot be inferred from mere presence",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "gre",
+          "classification": "optional_competitive",
+          "source_section": "Other Eligibility Criteria",
+          "statement": "GRE scores are listed as optional, not mandatory across all candidates.",
+          "unresolved": "programme-specific tests may differ",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "research",
+          "classification": "optional_competitive",
+          "source_section": "Other Eligibility Criteria",
+          "statement": "Publications and research involvement are listed as optional but may strengthen the application.",
+          "unresolved": "not a compulsory publication count",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "funding",
+          "classification": "post_award",
+          "source_section": "Service Commitments / Terms",
+          "statement": "International recipients must satisfy Graduate Assistantship Programme conditions, and other employment/awards require university approval.",
+          "unresolved": "not initial admission eligibility",
+          "status": "source_observation_not_released_rule"
+        }
+      ]
+    },
+    {
+      "scholarship_id": "nus_asean_research_scholarship",
+      "registered_source_id": "src_nus_asean",
+      "official_url": "https://nusgs.nus.edu.sg/scholarships/nus-asean-research-scholarship",
+      "review_scope": "NUS_provider_page_checked_2026-12-08_intake_unspecified",
+      "full_requirements_verified": false,
+      "eligibility_automation_ready": false,
+      "observations": [
+        {
+          "key": "degree",
+          "classification": "mandatory_general",
+          "source_section": "Eligibility: Qualification Types",
+          "statement": "Scholarship page lists PhD students as qualification type.",
+          "unresolved": "cannot generalize to Master",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "nationality",
+          "classification": "mandatory_general",
+          "source_section": "Eligibility: Nationalities",
+          "statement": "Applicants must be international students from ASEAN countries, excluding Singapore.",
+          "unresolved": "ASEAN citizenship list must be versioned and checked",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "academic",
+          "classification": "mandatory_equivalence",
+          "source_section": "Academic Pre-Requisites",
+          "statement": "Undergraduate Second Class Honours (Upper) or Honours (Distinction) or equivalent.",
+          "unresolved": "numeric conversion prohibited without institutional method",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "documents",
+          "classification": "mandatory_general",
+          "source_section": "Other Eligibility Criteria",
+          "statement": "Relevant GPA, statement of purpose, recommendation letters and CV are compulsory items (1)-(4).",
+          "unresolved": "programme-specific additional forms still possible",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "gre",
+          "classification": "optional_competitive",
+          "source_section": "Other Eligibility Criteria",
+          "statement": "GRE listed as optional and competitive, not a universal hard requirement.",
+          "unresolved": "programme-specific test rules pending",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "research",
+          "classification": "optional_competitive",
+          "source_section": "Other Eligibility Criteria",
+          "statement": "Research publications and research experience listed as optional and competitive.",
+          "unresolved": "no universal paper count",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "commitment",
+          "classification": "competitive",
+          "source_section": "Other Eligibility Criteria",
+          "statement": "Leadership potential and ASEAN contribution commitment are considered by provider.",
+          "unresolved": "do not fabricate numeric threshold",
+          "status": "source_observation_not_released_rule"
+        }
+      ]
+    },
+    {
+      "scholarship_id": "erasmus_mundus_joint_masters",
+      "registered_source_id": "src_erasmus",
+      "official_url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
+      "review_scope": "EU_general_page_updated_2025-06-26_programme_cycle_not_fixed",
+      "full_requirements_verified": false,
+      "eligibility_automation_ready": false,
+      "observations": [
+        {
+          "key": "degree",
+          "classification": "mandatory_general",
+          "source_section": "What you need",
+          "statement": "Applicant needs a first bachelor degree, may be in final bachelor year, and must graduate before Master starts; officially recognized equivalent learning may qualify.",
+          "unresolved": "specific consortium admission criteria required",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "programme_scope",
+          "classification": "mandatory_programme_specific",
+          "source_section": "Search and apply / When to apply",
+          "statement": "Students apply directly to the consortium; each Master website defines its own admission and scholarship rules.",
+          "unresolved": "no universal consortium-level GPA/GRE threshold",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "scholarship_selection",
+          "classification": "competitive",
+          "source_section": "Scholarships available",
+          "statement": "Full scholarships may be available to best-ranked students worldwide.",
+          "unresolved": "scholarship ranking is not eligibility threshold",
+          "status": "source_observation_not_released_rule"
+        },
+        {
+          "key": "application_window",
+          "classification": "informational",
+          "source_section": "When to apply",
+          "statement": "Most applications are between October and January, but programme-specific deadline controls.",
+          "unresolved": "do not infer exact deadline or open status",
+          "status": "source_observation_not_released_rule"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1442 @@
+
+/* ======================================================
+   SCHOLARPATH 1B.4 — DASHBOARD REDESIGN
+   ====================================================== */
+
+/*
+  Sidebar is owned by AppSidebar.
+
+  This dashboard contains:
+  - Scholarship list
+  - Optional detail panel
+
+  Both panes scroll independently.
+*/
+
+.sp-unified-shell .sdb-app.spd-dashboard {
+  --spd-ink: #17253c;
+  --spd-muted: #68788f;
+  --spd-blue: #1672c9;
+  --spd-border: #dce7f3;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+
+  height: 100dvh;
+  min-height: 0;
+  width: 100%;
+  min-width: 0;
+
+  overflow: hidden;
+
+  background: #f5f8fe;
+  color: var(--spd-ink);
+
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+/* Two columns when details are open. */
+
+.sp-unified-shell
+  .sdb-app.spd-dashboard.spd-dashboard--open {
+  grid-template-columns:
+    minmax(0, 1.1fr)
+    minmax(0, 0.9fr);
+}
+
+.spd-dashboard *,
+.spd-filters * {
+  box-sizing: border-box;
+}
+
+.spd-dashboard button,
+.spd-filters button {
+  cursor: pointer;
+}
+
+.spd-dashboard button:focus-visible,
+.spd-filters button:focus-visible,
+.spd-dashboard input:focus-visible,
+.spd-filters input:focus-visible {
+  outline: 2px solid #388ff5;
+  outline-offset: 2px;
+}
+
+/* ======================================================
+   INDEPENDENT SCROLLING
+   ====================================================== */
+
+/*
+  The scholarship list scrolls independently.
+
+  Opening details will not reset the list's
+  current scroll position.
+*/
+
+.sp-unified-shell
+  .spd-dashboard
+  .sdb-main.spd-list {
+  min-width: 0;
+  min-height: 0;
+
+  width: 100%;
+  height: 100%;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  overscroll-behavior: contain;
+
+  padding:
+    29px
+    clamp(16px, 2.2vw, 34px)
+    48px;
+
+  background: #f5f8fe;
+
+  scrollbar-color:
+    #bfd2e9 transparent;
+}
+
+/* ======================================================
+   MAIN HEADER
+   ====================================================== */
+
+.spd-eyebrow {
+  display: inline-block;
+
+  margin-bottom: 8px;
+
+  color: #387ec0;
+
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+
+.spd-heading h1 {
+  margin: 0 0 6px;
+
+  color: #11233e;
+
+  font-size: clamp(
+    25px,
+    2.2vw,
+    35px
+  );
+
+  line-height: 1.18;
+  letter-spacing: -0.9px;
+  font-weight: 820;
+}
+
+.spd-heading p {
+  margin: 0 0 24px;
+
+  color: #728097;
+
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ======================================================
+   SEARCH
+   ====================================================== */
+
+.spd-search {
+  display: flex;
+  align-items: center;
+
+  gap: 11px;
+  min-height: 49px;
+
+  padding: 0 15px;
+
+  background: white;
+
+  border: 1px solid #d8e4f1;
+  border-radius: 12px;
+
+  box-shadow:
+    0 3px 13px #224e8209;
+}
+
+.spd-search > span {
+  font-size: 26px;
+  color: #7290af;
+}
+
+.spd-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+
+  padding: 11px 0;
+
+  border: 0;
+
+  background: transparent;
+  color: #22354e;
+
+  font: inherit;
+  font-size: 13px;
+
+  outline: 0;
+}
+
+.spd-search input::placeholder {
+  color: #8493a7;
+}
+
+/* ======================================================
+   TOOLBAR
+   ====================================================== */
+
+.spd-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  margin: 17px 0 23px;
+}
+
+.spd-chips {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 7px;
+}
+
+.spd-chips button {
+  padding: 7px 12px;
+
+  border: 0;
+  border-radius: 25px;
+
+  background: #dceeff;
+  color: #1b5e9e;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.spd-chips .spd-clear {
+  background: transparent;
+  color: #216db5;
+}
+
+.spd-sort {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+  margin-left: auto;
+
+  color: #697b93;
+
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.spd-sort select {
+  min-height: 36px;
+  max-width: 145px;
+
+  padding: 0 10px;
+
+  border: 1px solid #d4e0ed;
+  border-radius: 10px;
+
+  background: #fff;
+  color: #233852;
+}
+
+/* ======================================================
+   SCHOLARSHIP CARDS
+   ====================================================== */
+
+.spd-cards {
+  display: grid;
+  gap: 15px;
+}
+
+.spd-card {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 17px;
+
+  min-width: 0;
+  padding: 17px;
+
+  border: 1px solid #e0e8f2;
+  border-radius: 15px;
+
+  background: #fff;
+
+  box-shadow:
+    0 4px 18px
+    rgba(28, 62, 103, 0.045);
+
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.spd-card:hover {
+  border-color: #a7ccef;
+
+  box-shadow:
+    0 7px 20px #2468ab12;
+}
+
+.spd-card.spd-card--selected {
+  border-color: #4c9aec;
+
+  background: linear-gradient(
+    110deg,
+    #f0f7ff,
+    #e8f3ff
+  );
+
+  box-shadow:
+    0 0 0 1px #3185df29;
+}
+
+/* ======================================================
+   SCHOLARSHIP LOGO
+   ====================================================== */
+
+.spd-logo {
+  flex: 0 0 102px;
+
+  display: grid;
+  place-items: center;
+
+  width: 102px;
+  height: 102px;
+
+  padding: 6px;
+
+  border: 1px solid #e4edf7;
+  border-radius: 11px;
+
+  background: #fff;
+  color: #1776bb;
+
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -0.9px;
+
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.spd-card:nth-child(3n + 2) .spd-logo {
+  color: #1d5f9d;
+  background: #f4f9ff;
+}
+
+.spd-card:nth-child(3n + 3) .spd-logo {
+  color: #2d659f;
+  background: #eef6ff;
+}
+
+/* ======================================================
+   CARD CONTENT
+   ====================================================== */
+
+.spd-card-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.spd-card-content h2 {
+  margin: 0 0 6px;
+
+  color: #17273f;
+
+  font-size: 16px;
+  line-height: 1.37;
+  font-weight: 760;
+
+  overflow-wrap: anywhere;
+}
+
+.spd-provider {
+  margin: 0 0 11px;
+
+  color: #677a91;
+
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.spd-meta {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 7px 13px;
+
+  color: #5f7690;
+
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.spd-meta span {
+  overflow-wrap: anywhere;
+}
+
+/* ======================================================
+   CARD FOOTER
+   ====================================================== */
+
+.spd-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  margin-top: 16px;
+}
+
+/* ======================================================
+   ELIGIBILITY BADGES
+   ====================================================== */
+
+.spd-badge {
+  display: inline-flex;
+  align-items: center;
+
+  gap: 6px;
+  max-width: 100%;
+
+  padding: 6px 10px;
+
+  border-radius: 99px;
+
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 740;
+}
+
+.spd-badge > span {
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  width: 17px;
+  height: 17px;
+
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+
+  font-size: 11px;
+}
+
+.spd-badge--success {
+  background: #e3f7e9;
+  color: #247541;
+}
+
+.spd-badge--warning {
+  background: #fff2d4;
+  color: #a46c13;
+}
+
+.spd-badge--danger {
+  background: #ffebed;
+  color: #ac384a;
+}
+
+.spd-badge--neutral {
+  background: #edf2f8;
+  color: #62758f;
+}
+
+/* ======================================================
+   VIEW DETAILS BUTTON
+   ====================================================== */
+
+.spd-detail-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 9px;
+
+  min-height: 37px;
+  padding: 8px 14px;
+
+  border: 1px solid #2d80cf;
+  border-radius: 9px;
+
+  background: #1174cc;
+  color: white;
+
+  font-size: 12px;
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+.spd-detail-button:hover {
+  background: #075caa;
+}
+
+/* ======================================================
+   SAVE BUTTON
+   ====================================================== */
+
+.spd-bookmark {
+  flex: 0 0 34px;
+
+  width: 34px;
+  height: 36px;
+
+  padding: 0;
+
+  border: 1px solid #e0e9f2;
+  border-radius: 9px;
+
+  background: white;
+  color: #5e738e;
+
+  font-size: 23px;
+}
+
+.spd-bookmark[aria-pressed="true"] {
+  background: #e5f1ff;
+  color: #1269b8;
+}
+
+/* ======================================================
+   EMPTY STATE / FOOTNOTE
+   ====================================================== */
+
+.spd-footnote {
+  margin: 25px 0 0;
+
+  color: #8694a7;
+
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.spd-empty {
+  padding: 35px 25px;
+
+  border: 1px dashed #bcd1e5;
+  border-radius: 13px;
+
+  background: white;
+
+  text-align: center;
+}
+
+.spd-empty button {
+  padding: 9px 14px;
+
+  border: 0;
+  border-radius: 9px;
+
+  background: #dfefff;
+  color: #2169ac;
+}
+
+.spd-filter-fallback {
+  display: none;
+}
+
+/* ======================================================
+   RIGHT DETAIL PANEL
+   ====================================================== */
+
+/*
+  The detail panel has its own scrollbar.
+
+  It stays visible at the current viewport,
+  instead of requiring the user to scroll
+  back to the top of the whole page.
+*/
+
+.sp-unified-shell
+  .spd-dashboard
+  .sdb-detail.spd-detail {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+
+  overflow-x: hidden;
+  overflow-y: auto;
+
+  overscroll-behavior: contain;
+
+  padding:
+    23px
+    clamp(17px, 2vw, 30px)
+    42px;
+
+  border-left: 1px solid #dce6f1;
+
+  background: #fff;
+
+  box-shadow:
+    -7px 0 25px #1c4a7a0a;
+
+  scrollbar-color:
+    #c8d8e9 transparent;
+}
+
+/* ======================================================
+   DETAIL HEADER
+   ====================================================== */
+
+.spd-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.spd-detail-actions > span {
+  font-size: 10px;
+  font-weight: 820;
+  letter-spacing: 1.3px;
+
+  color: #608ab5;
+}
+
+.spd-detail-actions button {
+  width: 34px;
+  height: 34px;
+
+  border: 1px solid #e3eaf3;
+  border-radius: 9px;
+
+  background: white;
+  color: #526780;
+
+  font-size: 23px;
+}
+
+.spd-detail-heading {
+  display: flex;
+  align-items: center;
+
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.spd-detail-heading .spd-logo {
+  flex-basis: 96px;
+
+  width: 96px;
+  height: 96px;
+}
+
+.spd-detail-heading h2 {
+  margin: 0 0 6px;
+
+  color: #14233b;
+
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.29;
+
+  overflow-wrap: anywhere;
+}
+
+.spd-detail-heading p {
+  margin: 0;
+
+  color: #6d7d93;
+
+  font-size: 13px;
+}
+
+.spd-detail-meta {
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+
+  border-bottom: 1px solid #e5edf5;
+}
+
+/* ======================================================
+   DETAIL TABS
+   ====================================================== */
+
+.spd-tabs {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 3px;
+
+  padding: 5px;
+  margin-bottom: 27px;
+
+  border: 1px solid #e6edf6;
+  border-radius: 12px;
+
+  background: #f3f6fb;
+}
+
+.spd-tabs button {
+  min-width: 0;
+  min-height: 38px;
+
+  padding: 8px 3px;
+
+  border: 0;
+  border-radius: 9px;
+
+  background: transparent;
+  color: #65748c;
+
+  font-size: 12px;
+}
+
+.spd-tabs .spd-tab--active {
+  background: #d9ebff;
+  color: #125eac;
+
+  font-weight: 800;
+}
+
+/* ======================================================
+   DETAIL CONTENT
+   ====================================================== */
+
+.spd-detail-body h3 {
+  margin: 0 0 10px;
+
+  color: #17263d;
+
+  font-size: 18px;
+}
+
+.spd-detail-body h4 {
+  margin: 0 0 8px;
+
+  font-size: 14px;
+}
+
+.spd-muted {
+  color: #728098;
+
+  font-size: 13px;
+  line-height: 1.68;
+}
+
+/* ======================================================
+   OVERVIEW FACTS
+   ====================================================== */
+
+.spd-facts {
+  display: grid;
+
+  gap: 0;
+  margin: 18px 0;
+
+  overflow: hidden;
+
+  border: 1px solid #dce7f2;
+  border-radius: 11px;
+}
+
+.spd-facts > div {
+  display: grid;
+
+  grid-template-columns:
+    minmax(90px, 0.43fr)
+    minmax(0, 0.57fr);
+
+  gap: 12px;
+  padding: 13px 14px;
+
+  border-bottom: 1px solid #e5edf5;
+
+  font-size: 12px;
+}
+
+.spd-facts > div:nth-child(odd) {
+  background: #f7faff;
+}
+
+.spd-facts > div:last-child {
+  border-bottom: 0;
+}
+
+.spd-facts span {
+  color: #7788a0;
+}
+
+.spd-facts strong {
+  color: #243a56;
+  overflow-wrap: anywhere;
+}
+
+/* ======================================================
+   NOTES
+   ====================================================== */
+
+.spd-note {
+  margin: 15px 0;
+  padding: 16px;
+
+  border-left: 3px solid #83b7ed;
+  border-radius: 5px;
+
+  background: #f0f7ff;
+  color: #3b5675;
+
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* ======================================================
+   ELIGIBILITY SUMMARY
+   ====================================================== */
+
+.spd-evaluation {
+  margin: 17px 0 20px;
+  padding: 16px;
+
+  border: 1px solid #cfe3f9;
+  border-radius: 11px;
+
+  background: #edf6ff;
+}
+
+.spd-evaluation--success {
+  border-color: #c1e7cd;
+  background: #f0fbf3;
+}
+
+.spd-evaluation--warning {
+  border-color: #f1dfae;
+  background: #fffaf0;
+}
+
+.spd-evaluation--danger {
+  border-color: #f5c8d0;
+  background: #fff6f7;
+}
+
+.spd-evaluation-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  gap: 8px;
+}
+
+.spd-evaluation-head > span {
+  color: #233b59;
+
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.spd-evaluation p {
+  margin: 11px 0 0;
+
+  color: #536a84;
+
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.spd-tree {
+  padding: 4px 0;
+}
+
+/* ======================================================
+   UNVERIFIED / COMPETITIVE FACTORS
+   ====================================================== */
+
+.spd-unverified,
+.spd-advisory {
+  padding: 16px;
+  margin: 17px 0;
+
+  border: 1px solid #dfe8f2;
+  border-radius: 11px;
+
+  background: #f9fbff;
+}
+
+.spd-unverified strong {
+  color: #263b54;
+  font-size: 13px;
+}
+
+.spd-unverified p,
+.spd-advisory p {
+  margin: 8px 0 0;
+
+  color: #687992;
+
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.spd-advisory {
+  border-left: 3px solid #9bc2f1;
+}
+
+/* ======================================================
+   ACTION BUTTONS
+   ====================================================== */
+
+.spd-action-row {
+  display: flex;
+  flex-wrap: wrap;
+
+  gap: 9px;
+  margin: 16px 0 23px;
+}
+
+.spd-action-row button {
+  min-height: 37px;
+  padding: 8px 13px;
+
+  border: 1px solid #bbd7f3;
+  border-radius: 9px;
+
+  background: #eaf4ff;
+  color: #1a65ad;
+
+  font-size: 12px;
+  font-weight: 760;
+}
+
+/* ======================================================
+   OFFICIAL SOURCES
+   ====================================================== */
+
+.spd-source-shortcut {
+  margin-top: 25px;
+  padding-top: 23px;
+
+  border-top: 1px solid #e2eaf4;
+}
+
+.spd-source-list {
+  display: grid;
+
+  gap: 9px;
+  margin: 13px 0 17px;
+}
+
+.spd-source {
+  display: flex;
+  align-items: flex-start;
+
+  gap: 11px;
+  padding: 12px;
+
+  border: 1px solid #e0e9f3;
+  border-radius: 9px;
+
+  background: #fafcff;
+}
+
+.spd-source-icon {
+  color: #287ac6;
+  font-size: 18px;
+}
+
+.spd-source > div {
+  display: grid;
+
+  gap: 5px;
+  min-width: 0;
+}
+
+.spd-source a {
+  color: #216cbb;
+
+  font-size: 13px;
+  font-weight: 700;
+
+  overflow-wrap: anywhere;
+}
+
+.spd-source strong {
+  color: #5a708c;
+  font-size: 13px;
+}
+
+.spd-source small {
+  color: #8896a8;
+  font-size: 11px;
+}
+
+.spd-text-link {
+  padding: 6px 0;
+
+  border: 0;
+
+  background: transparent;
+  color: #1769b5;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.spd-disclaimer {
+  margin-top: 20px;
+
+  color: #8694a7;
+
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+/* ======================================================
+   NAVY SIDEBAR FILTERS
+   ====================================================== */
+
+/*
+  Filters are rendered into AppSidebar's
+  scholarpath-filter-slot using a portal.
+*/
+
+.sp-nav-filter-slot .spd-filters {
+  color: #e9f3ff;
+  font-size: 12px;
+}
+
+.spd-filters h3 {
+  margin: 8px 2px 15px;
+
+  color: white;
+
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.spd-filters .spd-search-label {
+  display: grid;
+  gap: 8px;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.spd-filters fieldset {
+  display: grid;
+
+  gap: 9px;
+  min-width: 0;
+
+  padding: 15px 0 16px;
+  margin: 15px 0 0;
+
+  border: 0;
+  border-top: 1px solid #ffffff28;
+}
+
+.spd-filters legend {
+  padding: 0;
+  margin-bottom: 6px;
+
+  color: #f4f8ff;
+
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.spd-filters label {
+  display: flex;
+  align-items: center;
+
+  gap: 9px;
+
+  color: #dfebf8;
+
+  font-size: 12px;
+  line-height: 1.4;
+
+  cursor: pointer;
+}
+
+.spd-filters input[type="checkbox"] {
+  flex: 0 0 16px;
+
+  width: 16px;
+  height: 16px;
+
+  accent-color: #3a9df4;
+}
+
+.spd-filters input[type="search"] {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+
+  padding: 0 10px;
+
+  border: 1px solid #7394b5;
+  border-radius: 9px;
+
+  background: #25496c;
+  color: white;
+
+  font: inherit;
+}
+
+.spd-filters
+  input[type="search"]::placeholder {
+  color: #bdd0e5;
+}
+
+.spd-filters .spd-filter-link {
+  width: max-content;
+  max-width: 100%;
+
+  padding: 5px 0;
+
+  border: 0;
+
+  background: transparent;
+  color: #bbddff;
+
+  font-size: 12px;
+  text-align: left;
+}
+
+/* ======================================================
+   RESPONSIVE — LAPTOP
+   ====================================================== */
+
+@media (max-width: 1230px) {
+  .sp-unified-shell
+    .sdb-app.spd-dashboard.spd-dashboard--open {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr);
+  }
+
+  .spd-card {
+    gap: 12px;
+  }
+
+  .spd-logo {
+    flex-basis: 74px;
+
+    width: 74px;
+    height: 74px;
+
+    font-size: 21px;
+  }
+}
+
+/* ======================================================
+   RESPONSIVE — DETAIL DRAWER
+   ====================================================== */
+
+@media (max-width: 1050px) {
+  .sp-unified-shell
+    .sdb-app.spd-dashboard.spd-dashboard--open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /*
+    The detail panel overlays the list
+    on narrower screens.
+  */
+
+  .sp-unified-shell
+    .spd-dashboard
+    .sdb-detail.spd-detail {
+    position: fixed;
+
+    top: 0;
+    right: 0;
+    bottom: 0;
+
+    z-index: 105;
+
+    width: min(
+      560px,
+      calc(100vw - 248px)
+    );
+
+    height: 100dvh;
+
+    border-left: 1px solid #c9dced;
+
+    box-shadow:
+      -15px 0 40px #132d4d28;
+  }
+}
+
+/* ======================================================
+   RESPONSIVE — MOBILE
+   ====================================================== */
+
+@media (max-width: 780px) {
+  .sp-unified-shell
+    .spd-dashboard
+    .sdb-main.spd-list {
+    padding: 69px 14px 30px;
+  }
+
+  .sp-unified-shell
+    .spd-dashboard
+    .sdb-detail.spd-detail {
+    width: 100vw;
+    padding: 20px 17px 32px;
+  }
+
+  .spd-card {
+    padding: 13px;
+    gap: 10px;
+  }
+
+  .spd-logo {
+    flex-basis: 58px;
+
+    width: 58px;
+    height: 58px;
+
+    font-size: 17px;
+  }
+
+  .spd-card-content h2 {
+    font-size: 14px;
+  }
+
+  .spd-card-bottom {
+    align-items: flex-start;
+  }
+
+  .spd-detail-heading {
+    align-items: flex-start;
+  }
+
+  .spd-detail-heading .spd-logo {
+    flex-basis: 68px;
+
+    width: 68px;
+    height: 68px;
+  }
+
+  .spd-tabs button {
+    font-size: 11px;
+  }
+}
+
+/* Student-facing scholarship website link (independent of evidence audit). */
+.spd-official-link {
+  color: #246fb9;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.spd-official-destination {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #8fbbe4;
+  border-radius: 10px;
+}
+.spd-official-destination a {
+  color: #267bc8;
+  font-size: 13px;
+  font-weight: 760;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.spd-official-destination small {
+  font-size: 11px;
+  color: #8295a7;
+}
+
+/* Core scholarship-eligibility workflow; no changes to existing cards/details. */
+.spd-screening-summary {
+  border: 1px solid var(--border-color, #526276);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 14px 0;
+  background: rgba(77, 122, 164, 0.09);
+  line-height: 1.55;
+}
+.spd-screening-summary p { margin: 7px 0; }
+.spd-screening-summary button {
+  margin-top: 7px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  padding: 7px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Batch 296: compact discovery cards and a readable eligibility summary. */
+.spd-heading p { margin-bottom: 15px; }
+.spd-cards { gap: 10px; }
+.spd-card { padding: 13px; gap: 12px; border-radius: 12px; align-items: center; box-shadow: none; }
+.spd-card .spd-logo { flex-basis: 78px; width: 78px; height: 78px; font-size: 20px; }
+.spd-card-bottom { margin-top: 9px; gap: 6px 10px; }
+.spd-provider { margin-bottom: 6px; }
+.spd-screening-summary { border-color: #dbe6f1; background: #fff; margin: 8px 0; padding: 10px 13px; font-size: 13px; }
+.spd-scope-details > summary, .spd-screening-summary > summary, .spd-unverified > summary { cursor: pointer; }
+.spd-scope-details { color: #536b85; font-size: 12px; }
+.spd-screening-summary button { color: #205e9e; }
+.spd-review-facts { margin: 6px 0 16px; padding: 10px 13px; background: #edf5ff; border: 1px solid #c6ddf4; border-radius: 8px; color: #205b98; font-weight: 650; }
+@media (max-width: 600px) { .spd-card .spd-logo { flex-basis: 54px; width: 54px; height: 54px; font-size: 16px; } }
+.spd-note > summary { cursor: pointer; }
+
+/* Batch 297: campus photography + readable desktop workspace. Presentation only. */
+.sp-unified-shell .sdb-app.spd-dashboard {background:#eef3f8;--spd-ink:#172d45;--spd-muted:#536980;--spd-blue:#126a9c;}
+.sp-unified-shell .spd-dashboard .sdb-main.spd-list {padding:24px clamp(14px,2vw,28px) 40px;}
+.spd-heading {padding:4px 0 8px;}
+.spd-eyebrow {color:#087c83;letter-spacing:1.2px;}
+.spd-heading h1 {font-size:clamp(24px,2.25vw,34px);letter-spacing:-.8px;}
+.spd-heading p {color:#536980;font-size:13px;}
+.spd-search {border-color:#c7d6e5;box-shadow:0 2px 7px #203a5710;min-height:46px;}
+.spd-search>span {display:flex;color:#176e9a;}
+.spd-search>span svg {width:21px;height:21px;}
+.spd-toolbar {margin:12px 0 16px;}
+.spd-chips button {background:#e0f1f0;color:#17616b;border:1px solid #c5e1df;}
+.spd-chips .spd-clear {border:0;}
+.spd-cards {gap:12px;}
+.spd-card {position:relative;align-items:stretch;gap:13px;padding:10px 12px 10px 10px;border:1px solid #d9e3ed;border-radius:13px;box-shadow:0 2px 6px #142f4a09;}
+.spd-card.spd-card--selected {border-color:#168e98;background:#f1fbfc;box-shadow:0 0 0 1px #168e9820;}
+.spd-card:hover {border-color:#78b9c6;box-shadow:0 4px 12px #142f4a10;}
+.spd-card-content {padding:3px 0;display:flex;flex-direction:column;justify-content:center;}
+.spd-card-content h2 {font-size:15px;line-height:1.35;letter-spacing:-.15px;}
+.spd-provider {font-size:12px;color:#52677c;margin:0 0 7px;}
+.spd-meta {gap:5px 11px;color:#48617a;font-size:11.5px;}
+.spd-meta span {display:inline-flex;align-items:center;gap:4px;}
+.spd-meta svg {flex:none;color:#246d91;width:15px;height:15px;}
+.spd-card-bottom {justify-content:flex-start;margin-top:10px;gap:6px 9px;}
+.spd-card-bottom .spd-detail-button {background:#edf4fa;color:#155a88;border-color:#c8dfed;min-height:29px;padding:4px 8px;font-size:11px;}
+.spd-card-bottom .spd-detail-button:hover {background:#d9ecfa;}
+.spd-card-bottom .spd-official-link {font-size:11px;}
+.spd-badge {padding:4px 7px;font-size:10.5px;}
+.spd-badge--success {color:#12633e;background:#dff4e8;}
+.spd-badge--warning {color:#86550b;background:#fff0cc;}
+.spd-badge--danger {color:#9b263c;background:#fde4e8;}
+.spd-badge--neutral {color:#4c6076;background:#e8edf3;}
+.spd-bookmark {display:grid;place-items:center;flex:0 0 30px;width:30px;height:32px;align-self:flex-start;border:0;color:#526980;background:transparent;}
+.spd-bookmark[aria-pressed="true"] svg,.sp-hero-save[aria-pressed="true"] svg {fill:#176ca3;color:#176ca3;}
+.sp-campus-trigger {padding:0;border:0;background:transparent;flex:0 0 clamp(95px,12vw,172px);width:clamp(95px,12vw,172px);min-width:0;align-self:stretch;display:block;text-align:left;border-radius:9px;}
+.sp-campus {position:relative;isolation:isolate;overflow:hidden;background:var(--campus-color,#304d67);color:white;border-radius:10px;display:flex;align-items:flex-end;min-width:0;}
+.sp-campus--thumbnail {height:100%;min-height:110px;}
+.sp-campus--hero {height:clamp(150px,15vw,220px);border-radius:12px;}
+.sp-campus img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;}
+.sp-campus--photo img {opacity:1;}
+.sp-campus::after {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#081a30d9,transparent 78%);pointer-events:none;}
+.sp-campus:not(.sp-campus--photo)::after {background:linear-gradient(130deg,#ffffff0c, #04182a60);}
+.sp-campus-label {z-index:1;position:relative;padding:10px 12px;max-width:100%;overflow-wrap:anywhere;line-height:1.2;}
+.sp-campus-label span {display:block;font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:#dceafb;margin-bottom:4px;}
+.sp-campus-label strong {font-weight:750;font-size:15px;color:white;}
+.sp-campus--hero .sp-campus-label {padding:20px 17px 38px;max-width:88%;}
+.sp-campus--hero .sp-campus-label strong {font-size:clamp(18px,2.1vw,27px);letter-spacing:-.5px;}
+.sp-campus-credit {position:absolute;z-index:2;bottom:8px;left:12px;right:12px;width:max-content;max-width:calc(100% - 24px);font-size:10px;line-height:1.4;color:white;background:#102235d9;padding:3px 6px;border-radius:4px;overflow-wrap:anywhere;}
+.sp-campus-credit:hover {color:white;text-decoration:underline;}
+.sp-campus-header {position:relative;margin-bottom:17px;}
+.sp-campus-header .spd-detail-actions {position:absolute;z-index:3;top:10px;right:10px;gap:7px;margin:0;}
+.sp-campus-header .spd-detail-actions button {display:grid;place-items:center;background:#fff;color:#203850;border:1px solid #dbe5ef;box-shadow:0 2px 6px #142f4a20;}
+.spd-detail-heading {margin:0 0 10px;}
+.spd-detail-heading h2 {font-size:clamp(19px,1.7vw,25px);line-height:1.25;font-weight:780;letter-spacing:-.45px;}
+.spd-detail-heading p {color:#536980;font-size:13px;}
+.spd-detail-meta {padding-bottom:12px;margin-bottom:12px;}
+.spd-tabs {border-radius:9px;background:#edf3f9;margin-bottom:19px;}
+.spd-tabs button {font-weight:650;color:#415b75;}
+.spd-tabs .spd-tab--active {background:#125d8b;color:white;box-shadow:0 2px 5px #14476b30;}
+.spd-detail-body h3 {font-size:18px;letter-spacing:-.2px;}
+.spd-evaluation {border-radius:10px;}
+.spd-source {border-color:#d5e3ef;background:#f7fafd;}
+.spd-screening-summary {border:1px solid #c8dce7;border-radius:10px;box-shadow:0 2px 5px #142f4a08;}
+.sp-screening-counts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0;}
+.sp-screening-counts span {display:flex;flex-direction:column;gap:1px;padding:8px;border-radius:7px;font-size:10px;line-height:1.35;overflow-wrap:anywhere;}
+.sp-screening-counts b {font-size:19px;line-height:1.2;}
+.sp-count-met {color:#12633e;background:#e1f3e9;}
+.sp-count-review {color:#80560e;background:#fff2d7;}
+.sp-count-notmet {color:#9b263c;background:#fce9eb;}
+@media (min-width: 1051px) {
+ .sp-unified-shell .sdb-app.spd-dashboard.spd-dashboard--open {grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);}
+ .sp-unified-shell .spd-dashboard .sdb-detail.spd-detail {padding:14px 19px 32px;}
+ .spd-dashboard--open .sp-campus-trigger {flex-basis:clamp(88px,9.6vw,150px);width:clamp(88px,9.6vw,150px);}
+}
+@media (max-width: 780px) {
+ .sp-unified-shell .spd-dashboard .sdb-main.spd-list {padding:66px 13px 30px;}
+ .sp-campus-trigger {flex-basis:100px;width:100px;}
+ .sp-campus--thumbnail {min-height:100px;}
+ .spd-card {gap:9px;}
+ .sp-campus-label {padding:8px;}
+ .sp-campus-label strong {font-size:13px;}
+ .spd-card-content h2 {font-size:14px;}
+}
+@media (max-width: 420px) {.sp-campus-trigger {flex-basis:75px;width:75px;}.spd-card {padding:8px;gap:7px;}.spd-card-bottom {gap:5px;}.spd-bookmark {flex-basis:23px;width:23px;}.sp-campus-label strong {font-size:11px;}}
+
+/* Batch 298: scope controls and plain-language decision guidance */
+.spd-view-switch {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+.spd-view-switch button {border:1px solid #c8dce7;background:#f4f7fb;border-radius:7px;padding:7px 10px;color:#234a67;font-weight:600;cursor:pointer;}
+.spd-view-switch button[aria-pressed="true"] {background:#174e69;color:white;border-color:#174e69;}
+.spd-plain-result {font-weight:600;color:#193d55;line-height:1.45;}
+.spd-budget-hint,.spd-demo-banner {background:#fff5dc;border-left:3px solid #c78a27;padding:8px 10px;border-radius:4px;color:#6c4b13;}
+.spd-card-guidance {font-size:12px;line-height:1.4;margin:7px 0 0;color:#526778;}
+.spd-card-guidance--success {color:#18644d;}
+.spd-card-guidance--danger {color:#a3313f;}
+.spd-card-guidance--warning {color:#835a19;}
+.spd-evaluation details {margin-top:8px;font-size:12px;}
+/* Batch 299 — guided review and compact DSS workspace */
+.sp-progress-panel{background:#fff;border:1px solid #d9e7ef;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 2px 8px #183b5010}
+.sp-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sp-progress-heading small{font-size:10px;font-weight:700;letter-spacing:.7px;color:#617b90}
+.sp-progress-heading h4{font-size:22px!important;line-height:1.25;color:#163d54;margin:3px 0 8px!important}
+.sp-prolog-tag{background:#e0eff7;color:#245675;padding:5px 8px;border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap}
+.sp-progress-track{height:9px;background:#e5edf2;display:flex;overflow:hidden;border-radius:9px;margin:6px 0 10px}
+.sp-progress-track span{display:block;height:100%}.sp-progress-met{background:#2d9974}.sp-progress-unknown{background:#e3ae40}.sp-progress-failed{background:#ce5664}
+.sp-progress-stats{display:flex;flex-wrap:wrap;gap:5px;font-size:11px;font-weight:700}
+.sp-progress-stats span{padding:5px 7px;border-radius:6px}
+.sp-stat-met{color:#166649;background:#e3f5ea}.sp-stat-unknown{color:#855800;background:#fff0cd}.sp-stat-failed{color:#a23b4b;background:#fce3e7}
+.sp-progress-panel p,.sp-guided-next p{font-size:12px;color:#4b667b;line-height:1.45;margin:8px 0 0}
+.sp-guided-next,.spd-guidance{padding:12px;border:1px solid #c9e1f4;border-radius:10px;background:#eaf5ff;color:#214d71;margin:12px 0;font-size:13px}
+.sp-guided-next strong{color:#17486d}.spd-guidance--error{background:#fff0f0;border-color:#ecc5ca;color:#9c3342}
+.sp-pending-note{padding:9px 11px;border:1px solid #e5cb8f;border-radius:8px;background:#fff5dc;color:#795312;font-size:12px;margin:8px 0;font-weight:600}
+.sp-guided-link{border:0!important;background:none!important;color:#176d9c!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:12px!important;font-weight:650;padding:5px 0!important;min-height:30px}
+.sp-recheck-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;border:1px solid #d3e3ee;border-radius:10px;padding:10px;margin:12px 0;background:#f2f8fc;position:sticky;bottom:0;z-index:3;box-shadow:0 -3px 10px #1339510b}
+.sp-recheck-button{border:1px solid #0d6980;border-radius:8px;background:#08798a;color:white;font-weight:700;font-size:13px;padding:10px 13px;cursor:pointer}
+.sp-recheck-button:hover:not(:disabled){background:#075e71}.sp-recheck-button:disabled,.sp-guided-link:disabled{opacity:.48;cursor:default}.sp-recheck-bar small{color:#526b7f;font-size:11px}
+.spd-tools{background:#fff;border:1px solid #d4e3ec;border-radius:12px;padding:13px;margin:12px 0;box-shadow:0 2px 7px #13334a0a;color:#203c53}
+.spd-tools>p{font-size:12px;color:#60788d;margin:5px 0 10px}
+.spd-tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.spd-tool-grid button{padding:9px 7px;border-radius:9px;border:1px solid;cursor:pointer;text-align:left;font-size:14px;line-height:1.25;min-height:65px;overflow-wrap:anywhere}
+.spd-tool-grid button b,.spd-tool-grid button small{display:block;font-size:12px;margin-top:3px}.spd-tool-grid button small{font-size:10px;font-weight:400}
+.spd-tool--blue{background:#e9f2ff;border-color:#bad3f2!important;color:#225d9d}.spd-tool--purple{background:#f1ebfa;border-color:#d9c5ec!important;color:#684096}.spd-tool--teal{background:#e3f5f1;border-color:#abdcd0!important;color:#1a7563}
+.spd-tool-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor}.spd-tool-grid button:disabled{opacity:.65;cursor:not-allowed}.spd-tools [hidden]{display:none!important}
+.spd-gpa-reference{background:#f0f5fe!important;border-color:#d7e4f4!important}.sp-campus-fallback{font-size:10px;font-weight:500;color:#e2edf4;display:block;margin-top:5px}
+@media(max-width:480px){.spd-tool-grid{grid-template-columns:1fr}.sp-recheck-bar{position:static}.sp-progress-heading h4{font-size:19px!important}}
+.sp-campus--hero .sp-campus-label{padding-bottom:36px}
+.spd-card-progress{display:flex;gap:5px;flex-wrap:wrap;font-size:10px;font-weight:700;margin-top:8px;color:#1c7452}
+.spd-card-progress span{background:#e3f5ea;padding:4px 6px;border-radius:5px}.spd-card-progress .spd-card-review{background:#fff0d0;color:#825809}.spd-card-progress .spd-card-failed{background:#fbe6e9;color:#a13644}

@@ -1,4 +1,3 @@
-
 [
   {
     "id": "tuebingen_ml_admission_2027",
@@ -17,7 +16,7 @@
     "source_type": "official_government",
     "title": "Japanese Government MEXT Scholarships",
     "url": "https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/",
-    "verified_at": "2026-11-22",
+    "verified_at": "2026-12-08",
     "status": "official_source_reviewed",
     "notes": "General MEXT scholarship categories. Eligibility and application routes must be checked for each scholarship category and recruitment year."
   },
@@ -36,10 +35,10 @@
     "country": "South Korea",
     "source_type": "official_government",
     "title": "Global Korea Scholarship - Study in Korea",
-    "url": "https://www.studyinkorea.go.kr/graduate/plan/scholarship.do?tab=etc-tab1",
-    "verified_at": "2026-11-22",
+    "url": "https://www.studyinkorea.go.kr/en/plan/scholarship.do?tab=gks-tab2",
+    "verified_at": "2026-12-08",
     "status": "official_source_reviewed",
-    "notes": "General GKS programme information. Detailed undergraduate and graduate application guidelines must be verified for each cycle."
+    "notes": "General GKS programme information. Detailed undergraduate and graduate application guidelines must be verified for each cycle. Official programme-benefit page rechecked 2026-12-08; amounts vary by cycle and require cycle-specific verification."
   },
   {
     "id": "src_daad_master",
@@ -77,7 +76,7 @@
     "source_type": "official_university_website",
     "title": "NUS Research Scholarship",
     "url": "https://nusgs.nus.edu.sg/scholarships/nus-research-scholarship",
-    "verified_at": "2026-11-22",
+    "verified_at": "2026-12-08",
     "status": "official_source_reviewed",
     "notes": "Financial support for eligible graduate research students. Research admission and award conditions require separate assessment."
   },
@@ -87,7 +86,7 @@
     "source_type": "official_university_website",
     "title": "NUS ASEAN Research Scholarship",
     "url": "https://nusgs.nus.edu.sg/scholarships/nus-asean-research-scholarship",
-    "verified_at": "2026-11-22",
+    "verified_at": "2026-12-08",
     "status": "official_source_reviewed",
     "notes": "Research scholarship for qualifying ASEAN applicants, excluding Singapore. The current scholarship listing identifies PhD students."
   },
@@ -97,8 +96,944 @@
     "source_type": "official_european_union",
     "title": "Erasmus Mundus Joint Masters",
     "url": "https://erasmus-plus.ec.europa.eu/opportunities/individuals/students/erasmus-mundus-joint-masters",
-    "verified_at": "2026-11-22",
+    "verified_at": "2026-12-08",
     "status": "official_source_reviewed",
     "notes": "Programme-level overview. Specific admissions and scholarship eligibility depend on each joint master's consortium."
+  },
+  {
+    "id": "src_melbourne_graduate_research_2026_review",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Melbourne — Graduate Research Scholarships",
+    "url": "https://scholarships.unimelb.edu.au/awards/graduate-research-scholarships",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026 official listing. Graduate research admission/enrolment and competitive selection; research master's, not coursework master's."
+  },
+  {
+    "id": "src_csc_bilateral_2025_26_research_candidate",
+    "country": "China",
+    "source_type": "official_provider_or_government_listing",
+    "title": "China Scholarship Council — Chinese Government Scholarship — Bilateral (route review)",
+    "url": "https://dm.china-embassy.gov.cn/eng/zdgx/202412/t20241214_11544360.htm",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2025/2026 Dominica embassy example. HISTORICAL ROUTE EXAMPLE ONLY: Dominica embassy notice does not establish a Vietnamese application route, nationality eligibility or universal CSC rules."
+  },
+  {
+    "id": "src_monash_graduate_scholarship",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Monash University — Monash Graduate Scholarship (MGS)",
+    "url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/monash-graduate-scholarship-mgs",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. Research degree stipend; merit selection and graduate research admission separate."
+  },
+  {
+    "id": "src_monash_international_tuition_scholarship",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Monash University — Monash International Tuition Scholarship (MITS)",
+    "url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/international-tuition-scholarship",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. International research students; English language and research admission required; tuition and OSHC only."
+  },
+  {
+    "id": "src_monash_rtp_stipend",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Monash University — Monash Research Training Program (RTP) Stipend",
+    "url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/research-training-program-scholarship",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. Research degree stipend. Do not confuse with RTP fee offset or duplicate MGS award."
+  },
+  {
+    "id": "src_anu_university_research_scholarship",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Australian National University — ANU University Research Scholarship",
+    "url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-university-research-scholarships",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. Higher degree by research; admission and competitive research merit."
+  },
+  {
+    "id": "src_anu_chancellors_international_scholarship",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Australian National University — ANU Chancellor's International Scholarship",
+    "url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-chancellors-international-scholarship",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. Region/category-dependent award and eligible program admission offer; research degrees must be checked separately."
+  },
+  {
+    "id": "src_uq_graduate_research_school_scholarship",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Queensland — UQ Graduate Research School Scholarships (including RTP)",
+    "url": "https://scholarships.uq.edu.au/scholarship/graduate-school-scholarships-uqgss-%E2%80%93-includes-rtp",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. UQ research selection and admissions. RTP and UQGRSS may be alternative funding channels, not independent awards."
+  },
+  {
+    "id": "src_unsw_rtp_international_scholarship",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "UNSW Sydney — UNSW Research Training Program International (RTPI)",
+    "url": "https://www.unsw.edu.au/research/hdr/scholarships",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. International higher degree research; consult award-specific rules and round."
+  },
+  {
+    "id": "src_fulbright_vietnamese_student_program",
+    "country": "United States",
+    "source_type": "official_provider_or_government_listing",
+    "title": "US Mission in Vietnam / Fulbright — Fulbright Vietnamese Student Program",
+    "url": "https://foreign.fulbrightonline.org/about/foreign-student-program?country=vietnam",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2027/2028 historical application round. Vietnamese route; historic US Mission announcement also needed for complete work-experience, exclusion and language rules. Do not confuse with Fulbright US Student Program."
+  },
+  {
+    "id": "src_caldwell_international_student_academic",
+    "country": "United States",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Caldwell University — International Student Academic Scholarship",
+    "url": "https://educationusa.state.gov/node/17973",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: Historic EducationUSA listing. EducationUSA lists Caldwell award; exact historical cycle, admissions and eligibility details require archival confirmation."
+  },
+  {
+    "id": "src_beijing_government_scholarship",
+    "country": "China",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Beijing Municipal Government — Beijing Government Scholarship for International Students",
+    "url": "https://english.beijing.gov.cn/studyinginbeijing/news/202601/t20260123_4459326.html",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026 published procedures. Categories A/B/C, university nomination, language route, prior scholarship restrictions and age/degree conditions must be separated."
+  },
+  {
+    "id": "src_tsinghua_tuition_scholarship",
+    "country": "China",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Tsinghua University — Tsinghua University Tuition Scholarship",
+    "url": "https://yz.tsinghua.edu.cn/en/Financial_Aid/Financial_Aid_System.htm",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. Graduate scholarship; program admission and university selection rules need separate evidence."
+  },
+  {
+    "id": "src_oxford_clarendon_scholarship",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Oxford — Clarendon Scholarships",
+    "url": "https://www.ox.ac.uk/admissions/graduate/fees-and-funding/funding/clarendon/applicants",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Official Clarendon scheme source reviewed for 2027/28 scope: new Master’s/DPhil, full or part-time, Dec/Jan course funding deadline, no universal GPA/paper rank; review not exhaustive."
+  },
+  {
+    "id": "src_bristol_think_big_scholarship",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Bristol — Think Big Scholarships",
+    "url": "https://www.bristol.ac.uk/students/support/finances/scholarships/think-big-scholarships/",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Official Bristol Think Big 2027/28 eligible courses page: undergraduate in-person up to four years, postgraduate taught/research master in-person one year; award timing and separate Terms and Conditions apply. Partial policy evidence; not eligibility release."
+  },
+  {
+    "id": "src_helsinki_international_masters_scholarship",
+    "country": "Finland",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Helsinki — University of Helsinki Scholarship Programme",
+    "url": "https://www.helsinki.fi/en/admissions-and-education/apply-bachelors-and-masters-programmes/tuition-fees-and-scholarship-programme",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2026/2027 official listing. International master's and tuition fee liability; admission and selection separate."
+  },
+  {
+    "id": "src_maastricht_nl_high_potential_scholarship",
+    "country": "Netherlands",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Maastricht University — Maastricht University NL-High Potential Scholarship",
+    "url": "https://www.maastrichtuniversity.nl/studeren/toelating-inschrijving/financing-your-studies/scholarships/maastricht-university-nl-high",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source; application cycle: 2027/2028. Participating master's only, non-EU status, GPA, age, past Netherlands study, immigration conditions and ambassador commitments; full audit before automation."
+  },
+  {
+    "id": "src_deakin_international_20_merit",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Deakin University — Deakin International 20% Merit Scholarship",
+    "url": "https://www.deakin.edu.au/study/fees-and-scholarships/scholarships/find-a-scholarship/deakin-international-20-merit-scholarship",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Coursework programs; program exclusions and academic thresholds require cycle-specific review."
+  },
+  {
+    "id": "src_deakin_international_excellence",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Deakin University — Deakin International Scholarship for Excellence",
+    "url": "https://www.deakin.edu.au/study/fees-and-scholarships/scholarships/find-a-scholarship/deakin-international-scholarship-for-excellence",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Undergraduate and postgraduate coursework; degree-specific grades and country exceptions."
+  },
+  {
+    "id": "src_deakin_rtp_research",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Deakin University — Deakin Australian Government RTP Scholarship",
+    "url": "https://www.deakin.edu.au/study/fees-and-scholarships/scholarships/find-a-scholarship/rtp-and-duprs",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Official Deakin RTP/DUPRS joint award page; published 2026 stipend rate and distinct stipend/fee-offset tenures; scholarship selection and current cycle deadlines require separate assessment."
+  },
+  {
+    "id": "src_deakin_dupr_research",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Deakin University — Deakin University Postgraduate Research Scholarship (DUPR)",
+    "url": "https://www.deakin.edu.au/study/fees-and-scholarships/scholarships/find-a-scholarship/rtp-and-duprs",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Official Deakin RTP/DUPRS joint award page; published 2026 stipend rate and distinct stipend/fee-offset tenures; scholarship selection and current cycle deadlines require separate assessment."
+  },
+  {
+    "id": "src_griffith_international_academic_merit",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — Griffith International Academic Merit Scholarship",
+    "url": "https://www.griffith.edu.au/international/scholarships-finance/scholarships/international-academic-merit-scholarship",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Undergraduate and postgraduate coursework, not HDR; explicit excluded programs."
+  },
+  {
+    "id": "src_griffith_vice_chancellor_international",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — Griffith Vice Chancellor’s International Scholarship",
+    "url": "https://www.griffith.edu.au/international/scholarships-finance/scholarships/vice-chancellors-international-scholarship",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Undergraduate and postgraduate coursework; competitive selection and maintenance obligations separate."
+  },
+  {
+    "id": "src_griffith_guprs",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — Griffith University Postgraduate Research Scholarship (GUPRS)",
+    "url": "https://www.griffith.edu.au/research-study/scholarships/guprs",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Official 2027 Conditions of Award inspected; selected core eligibility clauses staged as source-scoped applicant attestations. NOT exhaustive; admission, prior scholarships, ranking and exceptions unresolved."
+  },
+  {
+    "id": "src_griffith_guiprs",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — Griffith University International Postgraduate Research Scholarship (GUIPRS)",
+    "url": "https://www.griffith.edu.au/research-study/scholarships/guiprs",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Official 2027 Conditions of Award inspected; selected core eligibility clauses staged as source-scoped applicant attestations. NOT exhaustive; admission, prior scholarships, ranking and exceptions unresolved."
+  },
+  {
+    "id": "src_griffith_rtp_stipend",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — Griffith Australian Government RTP Stipend",
+    "url": "https://www.griffith.edu.au/research-study/scholarships/au-gov-research-training-program",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. HDR stipend; do not conflate RTP funding route with separate fee offsets."
+  },
+  {
+    "id": "src_griffith_rtp_international_fee_offset",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — Griffith RTP International Fee Offset",
+    "url": "https://www.griffith.edu.au/research-study/scholarships/rtp-international-fee-offset",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. International HDR fee offset, may be combined with appropriate stipend subject to award rules."
+  },
+  {
+    "id": "src_melbourne_international_excellence_undergraduate",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Melbourne — Melbourne International Excellence Scholarship (Undergraduate)",
+    "url": "https://scholarships.unimelb.edu.au/awards/melbourne-international-excellence-scholarship-undergraduate",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Undergraduate only; award selection based on course-entry scores."
+  },
+  {
+    "id": "src_melbourne_international_graduate_coursework",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Melbourne — Melbourne International Graduate Scholarship",
+    "url": "https://scholarships.unimelb.edu.au/awards/melbourne-international-graduate-scholarship",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Masters coursework; must not be merged with Graduate Research Scholarships."
+  },
+  {
+    "id": "src_monash_international_merit_undergraduate",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Monash University — Monash International Merit Scholarship",
+    "url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/international-merit-5770?international=true",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Undergraduate course-offer scholarship; do not infer Masters coverage."
+  },
+  {
+    "id": "src_monash_international_student_excellence_vietnam",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Monash University — Monash International Student Excellence Award (Vietnam)",
+    "url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/monash-international-student-excellence-award-6312-PG",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Vietnam-targeted undergraduate and postgraduate coursework; not HDR."
+  },
+  {
+    "id": "src_anu_phd_scholarship",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Australian National University — ANU PhD Scholarship",
+    "url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-phd-scholarship",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. PhD/HDR stipend; may require separate fee offset for full tuition."
+  },
+  {
+    "id": "src_uq_international_excellence_coursework",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Queensland — UQ International Excellence Scholarship",
+    "url": "https://scholarships.uq.edu.au/scholarship/uq-international-excellence-scholarship",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Undergraduate/postgraduate coursework; excludes research postgraduate."
+  },
+  {
+    "id": "src_unsw_international_student_award",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "UNSW Sydney — UNSW International Student Award",
+    "url": "https://www.scholarships.unsw.edu.au/international-student-award",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Official UNSW International Student Award page, commencement 2026–2027; nationality country attachment, student status exception and excluded routes require independent checks."
+  },
+  {
+    "id": "src_unsw_international_scientia_coursework",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "UNSW Sydney — UNSW International Scientia Coursework Scholarship",
+    "url": "https://www.scholarships.unsw.edu.au/scholarships/id/1988",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Official UNSW international scholarship round for Term 1 2027; PUCA1025 criteria are specific to this intake, not all cohorts."
+  },
+  {
+    "id": "src_nus_international_undergraduate",
+    "country": "Singapore",
+    "source_type": "official_provider_or_government_listing",
+    "title": "National University of Singapore — NUS International Undergraduate Scholarship",
+    "url": "https://www.nus.edu.sg/oam/scholarships/scholarships-for-freshmen-international-students/nus-international-undergraduate-scholarship",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. NUS international Bachelor, MOE Tuition Grant/service obligation considerations."
+  },
+  {
+    "id": "src_nus_asean_undergraduate",
+    "country": "Singapore",
+    "source_type": "official_provider_or_government_listing",
+    "title": "National University of Singapore — NUS ASEAN Undergraduate Scholarship",
+    "url": "https://www.nus.edu.sg/oam/scholarships/scholarships-for-freshmen-international-students/asean-undergraduate-scholarship",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. ASEAN Bachelor; MOE Tuition Grant may carry service obligation."
+  },
+  {
+    "id": "src_nus_science_technology_undergraduate",
+    "country": "Singapore",
+    "source_type": "official_provider_or_government_listing",
+    "title": "National University of Singapore — NUS Science & Technology Undergraduate Scholarship",
+    "url": "https://www.nus.edu.sg/oam/scholarships/scholarships-for-freshmen-international-students/science-technology-undergraduate-scholarship",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Computing/Engineering/Science undergraduate; exact subject exclusions."
+  },
+  {
+    "id": "src_nus_asean_masters_coursework",
+    "country": "Singapore",
+    "source_type": "official_provider_or_government_listing",
+    "title": "National University of Singapore — NUS ASEAN Master’s Scholarship",
+    "url": "https://masters.nus.edu.sg/scholarships-financial-assistance/detail/nus-asean-master-s-scholarship",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Selected Masters programs; verify prior DiscoverNUS study participation and program-specific restrictions."
+  },
+  {
+    "id": "src_bristol_think_big_research_masters",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Bristol — Bristol Think Big about Research 2026",
+    "url": "https://www.bristol.ac.uk/international/fees-finance/scholarships/think-big-for-researchers/",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. 2026 closed round for 1-year full-time Masters by research; NOT PhD."
+  },
+  {
+    "id": "src_helsinki_funded_doctoral_researcher",
+    "country": "Finland",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Helsinki — University of Helsinki Funded Doctoral Researcher Positions",
+    "url": "https://www.helsinki.fi/en/research/doctoral-school/university-funded-doctoral-researcher-positions",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Salaried PhD researcher employment, not a tuition scholarship; job selection and doctoral rights separate."
+  },
+  {
+    "id": "src_maastricht_global_studies_bachelor",
+    "country": "Netherlands",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Maastricht University — UM NL Global Studies Scholarship",
+    "url": "https://www.maastrichtuniversity.nl/support/your-studies-begin/coming-maastricht-university-abroad/scholarships/um-nl-global-studies",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Bachelor of Global Studies only, outside core CS/IT/AI; retained as discovery, not priority for automated evaluation."
+  },
+  {
+    "id": "src_oxford_reach_undergraduate",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Oxford — Reach Oxford Scholarship",
+    "url": "https://www.ox.ac.uk/admissions/undergraduate/fees-and-funding/oxford-bursaries-and-scholarships/reach-oxford",
+    "verified_at": "2026-12-07",
+    "status": "official_source_reviewed",
+    "notes": "Discovery source only. Countries/courses limited; evidence of low-income country plus financial/political or educational access; may be outside automation scope."
+  },
+  {
+    "id": "src_jasso_honors_conditions_2026",
+    "country": "Japan",
+    "source_type": "official_government_agency",
+    "title": "JASSO — Monbukagakusho Honors Scholarship conditions",
+    "url": "https://www.jasso.go.jp/en/ryugaku/scholarship_j/shoreihi/about.html",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "JASSO public general Honors Scholarship terms reviewed 2026-12-10; 2026 selection results exist, but annual grade guideline, eligible institutional nomination and individual intake still require separate review. General page is not the EJU reservation route."
+  },
+  {
+    "id": "src_jasso_eju_reservation_202606",
+    "country": "Japan",
+    "source_type": "official_government_agency",
+    "title": "JASSO — EJU June 2026 reservation route",
+    "url": "https://www.jasso.go.jp/en/ryugaku/scholarship_j/shoreihi/yoyaku_eju/202606.html",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Route-specific June 2026 EJU reservation conditions; not applicable to all Monbukagakusho Honors scholarship routes."
+  },
+  {
+    "id": "src_mext_u_embassy_2027",
+    "country": "Japan",
+    "source_type": "official_government_guidelines",
+    "title": "Japanese Government MEXT Undergraduate 2027 Embassy Recommendation guidelines",
+    "url": "https://www.studyinjapan.go.jp/en/_mt/2026/04/2027_Guidelines_Undergraduate_E.pdf",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Cycle and route specific official source; staged excerpts do not attest exhaustive requirements."
+  },
+  {
+    "id": "src_mext_research_embassy_2027",
+    "country": "Japan",
+    "source_type": "official_government_guidelines",
+    "title": "Japanese Government MEXT Research 2027 Embassy Recommendation guidelines",
+    "url": "https://www.studyinjapan.go.jp/en/_mt/2026/04/01-2027_Research_Guidelines_E.pdf",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Cycle and route specific official source; staged excerpts do not attest exhaustive requirements."
+  },
+  {
+    "id": "src_gks_u_2027_official",
+    "country": "South Korea",
+    "source_type": "official_government_guidelines",
+    "title": "GKS Undergraduate 2027 guidelines official notice",
+    "url": "https://www.studyinkorea.go.kr/en/plan/gksNoticeRead.do?bbsId=BBSMSTR_000000000461&nttId=4522",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Cycle and route specific official source; staged excerpts do not attest exhaustive requirements."
+  },
+  {
+    "id": "src_gks_g_2026_official",
+    "country": "South Korea",
+    "source_type": "official_government_guidelines",
+    "title": "GKS Graduate 2026 guidelines official notice",
+    "url": "https://www.studyinkorea.go.kr/ko/notice/scholarshipsRead.do?bbsId=BBSMSTR_000000000461&nttId=4420",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Cycle and route specific official source; staged excerpts do not attest exhaustive requirements."
+  },
+  {
+    "id": "src_daad_epos_checklist_2024",
+    "country": "Germany",
+    "source_type": "official_scholarship_provider",
+    "title": "DAAD EPOS formal criteria checklist (2024 historical intake, checklist dated 07/2023)",
+    "url": "https://static.daad.de/media/daad_de/pdfs_nicht_barrierefrei/in-deutschland-studieren-forschen-lehren/epos_checkliste.pdf",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "Historical checklist only. Programme/course eligibility and current or other-cycle requirements require individual review."
+  },
+  {
+    "id": "src_gks_g_2026_graduate_user_guide",
+    "country": "South Korea",
+    "source_type": "official_government_guidance",
+    "title": "Study in Korea 2026 GKS Graduate Application User Guide – Academic Grades (page 45)",
+    "url": "https://www.studyinkorea.go.kr/public/v3/download/gks_graduate_user_guide.pdf",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "2026 GKS-G only. GPA alternatives on printed page 45, page-index 44. Conversions outside accepted GPA scales require university-issued verification; this source must not be generalized to GKS-U 2027."
+  },
+  {
+    "id": "src_caldwell_international_academic_university_official",
+    "country": "United States",
+    "source_type": "official_university_website",
+    "title": "Caldwell University — Scholarships for International Students",
+    "url": "https://www.caldwell.edu/admissions/international-students/prospective-international-students/scholarships-for-international-students/",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "University scholarship opportunities for international students. This source supports student navigation; it does not imply exhaustive historical eligibility or funding review."
+  },
+  {
+    "id": "src_bristol_think_big_2027_terms",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Bristol — Think Big Terms and Conditions for September 2027 Entry",
+    "url": "https://www.bristol.ac.uk/students/support/finances/scholarships/bristol-international-scholarship-terms/",
+    "verified_at": "2026-12-08",
+    "status": "official_source_reviewed",
+    "notes": "2027-28 eligibility sections: undergraduate and postgraduate routes, overseas fee status and offers; only documented degree scope staged; exclusions and other conditions remain unresolved."
+  },
+  {
+    "id": "src_erasmus_emjm_programme_guide_2026",
+    "country": "Multiple countries",
+    "source_type": "official_european_union",
+    "title": "European Commission — Erasmus Mundus action, Programme Guide 2026 student scholarships",
+    "url": "https://erasmus-plus.ec.europa.eu/programme-guide/part-b/key-action-2/erasmus-mundus-action",
+    "verified_at": "2026-12-09",
+    "status": "official_source_reviewed",
+    "notes": "Section What are the funding rules: monthly EUR 1,400 student stipend, 12/18/24 months and no tuition/mandatory participation charges to scholarship holders. Programme-specific admissions and scholarship award conditions vary."
+  },
+  {
+    "id": "src_unsw_rtpi_2026_international_pg_guide",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "UNSW Sydney — International Postgraduate Guide 2026, RTP International Scholarship",
+    "url": "https://www.unsw.edu.au/content/dam/pdfs/future-students/2026-INT-PG-Guide.pdf",
+    "verified_at": "2026-12-09",
+    "status": "official_source_reviewed",
+    "notes": "Guide scholarship section: HDR PhD or Master by Research tuition fee coverage and 3.5/2 years. Rate year 2027 requires separate HDR award listing."
+  },
+  {
+    "id": "src_fulbright_us_mission_2027_2028_announcement",
+    "country": "United States",
+    "source_type": "official_government_announcement_archived",
+    "title": "US Mission Vietnam — Fulbright Vietnamese Student Program 2027–2028 announcement and application checklist (hosted by Vietnam Ministry of Justice)",
+    "url": "https://www.moj.gov.vn/qt/thongbao/Lists/ThongBao/Attachments/3066/H%E1%BB%8Dc%20b%E1%BB%95ng%20Fulbright%202026-F.pdf",
+    "verified_at": "2026-12-09",
+    "status": "official_cycle_specific_evidence_reviewed",
+    "notes": "Historical 2027–2028 round; opening announcement page 1. Only explicit claims from this cycle may be staged; other restrictions and application requirements remain unresolved."
+  },
+  {
+    "id": "src_fulbright_vietnam_moj_2027_2028_circular",
+    "country": "United States",
+    "source_type": "official_government_notice",
+    "title": "Vietnam Ministry of Justice — circular 265 concerning Fulbright master scholarship 2027–2028 (11 March 2026)",
+    "url": "https://moj.gov.vn/qt/thongbao/Lists/ThongBao/Attachments/3066/CV%20265_tb%20Hoc%20bong%20Fulbright%202027-2028_da%20ky.pdf",
+    "verified_at": "2026-12-09",
+    "status": "cycle_specific_document_reviewed",
+    "notes": "Source for previous Fulbright award exclusion only; not automatic proof of complete eligibility."
+  },
+  {
+    "id": "src_jasso_honors_japanese_conditions_2026",
+    "scholarship_id": "jasso_honors",
+    "country": "Japan",
+    "source_type": "official_government_website",
+    "title": "JASSO Honors Scholarship — Japanese-language official award conditions (2026 review)",
+    "url": "https://www.jasso.go.jp/ryugaku/scholarship_j/shoreihi/about.html",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "JASSO grade coefficient 2.30 is a JASSO scale, not the ordinary 4.0 GPA. Institutional review and year-cycle conditions remain unresolved."
+  },
+  {
+    "id": "src_bristol_cs_conversion_msc_2027",
+    "program_id": "bristol_msc_computer_science_conversion_2027",
+    "country": "United Kingdom",
+    "source_type": "official_university_website",
+    "title": "Bristol MSc Computer Science (Conversion) 2027: entry, duration, deadline, tuition",
+    "url": "https://www.bristol.ac.uk/study/postgraduate/taught/msc-computer-science-conversion/",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed_partial",
+    "notes": "Published September 2027 programme; official page states upper-second-equivalent non-CS bachelor requirement and exclusion of CS-related degrees, profile E English, overseas deadline 12 August 2027, overseas annual fee £37,300. Further admissions statement and language policy necessary; no admission eligibility release."
+  },
+  {
+    "id": "src_melbourne_mit_entry_2027",
+    "program_id": "melbourne_master_information_technology_2027",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "University of Melbourne Master of IT: official admission criteria and English tests",
+    "url": "https://study.unimelb.edu.au/find/courses/graduate/master-of-information-technology/entry-requirements/",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed_partial",
+    "notes": "Course describes 100/150/200-point routes, IELTS Academic overall 6.5 all bands 6.0 and alternatives; 2027 application dates must be checked separately for applicant category. Never assume WAM/GPA equivalence or funding."
+  },
+  {
+    "id": "src_monash_coursework_terms_2027",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash University coursework scholarship terms and conditions for 2027 — section 5.8 Staff members",
+    "url": "https://www.monash.edu/study/fees-scholarships/scholarships/current-students/terms-conditions/scholarships-terms-and-conditions-for-2027",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "2027 coursework scholarship conditions only. Section 5.8 excludes Monash continuing full-time staff and those employed full-time under fixed terms of at least 12 months. Do not apply retrospectively to other award years. Sections 4–5 include retention/award-stage terms distinct from initial eligibility."
+  },
+  {
+    "id": "src_griffith_hdr_scholarship_application_tips",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — Scholarship application tips (English evidence required at application)",
+    "url": "https://www.griffith.edu.au/research-study/scholarships/application-tips",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Required English-language proficiency evidence at scholarship application submission. This is a document check, not a universal IELTS cutoff or an award-selection verdict."
+  },
+  {
+    "id": "src_griffith_research_2027_key_dates",
+    "country": "Australia",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Griffith University — 2027 HDR scholarship application rounds and key dates",
+    "url": "https://www.griffith.edu.au/apply/research-study",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Round 1 international closed as of 10 Dec 2026; Round 2 2 Nov 2026–5 Feb 2027 for domestic and eligible international Griffith Pathway applicants. Timing is independent of scholarship eligibility."
+  },
+  {
+    "id": "src_maastricht_hhp_participating_programmes_2027_28",
+    "country": "Netherlands",
+    "source_type": "official_university_document",
+    "title": "Maastricht University — UM NL-High Potential 2027/28 participating Master programmes (official PDF)",
+    "url": "https://www.maastrichtuniversity.nl/file/um-hhpstudieprogrammas-2027-2028pdf",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed",
+    "notes": "Programme-specific whitelist and specialisations for 2027/28; do not reuse for other cycles or Brightlands/Global Studies."
+  },
+  {
+    "id": "src_bristol_think_big_funding_2027",
+    "country": "United Kingdom",
+    "source_type": "official_university_website",
+    "title": "University of Bristol — International Scholarships 2027 main Think Big award amounts",
+    "url": "https://www.bristol.ac.uk/international/fees-finance/scholarships/",
+    "verified_at": "2026-12-10",
+    "status": "official_source_reviewed_partial",
+    "notes": "Main Think Big undergraduate 2027 awards GBP 6500/13000 up to 4 years; postgraduate 3000/6500/13000/26000 first year only, fee discount rather than cash. Other named subject awards are separate. Award outcome not guaranteed."
+  },
+  {
+    "id": "src_oxford_standard_scholarship_terms_2027_28",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Oxford — Standard scholarship selection terms (2027–28)",
+    "url": "https://www.ox.ac.uk/admissions/graduate/fees-and-funding/fees-funding-and-scholarship-search/standard-scholarship-selection-terms",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "General scholarship award-selection conditions (offer, waitlist, deferred offer) unless otherwise stated; NOT automatically a Clarendon initial applicant eligibility rule. Reviewed 2026-12-11."
+  },
+  {
+    "id": "src_oxford_graduate_course_deadlines_2027_28",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "Oxford Graduate Application Guide — When to apply and deadlines (2027/28)",
+    "url": "https://www.ox.ac.uk/admissions/graduate/application-guide/starting-your-application/when-to-apply",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Official general course deadline guidance confirms per-course variation, March-or-later deadline not normally eligible for general Oxford scholarship consideration; this page is not proof of any individual 2027/28 course deadline."
+  },
+  {
+    "id": "src_oxford_dphil_computer_science_2027_28",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Oxford — DPhil in Computer Science (2027/28 entry)",
+    "url": "https://www.ox.ac.uk/admissions/graduate/courses/dphil-computer-science",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "2027/28 course route RD_CN1; scholarship funding cutoff 2026-12-02 12:00 UK local time. March 2, 2027 is a later general application deadline, NOT the Oxford scholarship funding deadline. Course admission requirements are separate from initial Clarendon scheme eligibility."
+  },
+  {
+    "id": "src_oxford_msc_advanced_computer_science_2027_28",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Oxford — MSc in Advanced Computer Science (2027/28 entry)",
+    "url": "https://www.ox.ac.uk/admissions/graduate/courses/msc-advanced-computer-science",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "2027/28 course route TM_MF1; scholarship funding cutoff 2027-01-06 12:00 UK local time. The January 6 2027 application deadline is both the funding and final deadline displayed for this course. Course admission requirements are separate from initial Clarendon scheme eligibility."
+  },
+  {
+    "id": "src_oxford_christ_church_clarendon_2027_28",
+    "country": "United Kingdom",
+    "source_type": "official_provider_or_government_listing",
+    "title": "University of Oxford — Christ Church graduate funding and Clarendon, 2027/28",
+    "url": "https://www.chch.ox.ac.uk/college/graduate/fees-scholarships-and-funding",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "2027/28 entry: official Oxford college confirms that applications received by the relevant December/January course deadline receive automatic Clarendon consideration; lists eight Clarendon partnership scholarships. College partnership award restrictions do NOT apply globally to Clarendon eligibility."
+  },
+  {
+    "id": "src_oxford_msc_social_data_science_2027_28",
+    "country": "United Kingdom",
+    "source_type": "official_university_website",
+    "title": "University of Oxford — MSc in Social Data Science (2027/28 entry)",
+    "url": "https://www.ox.ac.uk/admissions/graduate/courses/msc-social-data-science",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Official 2027/28 full-time MSc in Social Data Science route TM_FB1; final January application deadline 2027-01-07 at 12:00 UK time; course page confirms scholarship consideration for applications received by January deadline. Course admission and final award are separate; source is NOT universal Clarendon coverage."
+  },
+  {
+    "id": "src_oxford_dphil_information_communication_social_sciences_2027_28",
+    "country": "United Kingdom",
+    "source_type": "official_university_website",
+    "title": "University of Oxford — DPhil in Information, Communication and the Social Sciences (2027/28 entry)",
+    "url": "https://www.ox.ac.uk/admissions/graduate/courses/dphil-information-communication-social-sciences",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Official 2027/28 full-time DPhil in Information, Communication and the Social Sciences route RD_SJ1; final January application deadline 2027-01-07 at 12:00 UK time; course page confirms scholarship consideration for applications received by January deadline. Course admission and final award are separate; source is NOT universal Clarendon coverage."
+  },
+  {
+    "id": "src_nus_computing_phd_cs_2026",
+    "country": "Singapore",
+    "source_type": "official_university_website",
+    "title": "NUS Computing PhD Computer Science official programme",
+    "url": "https://www.comp.nus.edu.sg/programmes/pg/phdcs/",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Official School of Computing full-time PhD Computer Science research programme; admission and QE outcomes are distinct."
+  },
+  {
+    "id": "src_nus_computing_phd_is_2026",
+    "country": "Singapore",
+    "source_type": "official_university_website",
+    "title": "NUS Computing PhD Information Systems official programme",
+    "url": "https://www.comp.nus.edu.sg/programmes/pg/phdis/",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Official NUS Computing PhD by Research in Information Systems; research scope includes data mining, design science and IS; no universal AI inference."
+  },
+  {
+    "id": "src_nus_computing_phd_admission_2026",
+    "country": "Singapore",
+    "source_type": "official_university_website",
+    "title": "NUS Computing PhD by Research admission requirements",
+    "url": "https://www.comp.nus.edu.sg/programmes/pg/phdis/admissions/",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Research admission normal minimum good relevant degree; research scholarship applicant requires at least 2nd Class Upper Honours or equivalent in computing or related discipline, with equivalence independently assessed."
+  },
+  {
+    "id": "src_nus_computing_phd_research_scholarship_2026",
+    "country": "Singapore",
+    "source_type": "official_university_website",
+    "title": "NUS Computing Research Scholarship for full-time PhD",
+    "url": "https://www.comp.nus.edu.sg/programmes/pg/phdcs/scholarships/",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "School Research Scholarship on competitive basis for full-time PhD research; stipend and tuition subsidy if awarded; not a scholarship award or admission guarantee."
+  },
+  {
+    "id": "src_nus_computing_phd_applications_2026",
+    "country": "Singapore",
+    "source_type": "official_university_website",
+    "title": "NUS Computing PhD research application dates",
+    "url": "https://www.comp.nus.edu.sg/programmes/pg/phdcs/application/",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Two PhD research intakes annually, August 15 Dec prior calendar year and January 15 June prior year; current-cycle application procedure and exact route must be checked."
+  },
+  {
+    "id": "src_asean_2026_charter_member_states",
+    "country": "ASEAN",
+    "source_type": "official_intergovernmental_document",
+    "title": "ASEAN Charter reprint 2026 – Member States including Timor-Leste",
+    "url": "https://timor-leste.gov.tl/wp-content/uploads/2026/12/33rd-Reprint-The-ASEAN-Charter-28092026-ready-to-print2.pdf",
+    "verified_at": "2026-12-11",
+    "status": "official_source_reviewed",
+    "notes": "Membership enumeration and 2025-10-26 Timor-Leste accession only; NUS-specific scholarship rules from src_nus_asean."
+  },
+  {
+    "id": "src_monash_it_phd_0190_2027",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Doctor of Philosophy – Information Technology (0190) official course description",
+    "url": "https://www.monash.edu/study/courses/find-a-course/information-technology-0190",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Verified course identity and PhD level only; this does not establish admission, scholarship eligibility, or awards. Study mode/campus choices require exact route confirmation."
+  },
+  {
+    "id": "src_melbourne_engineering_it_phd_2027",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Doctor of Philosophy – Engineering and IT official course description",
+    "url": "https://study.unimelb.edu.au/find/courses/graduate/doctor-of-philosophy-engineering-and-it",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Verified course identity and PhD level only; this does not establish admission, scholarship eligibility, or awards. Study mode/campus choices require exact route confirmation."
+  },
+  {
+    "id": "src_monash_it_mphil_3337_2027",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Master of Philosophy – Information Technology (3337) official course page",
+    "url": "https://www.monash.edu/study/courses/find-a-course/information-technology-3337?international=true",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "program_id": "monash_it_mphil_3337_2027",
+    "notes": "Course identity, research degree and published mode reviewed; admission and scholarship award not established."
+  },
+  {
+    "id": "src_melbourne_engineering_it_mphil_2027",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Master of Philosophy – Engineering and IT official course page",
+    "url": "https://study.unimelb.edu.au/find/courses/graduate/master-of-philosophy-engineering-and-it/fees",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "program_id": "melbourne_engineering_it_mphil_2027",
+    "notes": "Course identity, research degree and published mode reviewed; admission and scholarship award not established."
+  },
+  {
+    "id": "src_melbourne_feit_phd_2027_rounds",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Melbourne FEIT PhD scholarship rounds",
+    "url": "https://study.unimelb.edu.au/find/courses/graduate/doctor-of-philosophy-engineering-and-it/fees/",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Four explicitly published rounds for 2027 commencement; complete admission applications by closing dates; not an award decision.",
+    "program_id": "melbourne_engineering_it_phd_2027"
+  },
+  {
+    "id": "src_melbourne_faculty_reconsideration",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Melbourne graduate research faculty reconsideration",
+    "url": "https://scholarships.unimelb.edu.au/graduate-research-scholarship-applications-deferring-and-current-candidates",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "FEIT does not consider current/deferred students for new scholarships; other faculties differ."
+  },
+  {
+    "id": "src_monash_rtp_procedure_review_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash RTP Scholarship Procedure",
+    "url": "https://publicpolicydms.monash.edu/Monash/documents/1935809",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Sections 2.6 and 3.1–3.6: separate tuition award restrictions and competitive priorities, not a blanket MGS exclusion."
+  },
+  {
+    "id": "src_melbourne_grs_terms_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Melbourne Graduate Research Scholarship terms and conditions",
+    "url": "https://gradresearch.unimelb.edu.au/scholarships/graduate-research-scholarship-terms-and-conditions",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Current version reviewed December 2026; benefits, duration, deferral and concurrent awards; not historical 2026 version."
+  },
+  {
+    "id": "src_monash_graduate_research_elp_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash Graduate Research English language proficiency requirements for admission",
+    "url": "https://www.monash.edu/graduate-research/study/apply/english-language-proficiency-requirements-for-admission",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Faculty of IT IELTS, TOEFL, PTE Academic and C1 Advanced scores; approved centre and <2 years validity at commencement; alternatives and formal verification remain separate. Faculty IT explicitly accepts IELTS One Skill Retake Academic; ELP evidence required at application, test validity at commencement."
+  },
+  {
+    "id": "src_monash_graduate_research_academic_entry_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash Graduate Research Academic entry requirements",
+    "url": "https://www.monash.edu/graduate-research/study/apply/admission-criteria",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Standard PhD and research masters academic qualification pathways; GRC equivalence is not inferred. IT course listings link to graduate research admission criteria."
+  },
+  {
+    "id": "src_monash_joint_awards_home_institution_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash Joint research awards",
+    "url": "https://www.monash.edu/graduate-research/programs-industry/research-degrees/joint-research-awards",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Home institution supplies centrally allocated scholarship route; specific partner agreements and admissions are separate."
+  },
+  {
+    "id": "src_monash_research_application_rounds_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash Graduate Research Applying with us",
+    "url": "https://www.monash.edu/graduate-research/study/apply",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Section 3: international R1 1 September to 28 February 2027; enrolment July–December 2027. Recurring R3 and domestic rounds are published without explicit 2027 dates."
+  },
+  {
+    "id": "src_monash_research_admissions_procedure_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash Graduate Research Admissions Procedure",
+    "url": "https://publicpolicydms.monash.edu/Monash/documents/2723244",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Clauses 1.1–1.13, 2–4: academic, research capacity, course-specific and partner requirements, English and discretionary recognition; transfer and readmission separate."
+  },
+  {
+    "id": "src_ielts_osr_report_20261212",
+    "country": "International",
+    "source_type": "official_test_provider_website",
+    "title": "IELTS One Skill Retake — verifying results",
+    "url": "https://ielts.org/organisations/ielts-for-organisations/verifying-ielts-results/one-skill-retake",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Updated test report includes retaken skill and remaining original skills; top date is original four-skill test date, retake date separately recorded."
+  },
+  {
+    "id": "src_monash_it_research_application_20261212",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash Faculty of Information Technology — How to apply for a graduate research degree",
+    "url": "https://www.monash.edu/it/research/graduate-research/apply",
+    "verified_at": "2026-12-12",
+    "status": "official_source_reviewed",
+    "notes": "Central admission requirements and rounds; project/supervisor identification, mandatory research proposal, faculty assessment of research potential, project fit and supervision capacity; preparation not automatic scholarship exclusion."
   }
 ]

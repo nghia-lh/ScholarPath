@@ -1,0 +1,320 @@
+{
+  "scholarship_id": "fulbright_vietnamese_student_program",
+  "application_cycle": "2027-2028",
+  "source_url": "https://www.moj.gov.vn/qt/thongbao/Lists/ThongBao/Attachments/3066/H%E1%BB%8Dc%20b%E1%BB%95ng%20Fulbright%202026-F.pdf",
+  "source_origin": "US Mission Vietnam Fulbright program announcement and checklist, hosted by Vietnam Ministry of Justice",
+  "reviewed_on": "2026-12-07",
+  "status": "cycle_2027_2028_primary_source_extraction_reviewed_not_automation_ready",
+  "rule_scopes": {
+    "core_eligibility": [
+      {
+        "id": "citizenship_residence",
+        "kind": "mandatory",
+        "statement": "Vietnamese citizen; no dual citizenship; reside in Vietnam throughout application",
+        "locator": "Page 1 > TIÊU CHÍ DỰ TUYỂN, item 1",
+        "automation": "pending_profile_and_exception_schema",
+        "source_ids": [
+          "mission_announcement_checklist_2027",
+          "moj_notice_265_2026"
+        ]
+      },
+      {
+        "id": "bachelor_completed",
+        "kind": "mandatory",
+        "statement": "University undergraduate degree completed",
+        "locator": "Page 1 > TIÊU CHÍ DỰ TUYỂN, item 2",
+        "automation": "pending_degree_completion_evidence",
+        "source_ids": [
+          "mission_announcement_checklist_2027",
+          "moj_notice_265_2026"
+        ]
+      },
+      {
+        "id": "experience_after_degree",
+        "kind": "mandatory",
+        "statement": "At least two years of work experience after undergraduate graduation by application time; no blanket field-related requirement in this criterion",
+        "locator": "Page 1 > TIÊU CHÍ DỰ TUYỂN, item 3",
+        "automation": "pending_validate_existing_work_resolver",
+        "source_ids": [
+          "mission_announcement_checklist_2027",
+          "moj_notice_265_2026"
+        ]
+      },
+      {
+        "id": "language_any_of",
+        "kind": "mandatory_any_of",
+        "statement": "TOEFL iBT >=80 OR IELTS >=6.5 OR TOEFL Essentials >=8.5 OR Duolingo >=110; test report must be valid",
+        "locator": "Page 1 > TIÊU CHÍ DỰ TUYỂN item 4; checklist > Test Score Report(s)",
+        "automation": "pending_test_version_validity",
+        "source_ids": [
+          "mission_announcement_checklist_2027",
+          "moj_notice_265_2026"
+        ]
+      },
+      {
+        "id": "excluded_fields",
+        "kind": "mandatory_exception",
+        "statement": "Medicine, dentistry and nursing excluded",
+        "locator": "Page 1 > NGÀNH HỌC HỢP LỆ",
+        "automation": "pending_field_taxonomy",
+        "source_ids": [
+          "mission_announcement_checklist_2027",
+          "moj_notice_265_2026"
+        ]
+      }
+    ],
+    "application_documents": [
+      {
+        "id": "application",
+        "kind": "mandatory",
+        "statement": "Complete online application",
+        "locator": "Page 1 > CÁCH THỨC NỘP ĐƠN",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "essays",
+        "kind": "mandatory",
+        "statement": "Study objectives and personal statement essays",
+        "locator": "Page 1 > Complete application; checklist > essays",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "recommendations",
+        "kind": "mandatory",
+        "statement": "Three letters of recommendation",
+        "locator": "Page 1 > Complete application; checklist > recommendations",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "degree_transcripts",
+        "kind": "mandatory",
+        "statement": "Undergraduate and higher diploma(s) and transcript(s), plus translation where required",
+        "locator": "Page 1 > Complete application; checklist > transcripts and diplomas",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "language_score_report",
+        "kind": "mandatory",
+        "statement": "Valid language test score evidence",
+        "locator": "Page 1 > Complete application; checklist > Test Score Report(s)",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "curriculum_vitae",
+        "kind": "mandatory",
+        "statement": "Curriculum vitae / resume",
+        "locator": "Page 1 > Complete application; checklist > Curriculum Vitae/Resume",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "cv_length",
+        "kind": "document_format",
+        "statement": "CV/resume length no more than 4 pages",
+        "locator": "IIE checklist > Curriculum Vitae / Resume",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "translated_academic_records",
+        "kind": "conditional_document",
+        "statement": "Vietnamese transcripts/diplomas require notarized English translation when applying with the listed documents",
+        "locator": "IIE checklist > Transcript(s)/Diploma(s)",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "prior_j_visa_ds2019",
+        "kind": "conditional_document",
+        "statement": "Upload DS-2019 when previously entered US on a J-1/J-2 visa",
+        "locator": "IIE checklist > DS-2019 if applicable",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "recommendation_sources",
+        "kind": "document_format",
+        "statement": "Three recommendation letters via portal; family, relatives or US Mission personnel cannot be recommenders",
+        "locator": "IIE checklist > Recommendation letters",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      }
+    ],
+    "programme_specific": [
+      {
+        "id": "iiE_2018_field_table",
+        "kind": "university_admission_guidance_not_blanket_scholarship_eligibility",
+        "statement": "Field-of-study chart prepared by IIE July 2018 gives common competitive US university admission patterns, not fixed Fulbright selection criteria for all programmes",
+        "locator": "IIE checklist > GENERAL LISTING OF ADMISSION REQUIREMENTS BY FIELD OF STUDY; Prepared July 2018",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "mathematics_2018",
+        "kind": "programme_specific_requires_current_host_verification",
+        "statement": "IIE 2018 Mathematics guidance lists GRE Mathematics Subject Exam and GRE quantitative above 80th percentile; check actual host-program requirement and latest assessment; not a high-school mathematics grade cutoff",
+        "locator": "IIE chart > MATHEMATICS",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "other_fields_2018",
+        "kind": "programme_specific_requires_current_host_verification",
+        "statement": "Other chart rows mention GRE/GMAT, samples, portfolio, faculty advisor, and programme-specific preparation; verify against a concrete host course",
+        "locator": "IIE checklist > FIELD OF STUDY chart",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      }
+    ],
+    "cycle_metadata": [
+      {
+        "id": "deadline",
+        "kind": "application_status_only",
+        "statement": "15 April 2026 at 17:00 Vietnam time, for 2027-2028 competition",
+        "locator": "Page 1 > deadline",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      },
+      {
+        "id": "cycle_scope",
+        "kind": "application_status_only",
+        "statement": "2027-2028 academic cycle; deadline was 15 April 2026 17:00 Vietnam time; do not apply blindly to 2028-2029 cycle",
+        "locator": "US Mission announcement 2027-2028 page 1",
+        "source_ids": [
+          "mission_announcement_checklist_2027"
+        ]
+      }
+    ],
+    "explicit_ineligibility": [
+      {
+        "id": "prior_fulbright_award",
+        "kind": "exclusion",
+        "statement": "Previously received a Fulbright scholarship",
+        "locator": "MOJ Notice 265, section 3.2, exclusions item 1",
+        "source_ids": [
+          "moj_notice_265_2026"
+        ],
+        "automation": "pending_verified_profile_and_date_semantics"
+      },
+      {
+        "id": "living_or_studying_abroad",
+        "kind": "exclusion",
+        "statement": "Currently living or studying in the United States or another foreign country",
+        "locator": "MOJ Notice 265, section 3.2, exclusions item 2",
+        "source_ids": [
+          "moj_notice_265_2026"
+        ],
+        "automation": "pending_verified_profile_and_date_semantics"
+      },
+      {
+        "id": "recent_us_bachelor_or_master",
+        "kind": "exclusion",
+        "statement": "Bachelor or Master degree earned from a US college/university within preceding three years",
+        "locator": "MOJ Notice 265, section 3.2, exclusions item 3",
+        "lookback_years": 3,
+        "source_ids": [
+          "moj_notice_265_2026"
+        ],
+        "automation": "pending_verified_profile_and_date_semantics"
+      },
+      {
+        "id": "mission_staff_and_family",
+        "kind": "exclusion",
+        "statement": "Current staff and spouse/children of staff of US Diplomatic Mission in Vietnam and US Department of State; restriction extends for one year after leaving employment",
+        "locator": "MOJ Notice 265, section 3.2, exclusions item 4",
+        "post_employment_lookback_years": 1,
+        "source_ids": [
+          "moj_notice_265_2026"
+        ],
+        "automation": "pending_verified_profile_and_date_semantics"
+      },
+      {
+        "id": "recent_full_postgraduate_award",
+        "kind": "exclusion",
+        "statement": "Received a full scholarship for postgraduate study from any funding source within past five years",
+        "locator": "MOJ Notice 265, section 3.2, exclusions item 5",
+        "lookback_years": 5,
+        "source_ids": [
+          "moj_notice_265_2026"
+        ],
+        "automation": "pending_verified_profile_and_date_semantics"
+      }
+    ],
+    "funding_scope": [
+      {
+        "id": "coverage",
+        "kind": "scholarship_benefit_not_eligibility",
+        "statement": "Tuition, monthly living stipend, health insurance and return airfare (one outward and one return journey)",
+        "source_ids": [
+          "mission_announcement_checklist_2027",
+          "moj_notice_265_2026"
+        ],
+        "locator": "Announcement introduction; MOJ notice section 4"
+      }
+    ]
+  },
+  "unresolved": [
+    "Source-host checklist verification and exception interpretation for any live rule",
+    "Profile schema: prior Fulbright receipt, residence history, US degrees with date, US mission staff/family relations, prior full postgraduate award",
+    "English test expiry, version and cycle application dates",
+    "Concrete US host university programme admission and field tests",
+    "Separate 2028-2029 primary announcement and application materials for current-cycle advice",
+    "Requirement schema/release signoff with SWI-Prolog and Evidence Gate"
+  ],
+  "mandatory_requirements_exhaustive": false,
+  "eligibility_automation_allowed": false,
+  "review_version": "1c4d16_corrected_v2",
+  "source_documents": [
+    {
+      "id": "mission_announcement_checklist_2027",
+      "url": "https://moj.gov.vn/qt/thongbao/Lists/ThongBao/Attachments/3066/H%E1%BB%8Dc%20b%E1%BB%95ng%20Fulbright%202026-F.pdf",
+      "type": "US_Mission_announcement_and_IIE_application_checklist_republished",
+      "scope": "2027-2028",
+      "locator": "Announcement page 1; application checklist pp 2 onward"
+    },
+    {
+      "id": "moj_notice_265_2026",
+      "url": "https://moj.gov.vn/qt/thongbao/Lists/ThongBao/Attachments/3066/CV%20265_tb%20Hoc%20bong%20Fulbright%202027-2028_da%20ky.pdf",
+      "type": "Vietnam_Ministry_of_Justice_notice_based_on_US_Embassy_announcement",
+      "scope": "2027-2028",
+      "locator": "Pages 1-2; section 3.2 ineligibility list"
+    }
+  ],
+  "funding_provider": "Fulbright Program / United States Government (not Fulbright University Vietnam)",
+  "degree_scope": [
+    "master"
+  ],
+  "destination_country": "United States",
+  "gpa": {
+    "programme_has_explicit_minimum_gpa": false,
+    "detail": "No numerical Fulbright GPA threshold in published 2027-2028 announcement; university admission may separately require grades",
+    "do_not_invent": true
+  },
+  "separate_from_scholarship_eligibility": [
+    "2026-04-15 application deadline",
+    "document readiness",
+    "university-specific admission GRE/GMAT or mathematics subject exam",
+    "portfolio/interview",
+    "funding benefits"
+  ],
+  "current_cycle_note": "A 2028-2029 competition was publicly announced in December 2026; its rules must be independently sourced, not inherited from 2027-2028."
+}

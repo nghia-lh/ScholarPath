@@ -15,6 +15,8 @@ from typing import Any
 ACADEMIC_FIELDS = frozenset({
     "has_completed_degree",
     "completed_subject_credits",
+    "subject_gpa",
+    "course_grade",
 })
 
 
@@ -123,14 +125,146 @@ def resolve_subject_credits(
         total += float(credits)
         matched = True
 
-    if matched:
+    # With an exhaustive transcript the sum is an exact known value,
+    # including zero if no matching completed courses were found.
+    if profile.get("coursework_complete") is True:
         return total
 
-    return (
-        0.0
-        if profile.get("coursework_complete") is True
-        else None
-    )
+    # Without exhaustive records, this sum is only a lower bound.
+    if not matched:
+        return None
+
+    # Only forward a lower bound if it already establishes the outcome
+    # of a monotonic comparison. SWI-Prolog makes the actual decision.
+    expected = rule.get("expected")
+    if (
+        isinstance(expected, bool)
+        or not isinstance(expected, (int, float))
+        or not math.isfinite(expected)
+    ):
+        return None
+
+    operator = rule.get("operator")
+    if operator == "minimum" and total >= expected:
+        return total
+    if operator == "maximum" and total > expected:
+        return total
+    return None
+
+
+def _valid_scale(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        scale = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return scale if math.isfinite(scale) and scale > 0 else None
+
+
+def resolve_course_grade(profile: dict[str, Any], rule: dict[str, Any]) -> float | None:
+    """Return a grade for one exact reviewed course identifier, no conversion.
+
+    This does not match courses by fuzzy names or infer equivalence. The rule
+    must specify the course_id and grading scale from its verified source.
+    An incomplete transcript may prove a recorded mark, but cannot prove that
+    a missing course was not taken.
+    """
+    course_id = rule.get("course_id")
+    scale = _valid_scale(rule.get("scale"))
+    records = profile.get("coursework")
+    if not _nonempty(course_id) or scale is None or not isinstance(records, list):
+        return None
+    seen = set()
+    match = None
+    for record in records:
+        if not isinstance(record, dict) or not _nonempty(record.get("course_id")):
+            return None
+        cid = record["course_id"]
+        if cid in seen:
+            return None
+        seen.add(cid)
+        if cid != course_id:
+            continue
+        grade = record.get("grade")
+        if (record.get("status") != "completed"
+                or _valid_scale(record.get("grade_scale")) != scale
+                or isinstance(grade, bool) or not isinstance(grade, (int, float))
+                or not math.isfinite(grade) or not 0 <= grade <= scale):
+            return None
+        match = float(grade)
+    return match
+
+
+def resolve_subject_gpa(
+    profile: dict[str, Any],
+    rule: dict[str, Any],
+) -> float | None:
+    """Credit-weighted GPA for ONE explicitly named subject, without conversion.
+
+    This is arithmetic on self-reported transcript entries, not eligibility
+    reasoning. The complete-coursework attestation is required because a
+    missing course could change the average in either direction. SWI-Prolog
+    alone compares the resulting number with the verified requirement.
+
+    Each selected course must be completed and contain course_id,
+    subject_code, credit_system, credits, grade, grade_scale. Neither a
+    programme-wide GPA nor a cross-scale conversion is inferred.
+    """
+    subject = rule.get("subject_code")
+    credit_system = rule.get("credit_system")
+    scale = rule.get("scale")
+    records = profile.get("coursework")
+    if (
+        not _nonempty(subject)
+        or not _nonempty(credit_system)
+        or _valid_scale(scale) is None
+        or rule.get("calculation_method") != "credit_weighted_mean"
+        or profile.get("coursework_complete") is not True
+        or not isinstance(records, list)
+    ):
+        return None
+
+    max_grade = _valid_scale(scale)
+    if max_grade is None:
+        return None
+
+    seen: set[str] = set()
+    weighted_grade = 0.0
+    total_credits = 0.0
+    for record in records:
+        if not isinstance(record, dict):
+            return None
+        course_id = record.get("course_id")
+        if not _nonempty(course_id) or course_id in seen:
+            return None
+        seen.add(course_id)
+        if not _nonempty(record.get("subject_code")):
+            return None
+        if record["subject_code"] != subject:
+            continue
+        if (
+            record.get("status") != "completed"
+            or record.get("credit_system") != credit_system
+            or _valid_scale(record.get("grade_scale")) != max_grade
+        ):
+            return None
+        credits = record.get("credits")
+        grade = record.get("grade")
+        if (
+            isinstance(credits, bool) or isinstance(grade, bool)
+            or not isinstance(credits, (int, float))
+            or not isinstance(grade, (int, float))
+            or not math.isfinite(credits) or not math.isfinite(grade)
+            or credits <= 0 or not 0 <= grade <= max_grade
+        ):
+            return None
+        total_credits += float(credits)
+        weighted_grade += float(credits) * float(grade)
+
+    if total_credits == 0:
+        return None
+    return weighted_grade / total_credits
 
 
 def resolve_academic_value(
@@ -146,6 +280,12 @@ def resolve_academic_value(
 
     if field == "completed_subject_credits":
         return resolve_subject_credits(profile, rule)
+
+    if field == "subject_gpa":
+        return resolve_subject_gpa(profile, rule)
+
+    if field == "course_grade":
+        return resolve_course_grade(profile, rule)
 
     raise ValueError(
         f"Unsupported academic profile field: {field}"

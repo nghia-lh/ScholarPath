@@ -33,7 +33,12 @@ def test_what_if_does_not_mutate_profile():
     data=result.json()
     assert data['profile']['ielts']==7.0
     assert data['what_if']['profile_persisted'] is False
-    assert any(x['program_id']=='demo_cs_msc' for x in data['what_if']['differences'])
+    # No Python inference is allowed when SWI-Prolog is absent.
+    from shutil import which
+    if which('swipl'):
+        assert any(x['program_id']=='demo_cs_msc' for x in data['what_if']['differences'])
+    else:
+        assert data['what_if']['differences'] == []
 
 def test_catalog_is_marked_synthetic():
     response=CLIENT.get('/api/catalog')

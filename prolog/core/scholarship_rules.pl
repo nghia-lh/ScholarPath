@@ -36,14 +36,30 @@ missing_value(unknown).
 missing_value(null).
 missing_value(@(null)).
 missing_value("").
+missing_value("unknown").
+missing_value("null").
+missing_value("not_provided").
+
+% A malformed rule definition must not become a conclusive verdict.
+% A nonempty set of eligible values must be made of known scalar values.
+valid_policy_scalar(Value) :-
+    nonvar(Value),
+    \+ missing_value(Value),
+    \+ is_list(Value),
+    \+ is_dict(Value).
+
+valid_allowed_values(Allowed) :-
+    is_list(Allowed),
+    Allowed = [_|_],
+    maplist(valid_policy_scalar, Allowed).
 
 
 % ------------------------------------------------------------
 % 2. Atomic requirements - backward compatible API
 % ------------------------------------------------------------
 
-check_requirement(equals(_), Actual, unknown) :-
-    missing_value(Actual), !.
+check_requirement(equals(Expected), Actual, unknown) :-
+    (\+ valid_policy_scalar(Expected) ; \+ valid_policy_scalar(Actual)), !.
 
 check_requirement(equals(Expected), Actual, satisfied) :-
     Actual == Expected, !.
@@ -83,15 +99,15 @@ check_requirement(maximum(Max), Actual, violated) :-
 check_requirement(maximum(_), _, unknown).
 
 
-check_requirement(one_of(_), Actual, unknown) :-
-    missing_value(Actual), !.
+check_requirement(one_of(Allowed), Actual, unknown) :-
+    (\+ valid_allowed_values(Allowed) ; \+ valid_policy_scalar(Actual)), !.
 
 check_requirement(one_of(Allowed), Actual, satisfied) :-
-    is_list(Allowed),
+    valid_allowed_values(Allowed),
     memberchk(Actual, Allowed), !.
 
 check_requirement(one_of(Allowed), _, violated) :-
-    is_list(Allowed), !.
+    valid_allowed_values(Allowed), !.
 
 check_requirement(one_of(_), _, unknown).
 
@@ -145,7 +161,7 @@ at_least_status(K, Statuses, unknown) :-
     (
         \+ integer(K)
     ;
-        K < 0
+        K =< 0
     ;
         Statuses == []
     ),
@@ -164,6 +180,21 @@ at_least_status(K, Statuses, violated) :-
     PassCount + UnknownCount < K, !.
 
 at_least_status(_, _, unknown).
+
+
+% ------------------------------------------------------------
+% 4b. Conditional requirement (scoped programme/field conditions)
+%
+% If the scope is true, the requirement status governs.
+% If the scope is false, the requirement is logically satisfied
+% because it is NOT APPLICABLE, explicitly recorded in explanation.
+% If the scope is unknown, always UNKNOWN (fail closed).
+% Python does not evaluate this applicability predicate.
+% ------------------------------------------------------------
+
+conditional_status(satisfied, RequirementStatus, RequirementStatus, "applies").
+conditional_status(violated, _, satisfied, "not_applicable").
+conditional_status(unknown, _, unknown, "unknown").
 
 
 % ------------------------------------------------------------
@@ -280,6 +311,38 @@ evaluate_expression(Profile, Expr, Result) :-
     Result = _{
         status: Text,
         expression: Expr,
+        children: Children
+    }.
+
+
+evaluate_expression(Profile, Expr, Result) :-
+    is_dict(Expr),
+    get_dict(kind, Expr, "conditional"),
+    !,
+    (
+        get_dict(condition, Expr, ConditionExpr),
+        get_dict(requirement, Expr, RequirementExpr),
+        is_dict(ConditionExpr),
+        is_dict(RequirementExpr)
+    ->
+        evaluate_expression(Profile, ConditionExpr, ConditionResult),
+        evaluate_expression(Profile, RequirementExpr, RequirementResult),
+        child_status(ConditionResult, ConditionStatus),
+        child_status(RequirementResult, RequirementStatus),
+        conditional_status(
+            ConditionStatus, RequirementStatus, Status, Applicability
+        ),
+        Children = [ConditionResult, RequirementResult]
+    ;
+        Status = unknown,
+        Applicability = "unknown",
+        Children = []
+    ),
+    status_string(Status, Text),
+    Result = _{
+        status: Text,
+        expression: Expr,
+        applicability: Applicability,
         children: Children
     }.
 

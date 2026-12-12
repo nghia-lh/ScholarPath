@@ -1,27 +1,27 @@
 
 """
-ScholarPath API — Version 0.2.0
+ScholarPath API - Version 0.2.0
 
 Rule-based Study Abroad Decision Support System
-using SWI-Prolog.
+powered by SWI-Prolog.
 
 Features:
 - Synthetic opportunity catalog and what-if analysis
-- Verified university program catalog
-- Verified scholarship catalog
-- Evidence sources
-- Program-scholarship funding relationships
+- Verified university and scholarship catalog
+- Evidence sources and funding relationships
 - SWI-Prolog requirement evaluation
-- Student profile eligibility evaluation
+- Evidence-gated profile eligibility evaluation
 - German grade conversion
-- Academic fields catalog (Module 10)
+- Academic fields catalog
 
-Notes:
-- Synthetic demonstration data and verified catalog data
-  are maintained separately.
-- Discovery results do not establish eligibility.
-- An eligibility assessment does not guarantee
-  university admission or scholarship funding.
+Scope:
+- Evaluate documented admission and scholarship requirements
+- Do not use deadlines or current application status
+  as eligibility criteria
+- Discovery does not establish eligibility
+- Eligibility does not guarantee admission or funding
+
+SWI-Prolog remains the authoritative reasoning engine.
 """
 
 from __future__ import annotations
@@ -31,7 +31,6 @@ from shutil import which
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-
 
 # ==========================================================
 # 1. INTERNAL MODULES
@@ -63,14 +62,23 @@ from .scholarship_matching import (
     get_program_funding_coverage,
 )
 
-# Prolog reasoning and profile evaluation
-from .scholarship_prolog_bridge import check_with_prolog
-from .profile_evaluator import evaluate_profile
+# SWI-Prolog atomic requirement checking
+from .scholarship_prolog_bridge import (
+    check_with_prolog,
+)
+
+# NEW: Mandatory evidence-gated eligibility service
+from .verified_evaluation_service import (
+    evaluate_documented_by_id,
+)
 
 # German GPA conversion
-from .grade_conversion import convert_to_german_grade
+from .scholarship_gpa_reference import router as scholarship_gpa_reference_router
+from .grade_conversion import (
+    convert_to_german_grade,
+)
 
-# Module 10 — Academic Fields
+# Module 10 - Academic Fields
 from .academic_fields import (
     router as academic_fields_router,
 )
@@ -84,11 +92,13 @@ app = FastAPI(
     title="ScholarPath API",
     version="0.2.0",
     description=(
-        "Rule-based study abroad decision support system "
-        "powered by SWI-Prolog. The API provides synthetic "
-        "demonstration data, a separate verified catalog, "
-        "and evidence-based eligibility evaluation. "
-        "Results are not admissions advice."
+        "Prolog-based Study Abroad Decision Support System. "
+        "ScholarPath evaluates documented university admission "
+        "and scholarship requirements using SWI-Prolog. "
+        "Verified eligibility requests must pass evidence "
+        "verification before reaching the inference engine. "
+        "ScholarPath does not check live application availability "
+        "or guarantee admission or scholarship awards."
     ),
 )
 
@@ -97,18 +107,13 @@ app = FastAPI(
 # 3. CORS CONFIGURATION
 # ==========================================================
 
-# Development configuration for React/Vite.
+# Local development configuration for React/Vite.
 #
-# Vite normally starts at http://localhost:5173.
-# If another Vite process occupies that port, it may
-# automatically switch to 5174, 5175, 5176, etc.
-#
-# Allow localhost and 127.0.0.1 on dynamic ports so
-# frontend requests do not fail because of port changes.
+# Vite may use 5173, 5174, 5175, etc.
 #
 # IMPORTANT:
-# This policy is intended for LOCAL DEVELOPMENT ONLY.
-# Use explicit trusted origins in production.
+# This permissive localhost rule is intended only for
+# local development. Use explicit origins in production.
 
 app.add_middleware(
     CORSMiddleware,
@@ -126,17 +131,11 @@ app.add_middleware(
 # 4. ROUTER REGISTRATION
 # ==========================================================
 
-# Module 10 — Academic Fields:
-#
+# Module 10:
 # GET /api/academic-fields
-#
-# Returns the field taxonomy and discovery terms
-# used by the React frontend.
-#
-# The academic field catalog supports discovery.
-# It does not itself establish admission eligibility.
 
 app.include_router(academic_fields_router)
+app.include_router(scholarship_gpa_reference_router)
 
 
 # ==========================================================
@@ -144,14 +143,10 @@ app.include_router(academic_fields_router)
 # ==========================================================
 
 class GermanGradeRequest(BaseModel):
-    """
-    Input for preliminary German grade conversion.
-    """
+    """Input for preliminary German grade conversion."""
 
     student_grade: float
-
     maximum_grade: float = Field(gt=0)
-
     minimum_passing_grade: float
 
 
@@ -163,10 +158,9 @@ def catalog():
     """
     Load the synthetic demonstration catalog.
 
-    This catalog is separate from the verified
-    university program and scholarship datasets.
+    Synthetic data remains separate from the
+    documented university and scholarship catalogs.
     """
-
     return load_catalog()
 
 
@@ -180,11 +174,10 @@ def catalog():
 )
 def health():
     """
-    Check whether FastAPI is running and whether
-    the SWI-Prolog executable is available.
+    Check API status and SWI-Prolog availability.
 
-    This does not verify that every Prolog rule
-    or backend integration is functioning.
+    This does not verify all Prolog rules or
+    the complete application workflow.
     """
 
     return {
@@ -203,9 +196,7 @@ def health():
     tags=["Synthetic Catalog"],
 )
 def get_catalog():
-    """
-    Return the synthetic demonstration dataset.
-    """
+    """Return synthetic demonstration data."""
 
     return catalog()
 
@@ -224,8 +215,8 @@ def discover_opportunities(
     """
     Search synthetic enrollment and funding options.
 
-    A search match is not a determination
-    of admission or scholarship eligibility.
+    A discovery match does not establish admission
+    or scholarship eligibility.
     """
 
     allowed_opportunity_types = {
@@ -237,6 +228,7 @@ def discover_opportunities(
     allowed_degree_levels = {
         "bachelor",
         "master",
+        "research_master",
         "phd",
     }
 
@@ -282,10 +274,7 @@ def discover_opportunities(
     tags=["Synthetic Catalog"],
 )
 def opportunities_summary():
-    """
-    Return summary information for
-    synthetic opportunities.
-    """
+    """Return synthetic catalog statistics."""
 
     return catalog_summary(catalog())
 
@@ -298,9 +287,7 @@ def opportunity_detail(
     opportunity_type: str,
     opportunity_id: str,
 ):
-    """
-    Retrieve one synthetic opportunity.
-    """
+    """Retrieve one synthetic opportunity."""
 
     item = get_opportunity(
         catalog(),
@@ -329,16 +316,18 @@ def analyze(body: AnalysisRequest):
     """
     Evaluate synthetic program and scholarship options.
 
-    Supports hypothetical what-if scenarios.
+    Supports hypothetical What-if scenarios.
 
-    Changes are evaluated in memory and are
-    not persisted to a database.
+    Changes are evaluated in memory and are not
+    persisted to a database.
+
+    This endpoint is for synthetic demonstrations,
+    not verified scholarship eligibility.
     """
 
     db = catalog()
 
     profile = body.profile.model_dump()
-
     weights = body.weights.model_dump()
 
     current = ranked_options(
@@ -359,21 +348,18 @@ def analyze(body: AnalysisRequest):
         return response
 
     # ------------------------------------------------------
-    # What-if scenario validation
+    # 1. Validate hypothetical changes
     # ------------------------------------------------------
 
     try:
-        # Create a new profile with hypothetical changes.
-        # Do not modify the original profile object.
-
         updated_data = {
             **profile,
             **body.changes,
         }
 
-        validated = type(body.profile).model_validate(
-            updated_data
-        )
+        validated = type(
+            body.profile
+        ).model_validate(updated_data)
 
     except Exception as exc:
         raise HTTPException(
@@ -384,7 +370,7 @@ def analyze(body: AnalysisRequest):
     amended_profile = validated.model_dump()
 
     # ------------------------------------------------------
-    # Re-evaluate the hypothetical student profile
+    # 2. Re-evaluate with hypothetical profile
     # ------------------------------------------------------
 
     next_options = ranked_options(
@@ -396,7 +382,7 @@ def analyze(body: AnalysisRequest):
     )
 
     # ------------------------------------------------------
-    # Compare before and after results
+    # 3. Compare previous and new results
     # ------------------------------------------------------
 
     status_before = {
@@ -426,14 +412,12 @@ def analyze(body: AnalysisRequest):
         )
 
         if before != after:
-            differences.append(
-                {
-                    "program_id": item["program_id"],
-                    "scholarship_id": item["scholarship_id"],
-                    "before": before,
-                    "after": after,
-                }
-            )
+            differences.append({
+                "program_id": item["program_id"],
+                "scholarship_id": item["scholarship_id"],
+                "before": before,
+                "after": after,
+            })
 
     response["what_if"] = {
         "changes": body.changes,
@@ -459,8 +443,8 @@ def parse_text(payload: dict):
 
     This endpoint intentionally returns HTTP 501.
 
-    ScholarPath does not currently rely on an
-    external LLM or paid AI API.
+    LLM/NLU integration will be implemented later.
+    It must never override SWI-Prolog eligibility.
     """
 
     raise HTTPException(
@@ -484,32 +468,60 @@ def verified_programs(
     countries: str | None = None,
     degree_level: str | None = None,
     field: str | None = None,
+    q: str | None = None,
 ):
     """
-    Search university programs in the verified catalog.
+    Discover university programs.
 
-    Parameters:
-    - countries: optional country filter
-    - degree_level: optional degree filter
-    - field: optional academic field filter
-
-    A program being listed does not establish
-    that a student meets its admission criteria.
-
-    The existing verified catalog service performs
-    the actual filtering.
+    Discovery is independent of application deadlines
+    and does not establish admission eligibility.
     """
 
     programs = search_verified_programs(
         countries=countries,
         degree_level=degree_level,
         field=field,
+        q=q,
     )
 
     return {
         "total": len(programs),
         "programs": programs,
     }
+
+
+class ProgrammeFitRequest(BaseModel):
+    programme_id: str
+    target_field: str
+
+
+@app.post("/api/verified/programme-field-fit", tags=["Verified Programs"])
+def verified_programme_field_fit(payload: ProgrammeFitRequest):
+    """SWI-Prolog discovery fit; NEVER an admission or scholarship verdict."""
+    from .programme_field_fit import assess_programme_field_fit, ProgrammeFitInputError
+    try:
+        return assess_programme_field_fit(payload.programme_id, payload.target_field)
+    except ProgrammeFitInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (RuntimeError, OSError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Prolog field-fit service unavailable") from exc
+
+
+@app.get("/api/verified/programme-field-matches", tags=["Verified Programs"])
+def verified_programme_field_matches(
+    target_field: str | None = None,
+    degree_level: str | None = None,
+    only_matches: bool = False,
+    study_mode: str | None = None,
+):
+    """Real catalogue shortlist: Prolog field fit, sourced study-mode options."""
+    from .programme_field_fit import assess_programme_field_matches, ProgrammeFitInputError
+    try:
+        return assess_programme_field_matches(target_field, degree_level=degree_level, only_matches=only_matches, study_mode=study_mode)
+    except ProgrammeFitInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (RuntimeError, OSError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Prolog field-fit service unavailable") from exc
 
 
 # ==========================================================
@@ -525,21 +537,15 @@ def verified_scholarships(
     degree_level: str | None = None,
     funding_type: str | None = None,
     q: str | None = None,
+    scope: str = "all",
 ):
     """
-    Search scholarships in the verified catalog.
+    Discover documented scholarships.
 
-    Parameters:
-    - countries: optional country filter
-    - degree_level: optional degree filter
-    - funding_type: optional funding category
-    - q: optional search query
+    Discovery is independent of deadlines.
 
-    Scholarship eligibility and university
-    program eligibility are separate assessments.
-
-    A scholarship existing in the catalog does not
-    establish that the student will receive funding.
+    Scholarship eligibility and university admission
+    eligibility are separate decisions.
     """
 
     scholarships = search_verified_scholarships(
@@ -547,6 +553,7 @@ def verified_scholarships(
         degree_level=degree_level,
         funding_type=funding_type,
         q=q,
+        scope=scope,
     )
 
     return {
@@ -565,12 +572,10 @@ def verified_scholarships(
 )
 def verified_sources():
     """
-    Return evidence sources recorded
-    in the verified catalog.
+    Return recorded evidence sources.
 
-    Source records should be used to explain
-    where admission and scholarship conditions
-    originate.
+    A source being present in the registry does not
+    automatically verify every eligibility rule.
     """
 
     sources = get_verified_sources()
@@ -594,8 +599,7 @@ def program_scholarships(program_id: str):
     Find recorded scholarship relationships
     for a selected university program.
 
-    Scholarships and university admissions
-    remain separate eligibility assessments.
+    This does not establish confirmed funding.
     """
 
     try:
@@ -616,11 +620,10 @@ def program_scholarships(program_id: str):
 )
 def program_funding_coverage(program_id: str):
     """
-    Return available program funding
-    coverage information.
+    Return recorded program funding coverage.
 
-    Missing coverage must not be interpreted
-    as confirmed funding.
+    Unknown coverage must not be presented
+    as confirmed financial support.
     """
 
     try:
@@ -645,20 +648,13 @@ def program_funding_coverage(program_id: str):
 )
 def prolog_check_requirement(payload: dict):
     """
-    Evaluate an individual requirement through SWI-Prolog.
+    Check one requirement using SWI-Prolog.
 
-    Example request body:
+    This is a generic logical demonstration endpoint.
 
-    {
-        "operator": "minimum",
-        "expected": 3.0,
-        "actual": 3.6
-    }
-
-    The Prolog bridge performs the actual logical check.
-
-    Supported operators are determined by the
-    existing scholarship_prolog_bridge implementation.
+    It is NOT the verified scholarship eligibility
+    endpoint and does not bypass the evidence gate
+    for documented catalog assessments.
     """
 
     try:
@@ -691,41 +687,32 @@ def prolog_check_requirement(payload: dict):
 )
 def verified_evaluate_profile(payload: dict):
     """
-    Evaluate a student profile against supported,
-    verified program and scholarship requirements.
+    Evaluate a student profile against documented
+    admission and scholarship requirements.
 
-    Main student profile fields:
-    - nationality
-    - degree_level
-    - gpa
-    - gpa_scale
-    - ielts
-    - budget_usd
+    REQUIRED WORKFLOW:
 
-    Module 10 student profile fields:
-    - previous_field_of_study
-    - target_field_of_study
+        FastAPI
+            -> Verified Evaluation Service
+            -> Evidence Audit
+            -> Unified SWI-Prolog
 
-    Optional research information:
-    - research_papers
-    - research_experiences
-    - research_proposal
+    If evidence is incomplete or unreviewed,
+    the target returns UNKNOWN.
 
-    Optional evaluation targets:
-    - program_id
-    - scholarship_id
+    Applicant data is not allowed to create or
+    override the verified eligibility rules.
 
-    The React frontend can invoke this endpoint
-    separately for multiple university programs
-    and scholarships.
+    Scope:
+        Documented requirements only.
+        No live deadline or availability checking.
 
-    The existing evaluator performs the actual
-    rule-based eligibility assessment.
-
-    This route does not introduce new admission
-    requirements or claim that every supplied
-    student field is evaluated.
+    The LLM must not make eligibility decisions.
     """
+
+    # ------------------------------------------------------
+    # 1. Validate student profile
+    # ------------------------------------------------------
 
     profile = payload.get("profile")
 
@@ -735,49 +722,89 @@ def verified_evaluate_profile(payload: dict):
             detail="profile must be a JSON object",
         )
 
-    program_id = payload.get("program_id")
+    # ------------------------------------------------------
+    # 2. Validate optional target IDs
+    # ------------------------------------------------------
 
+    program_id = payload.get("program_id")
     scholarship_id = payload.get("scholarship_id")
 
-    # Validate optional target IDs.
-
-    for name, value in (
+    for field_name, value in (
         ("program_id", program_id),
         ("scholarship_id", scholarship_id),
     ):
+        if value is None:
+            continue
+
         if (
-            value is not None
-            and not isinstance(value, str)
+            not isinstance(value, str)
+            or not value.strip()
         ):
             raise HTTPException(
                 status_code=422,
-                detail=f"{name} must be a string or null",
+                detail=(
+                    f"{field_name} must be "
+                    "a non-empty string or null"
+                ),
             )
 
+    if program_id is None and scholarship_id is None:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "program_id or scholarship_id is required"
+            ),
+        )
+
+    # ------------------------------------------------------
+    # 3. Mandatory evidence-gated evaluation
+    # ------------------------------------------------------
+
     try:
-        return evaluate_profile(
+        result = evaluate_documented_by_id(
             profile=profile,
             program_id=program_id,
             scholarship_id=scholarship_id,
         )
 
-    except KeyError as exc:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Missing field: {exc}",
-        ) from exc
-
-    except ValueError as exc:
+    except (ValueError, KeyError) as exc:
         raise HTTPException(
             status_code=422,
             detail=str(exc),
         ) from exc
 
     except RuntimeError as exc:
+        # Never silently fall back to Python eligibility
+        # reasoning if SWI-Prolog fails.
         raise HTTPException(
             status_code=503,
-            detail=str(exc),
+            detail=(
+                "Verified reasoning service unavailable: "
+                f"{exc}"
+            ),
         ) from exc
+
+    # ------------------------------------------------------
+    # 4. Return documented-requirements assessment
+    # ------------------------------------------------------
+
+    return result
+
+
+@app.post("/api/verified/screen-mvp-scholarships", tags=["Prolog Reasoning"])
+def screen_mvp_scholarships(payload: dict):
+    """One student profile -> 15 evidence-gated SWI-Prolog scholarship assessments."""
+    from .all_scholarships_service import screen_focused_mvp
+
+    profile = payload.get("profile")
+    if not isinstance(profile, dict):
+        raise HTTPException(status_code=422, detail="profile must be a JSON object")
+    try:
+        return screen_focused_mvp(profile)
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 # ==========================================================
@@ -788,19 +815,14 @@ def verified_evaluate_profile(payload: dict):
     "/api/grades/convert/germany",
     tags=["Grade Conversion"],
 )
-def german_grade_conversion(body: GermanGradeRequest):
+def german_grade_conversion(
+    body: GermanGradeRequest,
+):
     """
-    Convert a grade using the German grading scale.
+    Calculate an indicative German grade conversion.
 
-    The existing conversion module contains the
-    calculation and validation logic.
-
-    The conversion is indicative and does not
-    automatically establish admission eligibility.
-
-    The React frontend should display this
-    feature only when a specific German
-    university program has been selected.
+    This does not establish university admission
+    eligibility or replace official assessment.
     """
 
     try:
@@ -815,3 +837,193 @@ def german_grade_conversion(body: GermanGradeRequest):
             status_code=422,
             detail=str(exc),
         ) from exc
+
+# Progressive profile inputs: never return unverified scholarship-specific
+# questions and never create eligibility decisions outside SWI-Prolog.
+@app.post("/api/verified/followup-questions", tags=["Prolog Reasoning"])
+def verified_followup_questions(payload: dict):
+    from .scholarship_followup_service import (
+        plan_all_scholarship_followups, plan_target_followups,
+    )
+    from .verified_catalog import (
+        get_verified_scholarships, get_verified_programs, get_verified_sources,
+    )
+    if not isinstance(payload, dict) or not isinstance(payload.get("profile"), dict):
+        raise HTTPException(status_code=422, detail="profile must be a JSON object")
+    profile = payload["profile"]
+    scholarship_id = payload.get("scholarship_id")
+    program_id = payload.get("program_id")
+    if scholarship_id is not None and program_id is not None:
+        raise HTTPException(status_code=422, detail="Select either one scholarship or one program")
+    if scholarship_id is None and program_id is None:
+        try:
+            return plan_all_scholarship_followups(profile)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+    target_id = scholarship_id if scholarship_id is not None else program_id
+    if not isinstance(target_id, str) or not target_id.strip():
+        raise HTTPException(status_code=422, detail="target ID must be a nonempty string")
+    targets = get_verified_scholarships() if scholarship_id is not None else get_verified_programs()
+    matched = [target for target in targets if target.get("id") == target_id]
+    if len(matched) != 1:
+        raise HTTPException(status_code=422, detail="Unknown or duplicate target ID")
+    try:
+        return plan_target_followups(
+            matched[0], profile, get_verified_sources(),
+            target_type="scholarship" if scholarship_id is not None else "admission",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/verified/staged-profile-comparison", tags=["Prolog Reasoning"])
+def verified_staged_profile_comparison(payload: dict):
+    """Prolog comparison of source-reviewed subsets; never full eligibility."""
+    from .verified_partial_preview import (
+        PartialPreviewError, compare_student_to_staged_catalog,
+    )
+    if not isinstance(payload, dict) or not isinstance(payload.get("profile"), dict):
+        raise HTTPException(status_code=422, detail="profile must be a JSON object")
+    try:
+        return compare_student_to_staged_catalog(
+            payload["profile"], payload.get("scholarship_id")
+        )
+    except (PartialPreviewError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        # A missing SWI-Prolog engine never triggers a Python substitute.
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post('/api/verified/staged-what-if', tags=['Prolog Reasoning'])
+def verified_staged_what_if(payload: dict):
+    """Compare two explicit profiles via SWI-Prolog; no eligibility release."""
+    from .staged_what_if import compare_staged_what_if
+    from .verified_partial_preview import PartialPreviewError
+
+    if (not isinstance(payload, dict)
+            or not isinstance(payload.get('baseline'), dict)
+            or not isinstance(payload.get('scenario'), dict)):
+        raise HTTPException(status_code=422, detail='baseline and scenario must be JSON objects')
+    try:
+        return compare_staged_what_if(
+            payload['baseline'], payload['scenario'], payload.get('scholarship_id')
+        )
+    except (PartialPreviewError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/verified/sydney-usydis-2027-source-scope", tags=["Prolog Reasoning"])
+def verified_sydney_usydis_2027_source_scope(payload: dict):
+    """USYDIS 2027 source subset only, NEVER a scholarship eligibility release."""
+    from .sydney_usydis_initial_scope import preview_sydney_usydis_2027
+    try:
+        if not isinstance(payload, dict) or not isinstance(payload.get("profile"), dict):
+            raise ValueError("profile must be a JSON object")
+        return preview_sydney_usydis_2027(payload["profile"])
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/verified/oxford-selected-course-initial", tags=["Prolog Reasoning"])
+def verified_oxford_selected_course_initial(payload: dict):
+    """Actual selected Oxford course: Prolog initial conditions, NOT eligibility release."""
+    from .oxford_selected_course_assessment import (
+        assess_selected_oxford_course, OxfordSelectedCourseError,
+    )
+    if not isinstance(payload, dict) or not isinstance(payload.get("profile"), dict):
+        raise HTTPException(status_code=422, detail="profile must be a JSON object")
+    try:
+        return assess_selected_oxford_course(payload["profile"])
+    except (OxfordSelectedCourseError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/verified/oxford-course-what-if", tags=["Prolog Reasoning"])
+def verified_oxford_course_what_if(payload: dict):
+    """Compare FOUR Oxford 2027/28 course scenarios; never publish eligibility."""
+    from .oxford_route_what_if import compare_oxford_course_choices, OxfordRouteWhatIfError
+    if not isinstance(payload, dict) or not isinstance(payload.get("profile"), dict):
+        raise HTTPException(status_code=422, detail="profile must be a JSON object")
+    try:
+        return compare_oxford_course_choices(
+            payload["profile"],
+            acknowledge_hypothetical=payload.get("acknowledge_hypothetical") is True,
+        )
+    except (OxfordRouteWhatIfError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post('/api/verified/verified-what-if', tags=['Prolog Reasoning'])
+def verified_scholarship_what_if(payload: dict):
+    """Evaluate two profiles with released, source-gated Prolog eligibility."""
+    from .staged_what_if import compare_verified_what_if
+    from .verified_partial_preview import PartialPreviewError
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=422, detail='Expected a JSON object')
+    try:
+        return compare_verified_what_if(
+            payload['baseline'], payload['scenario'], payload['scholarship_id']
+        )
+    except (PartialPreviewError, ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post('/api/verified/final-mvp-what-if', tags=['Prolog Reasoning'])
+def final_mvp_what_if(payload: dict):
+    from .staged_what_if import compare_final_mvp_what_if
+    from .verified_partial_preview import PartialPreviewError
+    try:
+        return compare_final_mvp_what_if(payload['baseline'], payload['scenario'])
+    except (PartialPreviewError, ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post('/api/verified/bounded-research-what-if', tags=['Prolog Reasoning'])
+def bounded_research_what_if(payload: dict):
+    """Reuse signed research policy screens; never infer catalog eligibility."""
+    from .staged_what_if import compare_bounded_what_if
+    from .verified_partial_preview import PartialPreviewError
+    try:
+        return compare_bounded_what_if(payload['baseline'], payload['scenario'], payload['scholarship_id'])
+    except (PartialPreviewError, ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post('/api/verified/financial-feasibility', tags=['Funding Relationships'])
+def verified_financial_feasibility(payload: dict):
+    """Non-authoritative financial arithmetic over caller-supplied costs/awards."""
+    from .financial_feasibility import FinancialPlanError, evaluate_financial_plan
+    try:
+        return evaluate_financial_plan(payload)
+    except FinancialPlanError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post('/api/verified/decision-comparison', tags=['Decision Support'])
+def verified_decision_comparison(payload: dict):
+    """Rank user-entered alternatives without claiming admission or eligibility."""
+    from .decision_comparison import DecisionComparisonError, compare_decision_options
+    from .financial_feasibility import FinancialPlanError
+    try:
+        return compare_decision_options(payload)
+    except (DecisionComparisonError, FinancialPlanError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

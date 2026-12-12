@@ -1,0 +1,168 @@
+{
+  "version": "1C.4d.143",
+  "scope": "external_pre_release_candidates_not_verified_catalog",
+  "note": "Never automatically infer eligibility or funding from a source overview. Move records to catalog only after complete evidence audit.",
+  "candidates": [
+    {
+      "id": "sydney_international_scholarship",
+      "name": "University of Sydney International Stipend Scholarship (USYDIS) — 2027",
+      "provider": "The University of Sydney",
+      "country": "Australia",
+      "eligible_degree_levels": [
+        "research_master",
+        "phd"
+      ],
+      "source_url": "https://www.sydney.edu.au/scholarships/australian-government-research-training-program/rtp-international.html",
+      "source_type": "official_university_website",
+      "source_reviewed_at": "2026-12-11",
+      "verification_status": "official_2027_named_award_and_application_routes_partial_only",
+      "eligibility_automation_ready": false,
+      "release_status": "unknown",
+      "unresolved": [
+        "Verify the precise 2027 USYDIS scholarship terms and conditions, exclusions, restrictions, and allowable part-time exceptions against an archived official cycle-specific primary document.",
+        "Check admission/offer and university nomination rules separately from scholarship initial screening, including whether each research period is eligible for this award.",
+        "Verify the relationship of competitive selection, tuition fee scholarship, exclusions and any existing HDR funding before release; funding is NOT a guarantee.",
+        "Complete exhaustive evidence-linked Prolog scholarship policy and human release gates before moving this record to the 54-item verified catalog."
+      ],
+      "award_identity_review": "The cited official RTP international page describes both Australian Government RTP awards and equivalent University of Sydney international scholarships; do not merge RTP Stipend/Fee Offset with University of Sydney International Stipend Scholarship (USYDIS).",
+      "official_page_variants_to_disambiguate": [
+        "RTP Stipend Scholarship (international)",
+        "RTP Fee Offset (international)",
+        "University of Sydney International Stipend Scholarship (USYDIS)"
+      ],
+      "programme_admission_and_scholarship_application_separate": true,
+      "cycle_2027_entry_evidence_only_not_release": true,
+      "selected_award_name": "University of Sydney International Stipend Scholarship (USYDIS)",
+      "selected_award_variant": "USYDIS_Stipend",
+      "verified_policy_cycle": "2027",
+      "verified_2027_rounded_facts": {
+        "target_award": "USYDIS_Stipend",
+        "international_students": true,
+        "eligible_higher_degree_by_research": true,
+        "application_routes": [
+          "commencing_HDR_admission_plus_scholarship_form",
+          "currently_enrolled_HDR_plus_scholarship_form"
+        ],
+        "submission_deadlines_by_research_period": [
+          {
+            "research_period": "RP1-RP2 2027",
+            "submission_deadline": "2026-09-11",
+            "result_not_before": "2026-11-10",
+            "outcomes_finalised": "2026-12-17"
+          },
+          {
+            "research_period": "RP3-RP4 2027",
+            "submission_deadline": "2026-12-18",
+            "result_not_before": "2027-02-26",
+            "offshore_outcomes_finalised": "2027-05-18",
+            "onshore_outcomes_finalised": "2027-06-30"
+          }
+        ],
+        "stipend_aud_annual_2027": 44293,
+        "stipend_unit": "AUD/year",
+        "funding_tuition": "USYDIS stipend does NOT itself equal the University of Sydney Tuition Fee Scholarship; the latter is separately awarded automatically to USYDIS recipients per official page",
+        "award_selected_on_merit": true,
+        "not_published_as_initial_eligibility": true
+      },
+      "award_variant_exclusions": {
+        "RTP_Stipend": "separate_government_award",
+        "RTP_Fee_Offset": "separate_tuition_award",
+        "University_of_Sydney_Tuition_Fee_Scholarship": "separate_linked_award_not_part_of_stipend_definition"
+      },
+      "official_policy_evidence": [
+        {
+          "claim": "2027 award identity, international HDR route, stipend and separate fee support",
+          "source_url": "https://www.sydney.edu.au/scholarships/australian-government-research-training-program/rtp-international.html",
+          "evidence_locator": "Scholarships table / How to apply / Application and award timeline",
+          "reviewed_at": "2026-12-11"
+        }
+      ],
+      "source_scoped_initial_applicant_policy_draft": {
+        "policy_stage": "2027_USYDIS_initial_scholarship_consideration_not_award",
+        "source_url": "https://www.sydney.edu.au/scholarships/australian-government-research-training-program/rtp-international.html",
+        "review_status": "partial_source_observations_only_NOT_released",
+        "mandatory_source_observations": [
+          {
+            "key": "international_student",
+            "source_claim": "international students only",
+            "candidate_profile_field": "international_student_status",
+            "unknown_policy": "UNKNOWN_when_unspecified"
+          },
+          {
+            "key": "higher_degree_by_research",
+            "source_claim": "commencing or enrolled in a higher degree by research",
+            "candidate_profile_field": "degree_level",
+            "allowed_values": [
+              "research_master",
+              "phd"
+            ],
+            "unknown_policy": "UNKNOWN_when_unverified"
+          },
+          {
+            "key": "application_route",
+            "operator": "OR",
+            "alternatives": [
+              {
+                "type": "commencing",
+                "requires": [
+                  "applied_for_sydney_HDR_admission",
+                  "submitted_USYDIS_scholarship_form"
+                ]
+              },
+              {
+                "type": "currently_enrolled",
+                "requires": [
+                  "currently_enrolled_in_sydney_HDR",
+                  "submitted_USYDIS_scholarship_form"
+                ]
+              }
+            ],
+            "unknown_policy": "UNKNOWN_if_neither_route_can_be_verified"
+          },
+          {
+            "key": "submitted_by_round_deadline",
+            "source_claim": "round-specific 2027 Research Period application deadlines, not the date of result issue",
+            "candidate_profile_fields": [
+              "sydney_research_period",
+              "sydney_scholarship_application_submitted_at"
+            ],
+            "reasoning_engine_required": "swi_prolog",
+            "unknown_policy": "UNKNOWN_without_verified_round_and_submission_time"
+          }
+        ],
+        "noneligibility_decisions": [
+          "competitive_merit_selection",
+          "HDR_admission_result",
+          "award_offer",
+          "linked_tuition_fee_award_selection"
+        ],
+        "current_source_limitations": [
+          "2027 USYDIS detailed terms and exceptions require independent policy-family review",
+          "no programme-specific admission equivalence automatically inferred"
+        ],
+        "publication_allowed": false
+      }
+    },
+    {
+      "id": "adelaide_university_research_scholarship",
+      "name": "Adelaide University Research Scholarship (AURS)",
+      "provider": "Adelaide University",
+      "country": "Australia",
+      "eligible_degree_levels": [
+        "research_master",
+        "phd"
+      ],
+      "source_url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/",
+      "source_type": "official_university_website",
+      "source_reviewed_at": "2026-12-10",
+      "verification_status": "existence_and_research_scope_only",
+      "eligibility_automation_ready": false,
+      "release_status": "unknown",
+      "unresolved": [
+        "AURS versus RTP round-specific conditions",
+        "Academic/English requirements and exclusions",
+        "Programme scope, funding and application cycle"
+      ]
+    }
+  ]
+}
