@@ -12,7 +12,11 @@ ScholarPath giúp sinh viên tìm kiếm học bổng và chương trình đào 
 | Tìm kiếm học bổng (Scholarship Discovery) | Lọc theo hồ sơ, xem trang học bổng chính thức, bổ sung dữ kiện còn thiếu và giải thích kết quả suy luận. |
 | Đánh giá điều kiện (Eligibility Reasoning) | Sử dụng SWI-Prolog để đối chiếu dữ kiện với các luật đã xác minh. |
 | Tìm kiếm chương trình học (Programme Discovery) | Đánh giá mức độ phù hợp ngành học, các điều kiện tuyển sinh đã được rà soát và phương án tự túc. |
-| Hỗ trợ ra quyết định (Decision Support) | So sánh, xếp hạng đa tiêu chí, phân tích độ nhạy, khả năng tài chính và các kịch bản tài trợ. |
+| Academic / Admission Readiness | Đối chiếu các thành phần GPA, bằng cấp, ngoại ngữ và hồ sơ nghiên cứu trong phạm vi luật có nguồn; không thay thế quyết định tuyển sinh. |
+| Financial Feasibility | Ước lượng chi phí và khoản thiếu hụt theo ngân sách, đơn vị tiền tệ và kỳ tính chi phí. |
+| Funding Combination | Phân bổ tài trợ theo hạng mục chi phí và quy tắc kết hợp đã rà soát; phân biệt tài trợ đã nhận do người dùng khai báo với kịch bản giả định. |
+| Hỗ trợ ra quyết định (Decision Support) | So sánh, xếp hạng đa tiêu chí, phân tích độ nhạy và xác định tập phương án Pareto. |
+| Application Portfolio | Lựa chọn danh mục học bổng trong phạm vi MVP theo ngân sách phí nộp hồ sơ và trạng thái điều kiện; không dự báo xác suất trúng tuyển. |
 | Phân tích What-if | Mô phỏng thay đổi hồ sơ mà không ghi đè hồ sơ gốc. |
 | Giao diện tương tác | Ảnh trường đại học, lưu học bổng, tiến độ đáp ứng điều kiện, nhập bổ sung trực tiếp, đánh giá lại và hồ sơ demo giả định. |
 | Truy xuất bằng chứng | Hiển thị nguồn chính thức, phạm vi chính sách và điều kiện theo kỳ xét học bổng. |
@@ -38,7 +42,7 @@ SWI-Prolog là bộ máy suy luận có thẩm quyền đối với các chính 
 
 - **Facts (sự kiện):** các dữ kiện về sinh viên và chính sách đã được ghi nhận.
 - **Rules (luật):** điều kiện và ngoại lệ được xây dựng dựa trên nguồn đã xác minh.
-- **Inference (suy luận):** đối chiếu dữ kiện với luật để xác định kết quả và giải thích điều kiện đạt, không đạt hoặc chưa đủ dữ kiện.
+- **Inference (suy luận):** đối chiếu dữ kiện với luật để xác định kết quả và giải thích điều kiện đạt, không đạt hoặc chưa đủ dữ kiện. Cây luật hỗ trợ AND, OR, NOT, AT_LEAST và CONDITIONAL. Trường hợp ngoài phạm vi đánh giá hoặc lỗi thực thi được phân biệt với trạng thái chưa đủ dữ kiện.
 
 Python kiểm tra đầu vào, chuẩn bị dữ kiện, gọi Prolog, xử lý bằng chứng và thực hiện các phép tính hỗ trợ quyết định. Frontend thu thập thông tin và hiển thị kết quả, không tự quyết định eligibility. Các bộ đánh giá demo hoặc tham khảo cũ không được sử dụng thay thế kết luận SWI-Prolog đã xác minh.
 
@@ -54,7 +58,7 @@ Python kiểm tra đầu vào, chuẩn bị dữ kiện, gọi Prolog, xử lý 
 
 ## 3. Phạm vi MVP
 
-Phiên bản hiện tại gồm **10 chính sách học bổng đã phát hành chức năng đánh giá điều kiện ban đầu**, trong danh mục lớn hơn gồm 54 bản ghi học bổng, 9 chương trình học đã được ghi nhận và xác minh, cùng 103 bản ghi nguồn. Các bản ghi còn lại và 5 chính sách tham khảo có phạm vi đánh giá giới hạn, không tương đương với 10 chính sách MVP.
+Phiên bản hiện tại gồm **10 chính sách học bổng đã phát hành chức năng đánh giá điều kiện ban đầu**, trong danh mục lớn hơn gồm 54 bản ghi học bổng, 9 bản ghi chương trình học và 135 bản ghi nguồn. Mười chính sách MVP có tổng cộng 112 lá luật nguyên tử, bao gồm các nhánh thay thế và điều kiện phạm vi. Trong 44 bản ghi học bổng còn lại, 5 chính sách có phạm vi đánh giá giới hạn và 39 bản ghi dùng để tham khảo; không tương đương với 10 chính sách MVP.
 
 | Nhóm MVP | Tên học bổng |
 | --- | --- |
@@ -177,7 +181,9 @@ Chạy tại thư mục gốc:
 2. Bấm **Analyze My Profile** để chạy suy luận dựa trên luật.
 3. Vào **Explore Scholarships**, chọn học bổng liên quan và xem tab **Eligibility**.
 4. Bổ sung dữ kiện còn thiếu tại ô nhập được hướng dẫn hoặc mục hồ sơ tương ứng, rồi bấm **Re-evaluate with Prolog**.
-5. Khám phá các chương trình học, so sánh và xếp hạng phương án, thử các kịch bản tài chính hoặc What-if.
+5. Khám phá các chương trình học và xem các thành phần Admission Readiness được hỗ trợ.
+6. So sánh phương án theo ưu tiên học thuật và tài chính, phân tích độ nhạy và thử kịch bản What-if.
+7. Sử dụng Application Portfolio để so sánh danh mục theo ngân sách phí nộp hồ sơ; khoản phí này tách biệt với chi phí du học.
 
 ### Ý nghĩa trạng thái đánh giá
 
@@ -211,6 +217,8 @@ Sau khi cài dependencies, chạy tại thư mục gốc:
 ```bash
 .venv/bin/python -m pytest -q
 .venv/bin/python -m backend.app.knowledge_base_validator
+.venv/bin/python -m scripts.audit_final_traceability_304 \
+  --output reports/FINAL_TRACEABILITY_LOCAL.json
 .venv/bin/python -m scripts.audit_mvp_release_1c4d235
 .venv/bin/python -m scripts.demo_mvp_prolog_1c4d235 \
   --acceptance --output reports/MVP_PROLOG_ACCEPTANCE_LOCAL.json
@@ -218,7 +226,7 @@ Sau khi cài dependencies, chạy tại thư mục gốc:
 (cd frontend && npm run build)
 ```
 
-Đọc nội dung JSON nghiệm thu để kiểm tra kết quả SWI-Prolog thực tế và trạng thái nghiệm thu cuối cùng. Việc tạo được file báo cáo không đồng nghĩa mọi kiểm tra đã thành công.
+Đọc nội dung JSON nghiệm thu để kiểm tra kết quả SWI-Prolog thực tế và trạng thái nghiệm thu cuối cùng. Việc tạo được file báo cáo không đồng nghĩa mọi kiểm tra đã thành công. Kiểm tra truy vết cấu trúc không chứng nhận toàn bộ yêu cầu tuyển sinh, điều khoản tài trợ hoặc tính cập nhật trực tuyến của nguồn. Nghiệm thu API không thay thế kiểm thử trình duyệt.
 
 Để kiểm thử trên trình duyệt bằng Playwright (tùy chọn), khởi chạy cả hai server trước, sau đó chạy:
 
@@ -236,7 +244,7 @@ SCHOLARPATH_URL=http://127.0.0.1:5173 \
 - Nguồn chính thức phản ánh bằng chứng tại thời điểm ghi nhận; chính sách có thể thay đổi.
 - GPA và các chứng chỉ chỉ được đánh giá theo luật và phép quy đổi chính thức được hỗ trợ. Thiếu căn cứ quy đổi thì kết quả vẫn là Unknown.
 - Kịch bản tài chính và xếp hạng đa tiêu chí hỗ trợ lựa chọn phương án, không phải xác suất được tuyển sinh hoặc nhận học bổng. Tài trợ chưa được xác nhận không phải nguồn thu chắc chắn.
-- Ra quyết định bằng RAG/LLM, tìm giáo sư hướng dẫn, đánh giá visa và lập lộ trình nộp hồ sơ nhiều bước nằm ngoài phạm vi MVP hiện tại.
+- Tìm giáo sư hướng dẫn, đánh giá visa và lập lộ trình nộp hồ sơ nhiều bước nằm ngoài phạm vi MVP hiện tại. RAG/LLM không được sử dụng để quyết định điều kiện học bổng.
 
 Sinh viên cần tham khảo trang học bổng và chương trình chính thức của đơn vị cấp học bổng trước khi nộp hồ sơ.
 
