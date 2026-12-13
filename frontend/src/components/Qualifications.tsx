@@ -9,6 +9,7 @@ export type LanguageCertificate = {
   test_year: string;
   test_date?: string;
   test_centre?: string;
+  toefl_variant?: string;
   retake_date?: string;
   reading?: string;
   listening?: string;
@@ -20,6 +21,14 @@ export type AcademicTest = {
   id: string;
   exam: string;
   score: string;
+  verbal?: string;
+  quantitative?: string;
+  sat_reading_writing?: string;
+  sat_math?: string;
+  act_math?: string;
+  act_english?: string;
+  act_reading?: string;
+  analytical_writing?: string;
   test_year: string;
   test_date?: string;
 };
@@ -127,7 +136,7 @@ export default function Qualifications({
           ? {
               ...item,
               [key]: value,
-              ...(key === "certificate" ? { score: "", reading: "", listening: "", speaking: "", writing: "", test_centre: "", retake_date: "" } : {}),
+              ...(key === "certificate" ? { score: "", reading: "", listening: "", speaking: "", writing: "", test_centre: "", retake_date: "", toefl_variant: "" } : {}),
             }
           : item
       )
@@ -145,7 +154,7 @@ export default function Qualifications({
           ? {
               ...item,
               [key]: value,
-              ...(key === "exam" ? { score: "" } : {}),
+              ...(key === "exam" ? { score: "", verbal: "", quantitative: "", analytical_writing: "" } : {}),
             }
           : item
       )
@@ -231,7 +240,7 @@ export default function Qualifications({
                 />
               </label>
 
-              {["IELTS Academic", "IELTS Academic One Skill Retake", "TOEFL iBT", "PTE Academic", "Cambridge C1 Advanced"].includes(item.certificate) &&
+              {["IELTS Academic", "IELTS Academic One Skill Retake", "TOEFL iBT", "PTE Academic", "Cambridge C1 Advanced", "Cambridge C2 Proficiency"].includes(item.certificate) &&
                 (["reading", "listening", "speaking", "writing"] as const).map((skill) => (
                   <label key={skill}>
                     {skill[0].toUpperCase() + skill.slice(1)} (optional)
@@ -239,9 +248,9 @@ export default function Qualifications({
                       onChange={(event) => updateLanguage(item.id, skill, event.target.value)} />
                   </label>
                 ))}
-              {item.certificate === "TOEFL iBT" && <p>Enter scores on the scale used on your certificate and the exact test date; no scale conversion is assumed.</p>}
-              {["IELTS Academic", "IELTS Academic One Skill Retake", "TOEFL iBT", "PTE Academic", "Cambridge C1 Advanced"].includes(item.certificate) && <label>
-                Test format (Monash research check, optional)
+              {item.certificate === "TOEFL iBT" && <><p>Enter scores on the scale used on your certificate and the exact test date; no scale conversion is assumed.</p><label>TOEFL version<select value={item.toefl_variant ?? ""} onChange={e=>updateLanguage(item.id,"toefl_variant",e.target.value)}><option value="">Unknown / not specified</option><option value="australia_120">Taking TOEFL for Australia (0–120; reviewed UNSW route)</option><option value="global">Global TOEFL</option></select></label></>}
+              {["IELTS Academic", "IELTS Academic One Skill Retake", "TOEFL iBT", "PTE Academic", "Cambridge C1 Advanced", "Cambridge C2 Proficiency"].includes(item.certificate) && <label>
+                Test format (optional; reviewed policy where applicable)
                 <select value={item.test_centre || ""} onChange={e => updateLanguage(item.id, "test_centre", e.target.value)}>
                   <option value="">Unknown</option><option value="official_centre">Official test centre</option><option value="home_or_online">Home-based / online</option>
                 </select>
@@ -278,7 +287,7 @@ export default function Qualifications({
                 <label>One Skill Retake date (optional)
                   <input type="date" value={item.retake_date ?? ""} onChange={e => updateLanguage(item.id, "retake_date", e.target.value)}/>
                 </label>
-                <p>Enter the overall and all four skills exactly as shown on the updated Academic report. The test year/date refer to the original full test. Do not combine separate reports.</p>
+                <p>Enter the overall and all four skills exactly as shown on the updated Academic report. The test year/date refer to the original full test. Enter the actual retake date (within 60 days of the original). UNSW requires an accepted centre format. Do not combine separate reports or upload certificates.</p>
               </>}
             </div>
           </div>
@@ -375,6 +384,20 @@ export default function Qualifications({
                 />
               </label>
 
+              {item.exam === "SAT" && <>
+                <label>SAT Reading and Writing (200–800) <input type="number" min="200" max="800" step="10" value={item.sat_reading_writing ?? ""} onChange={e=>updateAcademic(item.id,"sat_reading_writing",e.target.value)}/></label>
+                <label>SAT Math (200–800) <input type="number" min="200" max="800" step="10" value={item.sat_math ?? ""} onChange={e=>updateAcademic(item.id,"sat_math",e.target.value)}/></label>
+              </>}
+              {item.exam === "ACT" && <>
+                <label>ACT Math <input type="number" min="1" max="36" step="1" value={item.act_math ?? ""} onChange={e=>updateAcademic(item.id,"act_math",e.target.value)}/></label>
+                <label>ACT English <input type="number" min="1" max="36" step="1" value={item.act_english ?? ""} onChange={e=>updateAcademic(item.id,"act_english",e.target.value)}/></label>
+                <label>ACT Reading <input type="number" min="1" max="36" step="1" value={item.act_reading ?? ""} onChange={e=>updateAcademic(item.id,"act_reading",e.target.value)}/></label>
+              </>}
+              {item.exam === "GRE General" && <>
+                <label>Verbal reasoning <input type="number" min="130" max="170" step="1" value={item.verbal ?? ""} onChange={event=>updateAcademic(item.id,"verbal",event.target.value)}/></label>
+                <label>Quantitative reasoning <input type="number" min="130" max="170" step="1" value={item.quantitative ?? ""} onChange={event=>updateAcademic(item.id,"quantitative",event.target.value)}/></label>
+                <label>Analytical writing <input type="number" min="0" max="6" step="0.5" value={item.analytical_writing ?? ""} onChange={event=>updateAcademic(item.id,"analytical_writing",event.target.value)}/></label>
+              </>}
               <label>
                 Test year
                 <input

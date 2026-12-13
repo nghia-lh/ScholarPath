@@ -290,3 +290,62 @@ def resolve_academic_value(
     raise ValueError(
         f"Unsupported academic profile field: {field}"
     )
+
+
+def reuse_degree_context(profile: dict, code: str, context: dict) -> tuple[dict, list[str]]:
+    """Reuse one unambiguous completed degree. Disagreement stays unknown.
+
+    Never equate citizenship with awarding country, guess degree equivalence,
+    or combine language/duration facts from two different qualifications.
+    """
+    out = dict(context)
+    conflicts = []
+    history = profile.get('academic_history')
+    history = [r for r in history if isinstance(r, dict) and r.get('status') == 'completed'] if isinstance(history, list) else []
+    bachelors = [r for r in history if r.get('degree_level') == 'bachelor']
+    def bind(key, value):
+        if value is None or value == '':
+            return
+        existing = out.get(key)
+        if existing not in (None, '') and existing != value:
+            out[key] = None
+            conflicts.append(key)
+        else:
+            out[key] = value
+    if code == 'deakin_mit' and len(bachelors) == 1:
+        from .scholarship_academic_readiness import DEAKIN_ENGLISH_COUNTRIES
+        country = bachelors[0].get('award_country')
+        if isinstance(country,str) and country.strip():
+            # Free text outside the reviewed list may be a spelling variant; do not infer a negative fact.
+            canonical = next((c for c in DEAKIN_ENGLISH_COUNTRIES if c.casefold()==country.strip().casefold()), None)
+            if canonical is not None:
+                bind('bachelor_award_country', canonical)
+    if code == 'bristol_cs_conversion' and bachelors:
+        # Exact source-listed exclusions only. Non-matching names do NOT prove
+        # the degree is unrelated; admissions must confirm ambiguous subjects.
+        fields = {str(r.get('field_of_study') or '').strip().casefold().replace('_',' ') for r in bachelors}
+        if fields & {'computer science','computer engineering','software engineering','intelligent science and technology','actuarial science'}:
+            bind('prior_degree_cs_related', True)
+    if code == 'bristol_cs_conversion':
+        qualifications = [r for r in history if r.get('degree_level') in ('bachelor','master','research_master')]
+        if len(qualifications) == 1:
+            r = qualifications[0]
+            from .qualification_dates import parse_iso_date
+            from .profile_evaluator import numeric_score
+            day = parse_iso_date(r.get('completion_date'))
+            years = numeric_score(r.get('english_medium_full_time_years'))
+            english = r.get('taught_examined_english')
+            if any(v not in (None,'') for v in (years, english)):
+                bind('moi_degree_kind', 'bachelor' if r['degree_level']=='bachelor' else 'master')
+                bind('moi_award_year', day.year if day else None)
+                if years is not None and years >= 0:
+                    # Context values may arrive as strings from the form.
+                    if numeric_score(out.get('moi_full_time_years')) == years:
+                        out['moi_full_time_years'] = years
+                    bind('moi_full_time_years', years)
+                bind('moi_taught_examined_english', {'yes':True,'no':False}.get(english) if isinstance(english,str) else english if type(english) is bool else None)
+    # A conflicting qualification must not become a satisfied mixed branch.
+    if any(k.startswith('moi_') for k in conflicts):
+        for k in ('moi_degree_kind','moi_award_year','moi_full_time_years','moi_taught_examined_english'):
+            out[k] = None
+    return out, conflicts

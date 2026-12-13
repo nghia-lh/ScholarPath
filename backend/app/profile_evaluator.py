@@ -546,6 +546,29 @@ def get_certificate_score(
     return max(scores) if scores else None
 
 
+def maastricht_programme_fact(profile: dict, *, allow_legacy_readiness: bool = False) -> str | None:
+    """Read the selected programme once, using the award-scoped UI payload.
+
+    Legacy flat inputs are supported only for separate readiness previews.
+    A conflicting, malformed or explicitly empty scoped declaration is not
+    replaced by an older flat value. This extracts a fact, not eligibility.
+    """
+    field = "maastricht_2027_programme"
+    claims = profile.get("institutional_claims")
+    scoped = claims.get("maastricht_2027") if isinstance(claims, dict) else None
+    flat = profile.get(field)
+    def text(value):
+        return value.strip() if isinstance(value, str) and value.strip() else None
+    if isinstance(scoped, dict):
+        value = text(scoped.get(field))
+        if flat not in (None, "") and (value is None or text(flat) != value):
+            return None
+        return value
+    if scoped is not None or (claims is not None and not isinstance(claims, dict)):
+        return None
+    return text(flat) if allow_legacy_readiness else None
+
+
 def get_actual_value(
     profile: dict[str, Any],
     rule: dict[str, Any],
@@ -648,6 +671,19 @@ def get_actual_value(
         claims = profile.get("institutional_claims")
         scoped = claims.get(matched) if isinstance(claims, dict) else None
         value = scoped.get(field) if isinstance(scoped, dict) else None
+        if field in {"has_guiprs_2027_honours_2a_or_equivalent",
+                     "has_guprs_2027_first_class_honours"}:
+            # Reuse the reviewed direct Australian Bachelor Honours pathway.
+            # This is an input fact for the existing award rule, NOT a full
+            # admission/equivalence decision or a Master's-to-Honours conversion.
+            if rule.get("operator") != "equals" or rule.get("expected") is not True:
+                return None
+            if value is not None and not isinstance(value, bool):
+                return None
+            from .scholarship_academic_readiness import direct_griffith_honours_fact
+            derived = direct_griffith_honours_fact(profile, first_class=(matched == "griffith_guprs"))
+            if derived is True:
+                return None if value is False else True  # contradictory declarations
         return value if isinstance(value, bool) else None
 
     if field == "is_nus_scitech_asian_citizen":
@@ -716,12 +752,8 @@ def get_actual_value(
                 or rule.get("operator") != "one_of"
                 or rule.get("expected") != MAASTRICHT_2027_PROGRAMMES):
             return None
-        claims = profile.get("institutional_claims")
-        scoped = claims.get("maastricht_2027") if isinstance(claims, dict) else None
-        value = scoped.get(field) if isinstance(scoped, dict) else None
-        # Preserve unknown when absent; even unsupported names must be sent
-        # to Prolog for the final membership decision.
-        return value.strip() if isinstance(value, str) and value.strip() else None
+        # Unsupported names still reach Prolog for the membership decision.
+        return maastricht_programme_fact(profile)
 
     if field in MAASTRICHT_2027_FIELDS:
         # Only self-reported facts for this particular award/cycle. No inferred

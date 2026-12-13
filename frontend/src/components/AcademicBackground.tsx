@@ -15,6 +15,34 @@ export type AcademicDegreeRecord = {
   field_of_study: string;
   institution: string;
   completion_date: string;
+  award_country?: string;
+  secondary_qualification?: string;
+  vn_grade12_all_average?: string;
+  vn_deakin_diploma_score?: string;
+  vn_griffith_four_subject_average?: string;
+  ib_diploma_points?: string;
+  ib_math_subject?: string;
+  ib_math_grade?: string;
+  ib_english_subject?: string;
+  ib_english_grade?: string;
+  institution_english_all_aspects?: string;
+  whed_sole_english?: string;
+  australian_aqf8_honours?: string;
+  research_component_cp?: string;
+  research_component_fte_semesters?: string;
+  examined_independent_research?: string;
+  gpa?: string;
+  gpa_scale?: string;
+  honours_classification?: string;
+  thesis_grade?: string;
+  thesis_grade_scale?: string;
+  english_medium_full_time_years?: string;
+  taught_examined_english?: string;
+  maastricht_education_route?: string;
+  thesis_completed?: string;
+  maastricht_relevant_additional_ects?: string;
+  unsw_wam_basis?: string;
+  unsw_comparable_wam?: string;
 };
 
 export type AcademicCourseRecord = {
@@ -23,6 +51,8 @@ export type AcademicCourseRecord = {
   subject_code: string;
   credit_system: string;
   credits: string;
+  grade?: string;
+  grade_scale?: string;
   status: "completed" | "in_progress";
 };
 
@@ -537,6 +567,37 @@ export default function AcademicBackground({
                   />
                 </label>
 
+                <label className="sp-academic__field"><span>Fully taught and examined in English?</span><select value={degree.taught_examined_english ?? ""} onChange={e=>updateDegree(degree.id,"taught_examined_english",e.target.value)}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+                <label className="sp-academic__field"><span>Awarding country</span><input type="text" value={degree.award_country ?? ""} onChange={e=>updateDegree(degree.id,"award_country",e.target.value)}/></label>
+                <label className="sp-academic__field"><span>Degree GPA / average</span><input type="number" min="0" step="any" value={degree.gpa ?? ""} onChange={e=>updateDegree(degree.id,"gpa",e.target.value)}/></label>
+                <label className="sp-academic__field"><span>Degree GPA maximum</span><input type="number" min="0" step="any" value={degree.gpa_scale ?? ""} onChange={e=>updateDegree(degree.id,"gpa_scale",e.target.value)}/></label>
+                <label className="sp-academic__field"><span>Honours classification (as awarded)</span><input type="text" value={degree.honours_classification ?? ""} onChange={e=>updateDegree(degree.id,"honours_classification",e.target.value)}/></label>
+                <label className="sp-academic__field"><span>Examined research / thesis grade</span><input type="number" min="0" step="any" value={degree.thesis_grade ?? ""} onChange={e=>updateDegree(degree.id,"thesis_grade",e.target.value)}/></label>
+                <label className="sp-academic__field"><span>Research grade maximum</span><input type="number" min="0" step="any" value={degree.thesis_grade_scale ?? ""} onChange={e=>updateDegree(degree.id,"thesis_grade_scale",e.target.value)}/></label>
+                <label className="sp-academic__field"><span>Full-time English-medium study years (excluding study abroad)</span><input type="number" min="0" step="any" value={degree.english_medium_full_time_years ?? ""} onChange={e=>updateDegree(degree.id,"english_medium_full_time_years",e.target.value)}/></label>
+                {degree.degree_level !== "high_school" && degree.status === "completed" && <details className="sp-academic__field"><summary>Optional prior-study English pathways (Monash / UNSW)</summary><p>Declare facts only; no letter or document is required. Leave unknown facts blank.</p><label>English used for instruction, communication and assessment across the whole institution? <select value={degree.institution_english_all_aspects ?? ""} onChange={e=>updateDegree(degree.id,"institution_english_all_aspects",e.target.value)}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label><label>Institution listed in WHED with English as its sole language of instruction? <select value={degree.whed_sole_english ?? ""} onChange={e=>updateDegree(degree.id,"whed_sole_english",e.target.value)}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label><a href="https://www.whed.net/" target="_blank" rel="noopener noreferrer">WHED institution reference</a></details>}
+                {degree.degree_level === "bachelor" && degree.status === "completed" && <label className="sp-academic__field"><span>Australian AQF Level 8 Bachelor Honours (Griffith research pathway)?</span><select value={degree.australian_aqf8_honours ?? ""} onChange={e=>updateDegree(degree.id,"australian_aqf8_honours",e.target.value)}><option value="">Unknown / not applicable</option><option value="yes">Yes</option><option value="no">No</option></select><small>For this pathway enter the awarded classification above, e.g. Class I or Class IIA.</small></label>}
+                {["master","research_master"].includes(degree.degree_level) && degree.status === "completed" && <details className="sp-academic__field"><summary>Griffith significant research component (if applicable)</summary><label>Research component credit points on Griffith scale <input type="number" min="0" step="any" value={degree.research_component_cp ?? ""} onChange={e=>updateDegree(degree.id,"research_component_cp",e.target.value)}/></label><label>Full-time equivalent research semesters/trimesters <input type="number" min="0" step="any" value={degree.research_component_fte_semesters ?? ""} onChange={e=>updateDegree(degree.id,"research_component_fte_semesters",e.target.value)}/></label><label>Major supervised, essentially independent research output formally examined? <select value={degree.examined_independent_research ?? ""} onChange={e=>updateDegree(degree.id,"examined_independent_research",e.target.value)}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label><p>These facts are compared against the usual standard route only; shorter or non-standard research qualifications can be reviewed by the university.</p></details>}
+                {degree.degree_level === "high_school" && <details className="sp-academic__field" open>
+                  <summary>Secondary entry scores for reviewed Bachelor programmes</summary>
+                  <p>Enter final qualification facts, not university GPA. Different universities use different score bases; leave unconfirmed values empty.</p>
+                  <label>Secondary qualification <select value={degree.secondary_qualification ?? ""} onChange={e=>updateDegree(degree.id,"secondary_qualification",e.target.value)}><option value="">Unknown / other</option><option value="vietnam_diploma">Vietnamese upper-secondary graduation diploma</option><option value="ib_diploma">International Baccalaureate Diploma</option></select></label>
+                  {degree.secondary_qualification === "vietnam_diploma" && <>
+                    <label>All Grade 12 subject average /10 (Monash) <input type="number" min="0" max="10" step="any" value={degree.vn_grade12_all_average ?? ""} onChange={e=>updateDegree(degree.id,"vn_grade12_all_average",e.target.value)}/></label>
+                    <label>Vietnam diploma score /10 on Deakin entry basis (if known) <input type="number" min="0" max="10" step="any" value={degree.vn_deakin_diploma_score ?? ""} onChange={e=>updateDegree(degree.id,"vn_deakin_diploma_score",e.target.value)}/></label>
+                    <label>Grade 12 average of four academic subjects /10 (Griffith 2026) <input type="number" min="0" max="10" step="any" value={degree.vn_griffith_four_subject_average ?? ""} onChange={e=>updateDegree(degree.id,"vn_griffith_four_subject_average",e.target.value)}/></label>
+                  </>}
+                  {degree.secondary_qualification === "ib_diploma" && <><label>Final IB Diploma points /45 <input type="number" min="0" max="45" step="1" value={degree.ib_diploma_points ?? ""} onChange={e=>updateDegree(degree.id,"ib_diploma_points",e.target.value)}/></label><label>IB Mathematics subject <select value={degree.ib_math_subject ?? ""} onChange={e=>updateDegree(degree.id,"ib_math_subject",e.target.value)}><option value="">Unknown / not declared</option><option value="aa_sl">Analysis and Approaches SL</option><option value="aa_hl">Analysis and Approaches HL</option><option value="ai_sl">Applications and Interpretations SL</option><option value="ai_hl">Applications and Interpretations HL</option></select></label><label>IB Mathematics grade /7 <input type="number" min="1" max="7" step="1" value={degree.ib_math_grade ?? ""} onChange={e=>updateDegree(degree.id,"ib_math_grade",e.target.value)}/></label><label>IB English subject (Monash alternative English route) <select value={degree.ib_english_subject ?? ""} onChange={e=>updateDegree(degree.id,"ib_english_subject",e.target.value)}><option value="">Unknown / not declared</option><option value="a_literature_sl">English A Literature SL</option><option value="a_language_literature_sl">English A Language and Literature SL</option><option value="literature_performance_sl">Literature and Performance SL</option><option value="literary_arts_sl">Literary Arts SL</option><option value="ab_sl">English AB SL</option><option value="b_sl">English B SL</option><option value="a_literature_hl">English A Literature HL</option><option value="a_language_literature_hl">English A Language and Literature HL</option><option value="b_hl">English B HL</option></select></label><label>IB English grade /7 <input type="number" min="1" max="7" step="1" value={degree.ib_english_grade ?? ""} onChange={e=>updateDegree(degree.id,"ib_english_grade",e.target.value)}/></label></>}
+                </details>}
+                {degree.degree_level === "bachelor" && degree.status === "completed" && <details className="sp-academic__field">
+                  <summary>Programme-specific academic facts (Maastricht / UNSW)</summary>
+                  <p>Only enter these if applicable. Use the awarding country of this degree above, not your citizenship. No GPA conversion is performed.</p>
+                  <label className="sp-academic__field"><span>Maastricht prior education route</span><select value={degree.maastricht_education_route ?? ""} onChange={e=>updateDegree(degree.id,"maastricht_education_route",e.target.value)}><option value="">Unknown / not applicable</option><option value="dutch_university">Dutch university bachelor (not university of applied sciences)</option><option value="professional_bachelor">Professional bachelor / university of applied sciences</option><option value="non_eea_university">University bachelor outside EEA (excluding UK and Switzerland)</option><option value="eea_university">University bachelor in EEA, UK or Switzerland</option></select></label>
+                  <label className="sp-academic__field"><span>Completed thesis in this degree?</span><select value={degree.thesis_completed ?? ""} onChange={e=>updateDegree(degree.id,"thesis_completed",e.target.value)}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+                  <label className="sp-academic__field"><span>Additional relevant statistics and methodology ECTS (Maastricht; Board decides relevance)</span><input type="number" min="0" step="any" value={degree.maastricht_relevant_additional_ects ?? ""} onChange={e=>updateDegree(degree.id,"maastricht_relevant_additional_ects",e.target.value)}/></label>
+                  <label className="sp-academic__field"><span>UNSW comparable WAM basis (only if known)</span><select value={degree.unsw_wam_basis ?? ""} onChange={e=>updateDegree(degree.id,"unsw_wam_basis",e.target.value)}><option value="">Unknown / not applicable</option><option value="ordinary">Comparable WAM, non-Chinese qualification</option><option value="china_211">Comparable WAM, Chinese 211 university</option><option value="china_non_211">Comparable WAM, Chinese non-211 university</option></select></label>
+                  <label className="sp-academic__field"><span>Comparable weighted average mark (%) — not converted GPA</span><input type="number" min="0" max="100" step="any" value={degree.unsw_comparable_wam ?? ""} onChange={e=>updateDegree(degree.id,"unsw_comparable_wam",e.target.value)}/></label>
+                </details>}
                 {degree.status === "completed" && (
                   <label className="sp-academic__field">
                     <span>Completion date</span>
@@ -745,6 +806,8 @@ export default function AcademicBackground({
                         />
                       </label>
 
+                      <label className="sp-academic__field"><span>Course grade (optional)</span><input type="number" min="0" step="any" value={course.grade ?? ""} onChange={e=>updateCourse(course.id,"grade",e.target.value)}/></label>
+                      <label className="sp-academic__field"><span>Grade maximum (optional)</span><input type="number" min="0" step="any" value={course.grade_scale ?? ""} onChange={e=>updateCourse(course.id,"grade_scale",e.target.value)}/></label>
                       <label className="sp-academic__field">
                         <span>Status</span>
 

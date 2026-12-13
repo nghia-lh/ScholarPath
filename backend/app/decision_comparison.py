@@ -143,6 +143,8 @@ def compare_decision_options(payload: dict[str, Any]) -> dict[str, Any]:
             'currency': currency, 'costs': option.get('costs'),
             'personal_budget': budget, 'funding': option.get('funding', []),
             'stacking_assumption': option.get('stacking_assumption', 'unverified'),
+            'unsw_isa_cycle': option.get('unsw_isa_cycle'),
+            'griffith_standard_cycle': option.get('griffith_standard_cycle'),
         })
         rows.append({
             'id': oid, 'academic_fit': float(academic) if academic is not None else None,
@@ -152,6 +154,7 @@ def compare_decision_options(payload: dict[str, Any]) -> dict[str, Any]:
             'hypothetical': plan['hypothetical_including_prospective_awards'],
             'stacking_assumption': plan['stacking_assumption'],
             'stacking_not_verified': plan['stacking_not_verified'],
+            'reviewed_combination_rule': plan['reviewed_combination_rule'],
             'prospective_award_count': plan['prospective_award_count'],
         })
     presets = {'financial': Decimal('0'), 'balanced': Decimal('0.5'), 'academic': Decimal('1')}

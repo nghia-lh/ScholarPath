@@ -126,3 +126,17 @@ def resolve_research_count(
         return None
 
     return counts[field]
+
+
+def research_inventory(profile: dict) -> dict:
+    """Descriptive self-reported evidence only; never a competitive score."""
+    def records(key, fields):
+        raw = profile.get(key)
+        if not isinstance(raw, list):
+            return None
+        return [{k: r[k] for k in fields if k in r and isinstance(r[k], (str,int,float,bool))} for r in raw if isinstance(r,dict)]
+    proposal = profile.get('research_proposal')
+    return {'papers': records('research_papers', ('title','status','research_area','author_position','total_authors','is_co_first_author','is_corresponding_author','venue_name','venue_type','publication_year','doi')),
+            'experience': records('research_experiences', ('title','role','organization','institution','research_field','description','start_date','end_date','is_ongoing')),
+            'proposal': {k:v for k,v in proposal.items() if k in ('title','status','research_field','objectives','methodology') and isinstance(v,str)} if isinstance(proposal,dict) else None,
+            'scope':'self_reported_selection_context_not_scored'}

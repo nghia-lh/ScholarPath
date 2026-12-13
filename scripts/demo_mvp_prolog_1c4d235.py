@@ -199,20 +199,128 @@ CATALOG_WRONG_DEGREE = {
 
 
 def catalog_acceptance_cases():
+    """Independent fictional profiles, reusing the already reviewed truth tables.
+
+    Each released award has a complete positive case, missing and wrong-degree
+    cases, and a realistic mandatory-condition counterexample. No profiles
+    are constructed by reading expected values out of the eligibility tree.
+    """
+    from copy import deepcopy
     from scripts.demo_prolog_dss import example_profile
     cases = []
     for sid, degree in CATALOG_WRONG_DEGREE.items():
         cases.extend([(sid, 'missing_facts', {}, 'unknown'),
                       (sid, 'wrong_degree', {'degree_level': degree}, 'violated')])
-    cases.append(('monash_international_merit_undergraduate', 'positive',
-                  example_profile(), 'satisfied'))
+
+    def add(sid, profile, path, bad, *, alternative=None):
+        cases.append((sid, 'positive', deepcopy(profile), 'satisfied'))
+        for label, value, status in (('mandatory_counterexample', bad, 'violated'),
+                                      ('missing_mandatory_fact', None, 'unknown')):
+            changed = deepcopy(profile)
+            obj = changed
+            for key in path[:-1]:
+                obj = obj[key]
+            obj[path[-1]] = value
+            cases.append((sid, label, changed, status))
+        if alternative is not None:
+            cases.append((sid, 'documented_alternative', alternative, 'satisfied'))
+
+    add('monash_international_merit_undergraduate', example_profile(),
+        ('institutional_claims','monash_merit','has_monash_merit_unconditional_offer'), False)
+    griffith = {'degree_level':'bachelor', 'nationality':'Vietnam', 'gpa':6.5, 'gpa_scale':'7.0',
+                'is_full_time_study':True, 'is_international_fee_paying':True,
+                'meets_programme_entry_requirements':True, 'griffith_commencement_intake':'2027-T1',
+                'is_griffith_excluded_programme':False, 'has_programme_offer_by_deadline':True,
+                'is_new_commencing_student':True,
+                'institutional_claims':{'griffith':{'has_griffith_vc_au_nz_citizenship':False}}}
+    add('griffith_vice_chancellor_international', griffith, ('gpa',), 5.9)
+    merit = {**griffith, 'degree_level':'master_coursework', 'gpa':4.8,
+             'institutional_claims':{'griffith':{'griffith_international_academic_merit':False}}}
+    add('griffith_international_academic_merit', merit, ('gpa',), 4.4)
+    deakin = {'degree_level':'bachelor','nationality':'Vietnam','gpa':75,'gpa_scale':'100',
+              'institutional_claims':{'deakin_excellence':{
+                  'is_deakin_excellence_new_international_student':True,
+                  'meets_deakin_excellence_programme_entry_requirements':True,
+                  'is_deakin_excellence_health_quota_programme':False,
+                  'is_deakin_excellence_resident_in_home_country':None}}}
+    add('deakin_international_excellence', deakin, ('gpa',), 74)
+    isa = {'degree_level':'bachelor','nationality':'Vietnam','is_full_time_study':True,
+           'institutional_claims':{'unsw':{
+               'has_unsw_isa_eligible_country_citizenship':True,
+               'is_unsw_international_student':True,
+               'is_unsw_isa_eligible_2026_2027_start':True,
+               'is_unsw_isa_new_eligible_study_route':True,
+               'is_unsw_isa_not_current_student':True,
+               'has_unsw_isa_completed_undergrad_to_postgrad':False,
+               'has_unsw_isa_tuition_payable_to_unsw':True,
+               'has_unsw_isa_qualifying_admission_offer':True,
+               'has_unsw_isa_personal_statement_within_500_words':True}}}
+    isa_alt=deepcopy(isa); isa_alt['degree_level']='master_coursework'
+    isa_alt['institutional_claims']['unsw'].update(is_unsw_isa_not_current_student=False,has_unsw_isa_completed_undergrad_to_postgrad=True)
+    add('unsw_international_student_award', isa,
+        ('institutional_claims','unsw','has_unsw_isa_qualifying_admission_offer'), False, alternative=isa_alt)
+    scientia = {'degree_level':'master_coursework','nationality':'Vietnam','is_full_time_study':True,
+                'institutional_claims':{'unsw':{'is_unsw_international_student':True,
+                    'is_unsw_scientia_term1_2027_eligible_route':True,
+                    'has_unsw_scientia_offer_by_2026_10_30':True,
+                    'is_unsw_scientia_pending_year12_or_uac_applicant':False}}}
+    add('unsw_international_scientia_coursework', scientia,
+        ('institutional_claims','unsw','has_unsw_scientia_offer_by_2026_10_30'), False)
+    bristol = {'degree_level':'master_coursework','is_full_time_study':True,'has_applied_to_eligible_programme':True,
+               'institutional_claims':{'bristol':{'is_international_fee_paying':True,
+                   'meets_programme_entry_requirements':True,'is_bristol_in_person_programme':True,
+                   'has_bristol_offer_by_2027_04_08':True,'is_bristol_september_2027_entry':True,
+                   'has_bristol_external_full_tuition_funding':False,'has_multiple_bristol_study_offers':False}}}
+    add('bristol_think_big_scholarship', bristol,
+        ('institutional_claims','bristol','has_bristol_offer_by_2027_04_08'), False)
+    maastricht = {'degree_level':'master_coursework','gpa':3.5,'gpa_scale':'4.0',
+                  'institutional_claims':{'maastricht_2027':{
+                      'is_maastricht_2027_non_excluded_nationality':True,
+                      'has_maastricht_2027_no_excluded_dual_citizenship':True,
+                      'is_maastricht_2027_participating_full_time_master':True,
+                      'has_maastricht_2027_no_dutch_degree_enrolment':True,
+                      'is_maastricht_2027_35_or_younger_on_sept_1':True,
+                      'maastricht_2027_programme':'MSc Health and Digital Transformation',
+                      'has_maastricht_2027_met_specific_programme_admission_requirements':True,
+                      'has_maastricht_2027_ambassador_commitment':True}}}
+    add('maastricht_nl_high_potential_scholarship', maastricht, ('gpa',), 2.9)
     sid = 'griffith_guiprs'
     claims = dict.fromkeys(('is_guiprs_2027_non_domestic_student',
                             'has_guiprs_2027_eligible_hdr_enrolment',
                             'has_guiprs_2027_honours_2a_or_equivalent',
                             'has_guiprs_2027_within_two_applications_five_years'), True)
-    cases.append((sid, 'positive', {'degree_level': 'research_master',
-                  'institutional_claims': {sid: claims}}, 'satisfied'))
+    guiprs = {'degree_level':'research_master','institutional_claims':{sid:claims}}
+    add(sid, guiprs, ('institutional_claims',sid,'has_guiprs_2027_within_two_applications_five_years'), False)
+    direct = deepcopy(guiprs); direct['institutional_claims'][sid].pop('has_guiprs_2027_honours_2a_or_equivalent')
+    direct['academic_history']=[{'degree_level':'bachelor','status':'completed','award_country':'Australia',
+                                 'australian_aqf8_honours':True,'honours_classification':'Class IIA'}]
+    cases.append((sid,'structured_honours',direct,'satisfied'))
+    conflict=deepcopy(direct); conflict['institutional_claims'][sid]['has_guiprs_2027_honours_2a_or_equivalent']=False
+    cases.append((sid,'structured_honours_conflict',conflict,'unknown'))
+    sid='griffith_guprs'
+    guprs={'degree_level':'phd','institutional_claims':{sid:{
+        'has_guprs_2027_eligible_hdr_entry_or_enrolment':True,
+        'has_guprs_2027_first_class_honours':True,
+        'has_guprs_2027_significant_research_masters':False,
+        'has_guprs_2027_dean_approved_equivalent_research':False,
+        'has_guprs_2027_no_same_or_higher_degree_conflict':True,
+        'has_guprs_2027_no_prior_candidature_credit_request':True,
+        'has_guprs_2027_prior_candidature_within_limit':False,
+        'has_guprs_2027_no_previous_equivalent_award':True,
+        'has_guprs_2027_prior_award_terminated_within_six_months':False,
+        'has_guprs_2027_prior_award_for_lower_degree':False,
+        'has_guprs_2027_prior_award_transfer_application':False,
+        'has_guprs_2027_no_recent_australia_award':True,
+        'has_guprs_2027_dfat_approval':False,
+        'has_guprs_2027_within_two_applications_five_years':True}}}
+    alt=deepcopy(guprs); alt['institutional_claims'][sid].update(has_guprs_2027_first_class_honours=False,has_guprs_2027_significant_research_masters=True)
+    add(sid,guprs,('institutional_claims',sid,'has_guprs_2027_within_two_applications_five_years'),False,alternative=alt)
+    direct=deepcopy(guprs); direct['institutional_claims'][sid].pop('has_guprs_2027_first_class_honours')
+    direct['academic_history']=[{'degree_level':'bachelor','status':'completed','award_country':'Australia',
+                                 'australian_aqf8_honours':True,'honours_classification':'Class I'}]
+    cases.append((sid,'structured_honours',direct,'satisfied'))
+    lower=deepcopy(direct); lower['academic_history'][0]['honours_classification']='Class IIA'
+    cases.append((sid,'structured_honours_not_first_class',lower,'unknown'))
     return cases
 
 
@@ -318,6 +426,22 @@ def run_final_api_acceptance() -> dict:
                     r['funding_pathways']['scholarship_award_confirmed'] is False and
                     (r['programme_fit'] == 'unknown' or (r['reasoning_engine'] == 'swi_prolog' and r['field_source_ids'])) for r in programmes),
                 'programme field-fit/funding separation failed')
+        # Batch 313: declared facts, not applicant document authentication.
+        report = {'certificate': 'TOEFL iBT', 'toefl_variant': 'australia_120', 'test_date': '2026-03-01',
+                  'score': 94, 'listening': 23, 'reading': 23, 'writing': 24, 'speaking': 24}
+        def readiness(cert):
+            return post('/api/verified/scholarship-academic-readiness', {
+                'scholarship_id': 'unsw_international_student_award', 'course_code': 'unsw_cs',
+                'profile': {'degree_level': 'bachelor', 'language_certificates': [cert]},
+                'context': {'commencement_date': '2027-02-15', 'unsw_term': '1'}})
+        valid = readiness(report)
+        conflict = readiness({**report, 'score': 100})
+        require(valid['standard_dated_score_component']['status'] == 'satisfied' and
+                conflict['standard_dated_score_component']['status'] == 'unknown' and
+                bool(conflict.get('language_report_conflicts')) and
+                valid['applicant_document_verification_required'] is False and
+                valid['overall_admission_eligibility'] == 'unknown',
+                'self-reported TOEFL consistency / reviewed scope failed')
         require(client.post('/api/verified/final-mvp-what-if', json={'baseline': before, 'scenario': before}).status_code == 422,
                 'unchanged What-if must be rejected')
     return {'passed': True, 'profile_is_fictional': True, 'final_policy_ids': ids,
@@ -325,7 +449,7 @@ def run_final_api_acceptance() -> dict:
             'what_if_rows_checked': len(scenario['results']), 'positive_to_negative_policy': MONASH_ID,
             'financial_scenario_checked': True, 'ranking_sensitivity_checked': True,
             'programme_discovery_rows_checked': len(programmes),
-            'no_change_rejected': True, 'browser_interaction_tested': False}
+            'no_change_rejected': True, 'self_reported_toefl_consistency_checked': True, 'browser_interaction_tested': False}
 
 
 def main() -> int:
@@ -361,12 +485,16 @@ def main() -> int:
         result['catalog_prolog_acceptance_case_count'] = len(catalog_cases)
         result['catalog_acceptance_uncovered_ids'] = sorted(released_ids - covered_ids)
         result['total_prolog_acceptance_case_count'] = len(candidates) + len(catalog_cases)
+        if result['catalog_acceptance_uncovered_ids']:
+            raise RuntimeError('Catalog acceptance missing released policies: ' + str(result['catalog_acceptance_uncovered_ids']))
         result['final_api_integration_acceptance'] = run_final_api_acceptance()
     payload = json.dumps(result, indent=2, ensure_ascii=False) + '\n'
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(payload, encoding='utf-8')
         print('Prolog MVP result written:', args.output)
+        if args.acceptance:
+            print(f"Initial-policy SWI-Prolog acceptance: {len(covered_ids)}/{len(released_ids)}; catalog cases: {len(catalog_cases)}; final API: PASS; browser: NOT TESTED")
     else:
         print(payload)
     return 0

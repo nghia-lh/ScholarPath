@@ -1506,6 +1506,9 @@ export default function App() {
   const [analyzedProfile, setAnalyzedProfile] =
     useState<Record<string, unknown> | null>(null);
 
+  const [requestedRouteAward,setRequestedRouteAward]=useState<string|null>(null);
+  const [programmeSelections, setProgrammeSelections] = useState<Record<string, string>>({});
+  const [programmeContexts, setProgrammeContexts] = useState<Record<string, Record<string,string>>>({});
   const [demoProfile, setDemoProfile] = useState(false);
   const [hasEvaluated, setHasEvaluated] =
     useState(false);
@@ -1524,9 +1527,9 @@ export default function App() {
   useEffect(() => {
     if (view !== "profile" || !profileFactFocus) return;
     const frame = requestAnimationFrame(() => {
-      const ids: Record<string,string> = { nationality: "profile-nationality", degree_level: "profile-degree", is_full_time_study: "profile-study-load", gpa: "profile-gpa", gpa_scale: "profile-gpa", ielts: "profile-qualifications", toefl: "profile-qualifications", language_certificates: "profile-qualifications" };
+      const ids: Record<string,string> = { nationality: "profile-nationality", degree_level: "profile-degree", is_full_time_study: "profile-study-load", gpa: "profile-gpa", gpa_scale: "profile-gpa", ielts: "profile-qualifications", toefl: "profile-qualifications", language_certificates: "profile-qualifications", research_papers: "profile-research", academic_history: "profile-academic-history", academic_tests: "profile-qualifications" };
       const target = document.getElementById(ids[profileFactFocus] ?? "profile-section");
-      if (target) { target.scrollIntoView({block:"center",behavior:"instant"}); target.focus({preventScroll:true}); }
+      if (target) { if (target instanceof HTMLDetailsElement) target.open = true; target.scrollIntoView({block:"center",behavior:"instant"}); target.focus({preventScroll:true}); }
       setProfileFactFocus(null);
     });
     return () => cancelAnimationFrame(frame);
@@ -1984,6 +1987,7 @@ export default function App() {
       ...previous,
       gpa_scale: value,
       gpa: "",
+      gpa_minimum_passing_grade: "",
     }));
 
     clearEvaluation();
@@ -2002,6 +2006,7 @@ export default function App() {
   // ========================================================
 
   function resetAll() {
+    setProgrammeSelections({}); setProgrammeContexts({}); setRequestedRouteAward(null);
     setDemoProfile(false);
     setMaastrichtFollowUpOpen(false);
     setBristolFollowUpOpen(false);
@@ -2028,6 +2033,7 @@ export default function App() {
   function trySampleProfile(monashDemo = false, alternative?: keyof typeof EXTRA_DEMOS) {
     if (alternative && !window.confirm("Load a fictional test profile? This replaces the current profile and research records.")) return;
     if (monashDemo && !window.confirm("Load a fictional Monash test profile? This replaces the current profile and research records.")) return;
+    setProgrammeSelections({}); setProgrammeContexts({}); setRequestedRouteAward(null);
     setDemoProfile(monashDemo || Boolean(alternative));
     setMaastrichtFollowUpOpen(false);
     setBristolFollowUpOpen(false);
@@ -2426,6 +2432,8 @@ export default function App() {
       ).map((course) => ({
         ...course,
         credits: Number(course.credits),
+        grade: course.grade?.trim() ? Number(course.grade) : null,
+        grade_scale: course.grade_scale?.trim() ? Number(course.grade_scale) : null,
       })),
 
       coursework_complete: courseworkComplete,
@@ -2721,6 +2729,12 @@ export default function App() {
           stagedPreviews={stagedPreviews}
           stagedPreviewError={stagedPreviewError}
           analyzedProfile={analyzedProfile}
+          requestedRouteAward={requestedRouteAward}
+          onRouteOpened={()=>setRequestedRouteAward(null)}
+          programmeSelections={programmeSelections}
+          programmeContexts={programmeContexts}
+          onSelectProgramme={(id,code)=>setProgrammeSelections(old=>({...old,[id]:code}))}
+          onProgrammeContext={(code,context)=>setProgrammeContexts(old=>({...old,[code]:context}))}
           sources={evidenceSources}
           degree={profile.target_degree_level}
           hasResults={hasEvaluated}
@@ -2816,6 +2830,8 @@ export default function App() {
           programs={programResults} discovery={analyzedProgrammeRows} discoveryError={analyzedProgrammeError}
           scholarships={scholarships} scholarshipResults={scholarshipResults} profile={analyzedProfile}
           stagedPreviews={stagedPreviews} onScholarships={() => navigate("scholarships")}
+          finalIds={focusedScholarshipIds} candidateIds={visibleScholarships.map(s=>s.id)}
+          onChooseRoute={(id,code)=>{setProgrammeSelections(old=>({...old,[id]:code})); setRequestedRouteAward(id); navigate("scholarships");}}
         />}
         {view === "results" && <div className="sp-page-heading"><div><p className="sp-eyebrow">SWI-PROLOG REASONING</p><h1>My Results</h1><p>Evidence-based admission and scholarship screening, with auditable explanations.</p></div></div>}
         {view === "results" && !hasEvaluated && <div className="panel sp-empty-state"><h2>No evaluation yet</h2><p>Complete your profile and run Analyze My Profile to see Prolog-based results.</p><button type="button" className="sp-action-button" onClick={() => navigate("profile")}>Go to My Profile</button></div>}
@@ -3062,7 +3078,7 @@ export default function App() {
 
               <DestinationPreferences availableCountries={availableCountries} selectedCountries={selectedCountries} onChange={updateSelectedCountries}/>
 
-              <AcademicBackground
+              <div id="profile-academic-history" tabIndex={-1}><AcademicBackground
                 fields={academicFields}
                 academicHistory={academicHistory}
                 coursework={coursework}
@@ -3109,7 +3125,7 @@ export default function App() {
 
                   setProgramId("");
                 }}
-              />
+              /></div>
 
               <div className="field-grid">
                 <label>
@@ -3164,7 +3180,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {(profile.gpa_scale === "4.0" || profile.gpa_scale === "10.0") && (
+                {["4.0", "10.0", "100"].includes(profile.gpa_scale) && (
                   <details className="sp-profile-disclosure sp-advanced-gpa" id="profile-gpa-details">
                     <summary>Advanced GPA details<span>Only if an official equivalence is needed</span></summary>
                     <label>
@@ -3191,8 +3207,7 @@ export default function App() {
                       </select>
                     </label>
                     <p className="field-hint">
-                      Used only when a scholarship publishes an official GPA equivalence table.
-                      If conversion is required but no matching official source exists, the converted comparison remains unknown.
+                      Optional grading-policy facts, not a converted GPA. ScholarPath applies the official equivalence automatically in scholarship results. Without a matching official threshold, the comparison remains unknown.
                     </p>
                   </details>
                 )}
@@ -3272,7 +3287,7 @@ export default function App() {
                 </div>
               </details>}
 
-              <details className="sp-profile-disclosure">
+              <details id="profile-research" className="sp-profile-disclosure">
                 <summary>Research experience, publications &amp; proposal<span>Optional · especially for research degrees</span></summary>
                 <div className="sp-policy-fields">
               <ResearchExperience
@@ -3582,7 +3597,7 @@ export default function App() {
                     <button type="button" onClick={() => setMaastrichtFollowUpOpen(false)}>Close follow-up</button>
                   </div>
                   <p className="helper-text">After changing these answers, select Analyze My Profile again. Previous screening results are cleared; missing facts remain UNKNOWN, and Maastricht supports provisional SWI-Prolog eligibility screening; this does not verify programme admission or guarantee an award.</p>
-                  <span className="helper-text">Maastricht follow-up (opened after the initial analysis): optional applicant facts for preliminary Prolog matching. Verify citizenship, participating programme, Dutch study history and age on 1 September 2027; no document upload. Missing answers stay UNKNOWN.</span>
+                  <span className="helper-text">Maastricht follow-up (opened after the initial analysis): optional applicant facts for preliminary Prolog matching. Declare citizenship, participating programme, Dutch study history and age on 1 September 2027; no document upload. Missing answers stay UNKNOWN.</span>
                   <label>Maastricht 2027/28 participating Master programme (optional)
                     <select value={profile.maastricht_2027_programme} onChange={(event) => updateProfile("maastricht_2027_programme", event.target.value)}>
                       <option value="">Not specified / programme not selected</option>
@@ -3626,14 +3641,14 @@ export default function App() {
                 <details className="sp-policy-group" id="policy-griffith-research">
                   <summary>Griffith research scholarships — GUIPRS / GUPRS</summary>
                   <div className="sp-policy-fields">
-                  <span className="helper-text">2027 Griffith research scholarships: GUIPRS is a tuition offset; GUPRS is a living stipend. Screening applies ONLY to the published standard 2027 scholarship conditions. Strategic/project-specific or packaged award variants may have different eligibility and are NOT confirmed. Applicant facts are self-reported, not admission approval or an automatic funding combination; leave unverified facts blank.</span>
+                  <span className="helper-text">2027 Griffith research scholarships: GUIPRS is a tuition offset; GUPRS is a living stipend. Screening applies ONLY to the published standard 2027 scholarship conditions. Strategic/project-specific or packaged award variants may have different eligibility and are NOT confirmed. Applicant facts are self-reported, not admission approval or an automatic funding combination; leave unknown facts blank. A completed Australian AQF Level 8 Honours record with its awarded classification is evaluated directly by Prolog; no repeated declaration or document upload is required.</span>
                   {([
                     { field: "is_guiprs_2027_non_domestic_student", label: "GUIPRS: applicant is not an Australian domestic student", awardId: "griffith_guiprs" },
                     { field: "has_guiprs_2027_eligible_hdr_enrolment", label: "GUIPRS: eligible Griffith HDR study commenced or planned", awardId: "griffith_guiprs" },
-                    { field: "has_guiprs_2027_honours_2a_or_equivalent", label: "GUIPRS: Honours 2A or independently confirmed equivalent", awardId: "griffith_guiprs" },
+                    { field: "has_guiprs_2027_honours_2a_or_equivalent", label: "GUIPRS: Honours 2A or equivalent (leave blank if Australian Honours is already entered above)", awardId: "griffith_guiprs" },
                     { field: "has_guiprs_2027_within_two_applications_five_years", label: "GUIPRS: this submission is within the maximum of two scholarship applications in five years", awardId: "griffith_guiprs" },
                     { field: "has_guprs_2027_eligible_hdr_entry_or_enrolment", label: "GUPRS: HDR entry requirements met or enrolled in eligible HDR", awardId: "griffith_guprs" },
-                    { field: "has_guprs_2027_first_class_honours", label: "GUPRS: first-class honours qualification", awardId: "griffith_guprs" },
+                    { field: "has_guprs_2027_first_class_honours", label: "GUPRS: first-class honours qualification (leave blank if Australian Honours is already entered above)", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_significant_research_masters", label: "GUPRS: Masters with substantial research component", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_dean_approved_equivalent_research", label: "GUPRS: officially Dean-approved equivalent research record", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_no_same_or_higher_degree_conflict", label: "GUPRS: no completed same-or-higher degree disqualification", awardId: "griffith_guprs" },

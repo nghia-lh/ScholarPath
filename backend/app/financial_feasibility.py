@@ -44,8 +44,13 @@ GRIFFITH_TUITION_ONLY = frozenset({
 # tuition offset in the tuition component. Do not invent an unrestricted award
 # by using `all`; ancillary support is disclosed on the scholarship detail.
 # Official source: griffith.edu.au/research-study/scholarships/guprs and /guiprs
+# Released coursework awards fund tuition, not living or unrestricted cash.
+RELEASED_COURSEWORK_TUITION_ONLY = frozenset({'deakin_international_excellence', 'unsw_international_student_award', 'unsw_international_scientia_coursework'})
 GRIFFITH_GUPRS_STIPEND = 'griffith_guprs'
 GRIFFITH_GUIPRS_FEE_OFFSET = 'griffith_guiprs'
+GRIFFITH_STANDARD_PAIR = frozenset({GRIFFITH_GUPRS_STIPEND, GRIFFITH_GUIPRS_FEE_OFFSET})
+GRIFFITH_PAIR_SOURCE = 'src_griffith_guiprs'
+GRIFFITH_PAIR_URL = 'https://www.griffith.edu.au/research-study/scholarships/guiprs'
 
 # Official provider descriptions distinguish a stipend from fee coverage.
 # These constraints govern financial scenario inputs, NOT scholarship eligibility.
@@ -63,6 +68,11 @@ RESEARCH_COMPOSITE_FUNDING = frozenset({
     MELBOURNE_GRADUATE_RESEARCH_ALTERNATIVE_PACKAGES,
 })
 
+UNSW_ISA = 'unsw_international_student_award'
+UNSW_SCIENTIA = 'unsw_international_scientia_coursework'
+UNSW_ISA_FAQ = 'src_unsw_isa_funding_faq_2026_310'
+UNSW_ISA_FAQ_URL = 'https://www.scholarships.unsw.edu.au/sites/default/files/2026-03/International%20Student%20Award_Frequently%20Asked%20Questions%202026%20Updated.pdf'
+MAASTRICHT_PACKAGE = 'maastricht_nl_high_potential_scholarship'
 MAX_AMOUNT = Decimal('1000000000000')
 
 
@@ -118,8 +128,13 @@ def _allocations(costs: dict[str, Decimal], budget: Decimal, offers: list[dict])
     used_offers = []
     # Restricted awards first, so the same tuition/living bill cannot be
     # counted twice. Unrestricted awards pay only remaining costs.
-    ordered = sorted(offers, key=lambda o: (o['component'] == 'all', o['id']))
+    isa_pair = {o['id'] for o in offers} == {UNSW_ISA, UNSW_SCIENTIA} and any(o.get('isa_residual') for o in offers)
+    ordered = sorted(offers, key=lambda o: (o['component'] == 'all', isa_pair and o['id'] == UNSW_ISA, o['id']))
     for offer in ordered:
+        if isa_pair and offer['id'] == UNSW_ISA:
+            # 20% applies to tuition remaining AFTER the other partial scholarship.
+            # Work on a copy so baseline and hypothetical scenarios stay independent.
+            offer = {**offer, 'amount': (remaining['tuition'] * Decimal('0.20')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)}
         assigned = {}
         if offer.get('component_amounts') is not None:
             # Each amount is locked to a single real support component; a
@@ -213,7 +228,7 @@ def evaluate_financial_plan(payload: dict[str, Any]) -> dict[str, Any]:
         composite = raw.get('component_amounts')
         package_option = raw.get('package_option')
         if composite is not None:
-            if offer_id not in RESEARCH_COMPOSITE_FUNDING:
+            if offer_id not in RESEARCH_COMPOSITE_FUNDING and offer_id != MAASTRICHT_PACKAGE:
                 raise FinancialPlanError('component_amounts requires a source-reviewed research package ID')
             if 'amount' in raw or 'component' in raw:
                 raise FinancialPlanError('Use either component_amounts or amount/component, never both')
@@ -233,10 +248,17 @@ def evaluate_financial_plan(payload: dict[str, Any]) -> dict[str, Any]:
                 raise FinancialPlanError('Clarendon composite requires tuition plus living support')
             if offer_id in NUS_RESEARCH_APPROVAL_REQUIRED and set(composite) != {'tuition', 'living'}:
                 raise FinancialPlanError('NUS research composite requires tuition plus stipend support')
+            if offer_id == MAASTRICHT_PACKAGE:
+                if set(composite) != {'tuition', 'living'}:
+                    raise FinancialPlanError('Maastricht package requires separately declared tuition and living amounts')
+                if currency != 'EUR':
+                    raise FinancialPlanError('Maastricht package requires EUR, without automatic conversion')
             _validate_official_composite_scope(offer_id, package_option)
+        elif offer_id == MAASTRICHT_PACKAGE and component not in ('tuition', 'living'):
+            raise FinancialPlanError('Maastricht tuition and living components must be modeled separately; no unrestricted cash')
         elif package_option is not None:
             raise FinancialPlanError('package_option is only supported for reviewed composite funding')
-        if offer_id in (GRIFFITH_TUITION_ONLY | BRISTOL_THINK_BIG_TUITION_ONLY) and component != 'tuition':
+        if offer_id in (GRIFFITH_TUITION_ONLY | BRISTOL_THINK_BIG_TUITION_ONLY | RELEASED_COURSEWORK_TUITION_ONLY) and component != 'tuition':
             raise FinancialPlanError(
                 f'{offer_id} is tuition-only under its official scholarship terms; '
                 'set component to tuition. Amount remains user-provided.'
@@ -324,6 +346,44 @@ def evaluate_financial_plan(payload: dict[str, Any]) -> dict[str, Any]:
             'Bristol Think Big cannot be combined with another University of Bristol '
             'tuition discount, except the Alumni Discount. Compare the awards separately.'
         )
+    unsw_pair = mode == 'assume_permitted' and {UNSW_ISA, UNSW_SCIENTIA} <= ids
+    if unsw_pair:
+        from .verified_catalog import get_verified_sources
+        refs = [r for r in get_verified_sources() if r.get('id') == UNSW_ISA_FAQ]
+        if (len(refs) != 1 or refs[0].get('url') != UNSW_ISA_FAQ_URL or
+                refs[0].get('status') != 'official_source_reviewed' or refs[0].get('source_type') != 'official_university_website'):
+            raise FinancialPlanError('UNSW residual tuition rule lacks registered official source')
+        if ids != {UNSW_ISA, UNSW_SCIENTIA} or currency != 'AUD' or payload.get('unsw_isa_cycle') != '2027':
+            raise FinancialPlanError('UNSW combination requires only these two awards, AUD and a declared 2027 commencement matching the reviewed Scientia cohort')
+        isa = next(o for o in offers if o['id'] == UNSW_ISA)
+        scientia = next(o for o in offers if o['id'] == UNSW_SCIENTIA)
+        if scientia['amount'] != Decimal('20000') or scientia['amount'] >= costs['tuition']:
+            raise FinancialPlanError('UNSW ISA cannot be combined with full tuition Scientia; only the AUD 20,000 partial annual option with remaining tuition is modeled')
+        if isa['amount'] != (costs['tuition'] * Decimal('0.20')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP):
+            raise FinancialPlanError('Enter ISA as 20% of gross annual tuition; the calculator applies it to residual tuition in the combined scenario')
+        isa['isa_residual'] = True
+    # Explicit 2027 standard concurrent-award scenario only. This is NOT the
+    # separate packaged GUIPRS application requiring independent sponsorship.
+    griffith_cycle = payload.get('griffith_standard_cycle')
+    griffith_pair = griffith_cycle not in (None, '')
+    if griffith_pair:
+        from .verified_catalog import get_verified_sources, get_verified_scholarships
+        refs = [r for r in get_verified_sources() if r.get('id') == GRIFFITH_PAIR_SOURCE]
+        if (len(refs) != 1 or refs[0].get('url') != GRIFFITH_PAIR_URL or refs[0].get('status') != 'official_source_reviewed'
+                or refs[0].get('source_type') != 'official_provider_or_government_listing'):
+            raise FinancialPlanError('Griffith standard concurrent-award rule lacks registered official source')
+        if griffith_cycle != '2027' or mode != 'assume_permitted' or ids != GRIFFITH_STANDARD_PAIR or currency != 'AUD':
+            raise FinancialPlanError('Griffith standard concurrent-award scenario requires only GUIPRS and GUPRS, AUD, 2027 and explicit combination choice')
+        # The published full-time 2027 stipend is not independent sponsorship.
+        # Require the matching catalog rate, and match the entered tuition bill.
+        record = next((r for r in get_verified_scholarships() if r.get('id') == GRIFFITH_GUPRS_STIPEND), {})
+        rates = (record.get('funding_details') or {}).get('stipend', {}).get('rates', [])
+        if not any(r.get('rate_year') == 2027 and r.get('study_load') == 'full_time' and r.get('amount') == 38500 for r in rates):
+            raise FinancialPlanError('Griffith 2027 full-time stipend reference unavailable')
+        living = next(o for o in offers if o['id'] == GRIFFITH_GUPRS_STIPEND)
+        fee = next(o for o in offers if o['id'] == GRIFFITH_GUIPRS_FEE_OFFSET)
+        if living['amount'] != Decimal('38500') or 'tuition' not in costs_input or costs['tuition'] <= 0 or fee['amount'] != costs['tuition']:
+            raise FinancialPlanError('Enter 2027 full-time stipend AUD 38,500 and the declared annual tuition amount as GUIPRS offset')
     awarded = [o for o in offers if o['status'] == 'awarded']
     all_offers = offers
     solve = (lambda subset: _allocations(costs, budget, subset)) if mode == 'assume_permitted' else (
@@ -343,11 +403,13 @@ def evaluate_financial_plan(payload: dict[str, Any]) -> dict[str, Any]:
         'hypothetical_including_prospective_awards': hypothetical,
         'prospective_award_count': len(all_offers) - len(awarded),
         'stacking_not_verified': len(offers) > 1,
+        'reviewed_combination_rule': ({'source_id': UNSW_ISA_FAQ, 'source_url': UNSW_ISA_FAQ_URL, 'cycle': payload.get('unsw_isa_cycle'), 'scope': 'ISA 20% of remaining tuition after partial Scientia; award status and all other conditions not verified'} if unsw_pair else {'source_id': GRIFFITH_PAIR_SOURCE, 'source_url': GRIFFITH_PAIR_URL, 'cycle': '2027', 'scope': 'Standard GUIPRS tuition offset plus separate GUPRS living stipend may be held concurrently; hypothetical only, NOT the independent sponsorship packaged application route'} if griffith_pair else None),
         'eligible_or_awarded_by_scholarpath': False,
         'warnings': [
             'All costs and award amounts are user supplied; ScholarPath has not verified offers or award decisions.',
             'Amounts must use one currency and cover the same entire study period; no FX or cost estimation is performed.',
-            ('Multiple awards were combined only under a USER ASSUMPTION; official award stacking policy is NOT verified.'
+            ('Reviewed standard Griffith concurrent-award scenario; receipt and individual award conditions remain unverified. Not independent sponsorship or automatic package eligibility.'
+             if griffith_pair else 'Multiple awards were combined only under a USER ASSUMPTION; official award stacking policy is NOT verified.'
              if mode == 'assume_permitted' else
              'Only the best single award is counted per scenario because award combinations are NOT verified.'),
             'Prospective awards are shown only in a hypothetical scenario, never as guaranteed funding.',

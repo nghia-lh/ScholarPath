@@ -13,7 +13,7 @@ def test_catalog_acceptance_covers_existing_released_policies():
     assert {sid for sid, _, _, _ in cases} == released
     assert len({(sid, label) for sid, label, _, _ in cases}) == len(cases)
     for sid in released:
-        assert {'unknown', 'violated'} <= {expected for key, _, _, expected in cases if key == sid}
+        assert {'unknown', 'violated', 'satisfied'} <= {expected for key, _, _, expected in cases if key == sid}
 
 
 def test_explanation_leaves_preserve_nested_evidence():
@@ -26,7 +26,7 @@ def test_live_catalog_acceptance():
     released = {a['id'] for a in verified_catalog.get_verified_scholarships()
                 if a['verification']['eligibility_automation_ready']}
     rows = run_catalog_acceptance(released)
-    assert len(rows) == 22
+    assert len(rows) == len(catalog_acceptance_cases()) == 56
     assert {r['scholarship_id'] for r in rows} == released
 
 

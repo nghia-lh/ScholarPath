@@ -122,6 +122,50 @@ def compare_staged_what_if(
     }
 
 
+# The exact evidence-scope exclusions already supported by profile screening.
+_SCOPE_EXCLUSIONS = frozenset({
+    'out_of_reviewed_degree_route_scope', 'out_of_reviewed_application_cycle_scope',
+    'out_of_reviewed_scholarship_policy_scope',
+})
+
+
+class ScopedWhatIfError(PartialPreviewError):
+    """A legitimate scope exclusion, not an engine failure or verdict."""
+    def __init__(self, row):
+        super().__init__('What-if comparison outside the reviewed policy scope; no eligibility change can be established.')
+        self.row = row
+
+
+def _verified_comparison_side(result, sid):
+    if result.get('target_id') != sid:
+        raise PartialPreviewError('What-if result target mismatch')
+    audit = result.get('evidence_audit') or {}
+    status, conditions = result.get('status'), result.get('conditions')
+    if (result.get('evaluation_performed') is True and result.get('reasoning_engine') == 'swi_prolog'
+            and status in STAGED_STATUSES and audit.get('evidence_status') == 'ready'
+            and isinstance(conditions, list) and conditions):
+        return {'prolog_status': status, 'conditions': conditions, 'scope_exclusion': None}
+    if (result.get('evaluation_performed') is False and result.get('reasoning_engine') == 'not_evaluated'
+            and status == 'unknown' and conditions == [] and audit.get('evidence_status') in _SCOPE_EXCLUSIONS):
+        return {'prolog_status': None, 'conditions': [], 'scope_exclusion': audit['evidence_status']}
+    raise PartialPreviewError('What-if requires two evidence-ready SWI-Prolog evaluations or explicit reviewed-scope exclusions')
+
+
+def _valid_scope_comparison(row):
+    if row.get('comparison_performed') is not False or row.get('eligibility_changed') is not False:
+        return False
+    evaluated = 0
+    for side in ('baseline', 'scenario'):
+        status, conditions, exclusion = (row.get(f'{side}_{key}') for key in ('prolog_status', 'conditions', 'scope_exclusion'))
+        if status is None and conditions == [] and exclusion in _SCOPE_EXCLUSIONS:
+            continue
+        if status in STAGED_STATUSES and isinstance(conditions, list) and conditions and exclusion is None:
+            evaluated += 1
+        else:
+            return False
+    return evaluated < 2 and row.get('reasoning_engine') == ('mixed' if evaluated else 'not_evaluated')
+
+
 def compare_verified_what_if(
     baseline: dict[str, Any], scenario: dict[str, Any], scholarship_id: str,
 ) -> dict[str, Any]:
@@ -156,12 +200,19 @@ def compare_verified_what_if(
     sources = verified_catalog.get_verified_sources()
     before = evaluate_documented_target(target, baseline, 'scholarship', sources=sources)
     after = evaluate_documented_target(target, scenario, 'scholarship', sources=sources)
-    for result in (before, after):
-        if (result.get('evaluation_performed') is not True
-                or result.get('reasoning_engine') != 'swi_prolog'
-                or result.get('status') not in STAGED_STATUSES
-                or result.get('evidence_audit', {}).get('evidence_status') != 'ready'):
-            raise PartialPreviewError('What-if requires two evidence-ready SWI-Prolog evaluations')
+    a, b = (_verified_comparison_side(result, scholarship_id) for result in (before, after))
+    if a['scope_exclusion'] or b['scope_exclusion']:
+        # Preserve any real evaluated side, but never count an unevaluated
+        # side as a Prolog UNKNOWN or an eligibility transition.
+        raise ScopedWhatIfError({
+            'scope': 'released_published_initial_eligibility_NOT_award_selection',
+            'scholarship_id': scholarship_id,
+            'changed_profile_fields': changed,
+            **{f'{side}_{key}': value for side, snapshot in (('baseline', a), ('scenario', b)) for key, value in snapshot.items()},
+            'comparison_performed': False, 'eligibility_changed': False,
+            'reasoning_engine': 'mixed' if a['prolog_status'] is not None or b['prolog_status'] is not None else 'not_evaluated',
+            'award_selection_guaranteed': False, 'availability_checked': False,
+        })
     return {
         'scope': 'released_published_initial_eligibility_NOT_award_selection',
         'scholarship_id': scholarship_id,
@@ -175,32 +226,49 @@ def compare_verified_what_if(
         'applicant_offer_or_award_verified': False,
         'award_selection_guaranteed': False,
         'availability_checked': False,
-        'note': 'Both eligibility statuses come from SWI-Prolog. Applicant declarations require evidence; a positive eligibility result does not imply a scholarship award.',
+        'note': 'Both eligibility statuses come from SWI-Prolog. Assessment uses applicant-declared facts; no document upload or authentication is required by ScholarPath. A positive eligibility result does not imply a scholarship award.',
     }
 
 
 def compare_final_mvp_what_if(baseline: dict, scenario: dict) -> dict:
     """Compare the frozen ten published policies using the existing Prolog evaluator.
 
-    Never turn a bounded/staged review into a verdict, or silently drop a failed
-    evaluation. All ten comparisons must succeed before a response is returned.
+    Keep all ten rows. Only explicit evidence-scope exclusions may be
+    non-comparable; actual evaluation failures must still fail closed.
     """
     from .verified_catalog import final_submission_ids
     ids = final_submission_ids()
-    rows = [compare_verified_what_if(baseline, scenario, sid) for sid in ids]
-    if any(row.get('scholarship_id') != sid or
-           row.get('scope') != 'released_published_initial_eligibility_NOT_award_selection' or
-           row.get('reasoning_engine') != 'swi_prolog' or
-           row.get('baseline_prolog_status') not in STAGED_STATUSES or
-           row.get('scenario_prolog_status') not in STAGED_STATUSES or
-           row.get('eligibility_changed') != (row.get('baseline_prolog_status') != row.get('scenario_prolog_status')) or
-           row.get('award_selection_guaranteed') is not False or
-           row.get('availability_checked') is not False or
-           not row.get('baseline_conditions') or not row.get('scenario_conditions')
-           for sid, row in zip(ids, rows)):
-        raise RuntimeError('Final What-if requires complete evidence-ready SWI-Prolog results')
+    rows = []
+    for sid in ids:
+        try:
+            row = compare_verified_what_if(baseline, scenario, sid)
+        except ScopedWhatIfError as exc:
+            row = exc.row
+        rows.append(row)
+    for sid, row in zip(ids, rows):
+        if (row.get('scholarship_id') != sid
+                or row.get('scope') != 'released_published_initial_eligibility_NOT_award_selection'
+                or row.get('award_selection_guaranteed') is not False
+                or row.get('availability_checked') is not False):
+            raise RuntimeError('Final What-if requires complete evidence-ready SWI-Prolog results')
+        if row.get('comparison_performed') is False:
+            valid = _valid_scope_comparison(row)
+        else:
+            valid = (row.get('reasoning_engine') == 'swi_prolog'
+                     and row.get('baseline_prolog_status') in STAGED_STATUSES
+                     and row.get('scenario_prolog_status') in STAGED_STATUSES
+                     and row.get('eligibility_changed') == (row.get('baseline_prolog_status') != row.get('scenario_prolog_status'))
+                     and isinstance(row.get('baseline_conditions'), list) and bool(row['baseline_conditions'])
+                     and isinstance(row.get('scenario_conditions'), list) and bool(row['scenario_conditions']))
+        if not valid:
+            raise RuntimeError('Final What-if requires complete evidence-ready SWI-Prolog results or explicit reviewed-scope exclusions')
+    compared_count = sum(row.get('comparison_performed') is not False for row in rows)
+    from .scholarship_academic_readiness import compare_programme_language
+    language = compare_programme_language(baseline, scenario)
     return {'scope': 'final_10_published_initial_eligibility_what_if_NOT_award_selection',
-            'reasoning_engine': 'swi_prolog', 'scholarship_ids': ids,
+            'programme_language_comparisons': language,
+            'reasoning_engine': 'swi_prolog' if compared_count == len(ids) else 'mixed', 'scholarship_ids': ids,
+            'compared_count': compared_count, 'scope_excluded_count': len(ids) - compared_count,
             'results': rows, 'changed_count': sum(row['eligibility_changed'] for row in rows),
             'availability_checked': False, 'award_selection_guaranteed': False}
 

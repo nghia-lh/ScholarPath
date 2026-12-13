@@ -27,10 +27,10 @@ type GpaResult = {
   method?: string;
   note: string;
 };
-type Props = { grade: string; maximumGrade: string; fixedScholarshipId?: string; initialPassMark?: string; initialQualification?: string };
+type Props = { grade: string; maximumGrade: string; fixedScholarshipId?: string; initialPassMark?: string; initialQualification?: string; initialIntake?: string };
 const API = "http://127.0.0.1:8000";
 
-export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScholarshipId, initialPassMark = "", initialQualification = "" }: Props) {
+export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScholarshipId, initialPassMark = "", initialQualification = "", initialIntake = "" }: Props) {
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [catalogError, setCatalogError] = useState("");
   const [chosenId, setScholarshipId] = useState("");
@@ -38,6 +38,12 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
   const [passMark, setPassMark] = useState(initialPassMark);
   const [qualification, setQualification] = useState(initialQualification);
   const [cycle, setCycle] = useState("");
+  // In scholarship results use the analyzed facts, not a second editable profile.
+  const actualPassMark = fixedScholarshipId ? initialPassMark : passMark;
+  const actualQualification = fixedScholarshipId ? initialQualification : qualification;
+  const intakeYear = initialIntake.slice(0, 4);
+  const actualCycle = fixedScholarshipId === "griffith_international_academic_merit" && initialIntake ?
+    (["2026", "2027"].includes(intakeYear) ? "2026-2027" : intakeYear) : cycle;
   const [result, setResult] = useState<GpaResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,7 +69,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
   useEffect(() => {
     const gpa = Number(grade);
     const scale = Number(maximumGrade);
-    if (!scholarshipId || !qualification || grade.trim() === "" || ![4, 10].includes(scale) ||
+    if (!scholarshipId || !actualQualification || grade.trim() === "" || ![4, 10, 100].includes(scale) ||
       !Number.isFinite(gpa) || gpa < 0 || gpa > scale) {
       setResult(null); setLoading(false); setError(""); return;
     }
@@ -76,9 +82,9 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
         scholarship_id: scholarshipId,
         original_gpa: gpa,
         original_scale: scale,
-        minimum_passing_grade: passMark === "" ? null : Number(passMark),
-        qualification_type: qualification,
-        academic_cycle: cycle || null,
+        minimum_passing_grade: actualPassMark === "" ? null : Number(actualPassMark),
+        qualification_type: actualQualification,
+        academic_cycle: actualCycle || null,
       }),
     })
       .then(async (r) => {
@@ -91,7 +97,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [grade, maximumGrade, scholarshipId, qualification, passMark, cycle]);
+  }, [grade, maximumGrade, scholarshipId, actualQualification, actualPassMark, actualCycle]);
 
   return (
     <section aria-label="Scholarship GPA comparison" style={{ border: "1px solid var(--border-color, #596273)", borderRadius: 12, padding: 16, marginTop: 12 }}>
@@ -117,6 +123,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
             <strong>Reference coverage:</strong>{" "}
             {selected.has_reviewed_gpa_reference ? "Official comparison available for specific qualifications/cycles" : "Not yet verified for this scholarship"}
           </p>
+          {!fixedScholarshipId && <>
           <label style={{ display: "block", marginBottom: 12 }}>
             <span style={{ display: "block" }}>Qualification type</span>
             <select value={qualification} onChange={(e) => setQualification(e.target.value)}>
@@ -140,9 +147,14 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
               placeholder="Leave blank if unknown" onChange={(e) => setPassMark(e.target.value)} />
             <small style={{ display: "block", opacity: 0.8 }}>Use your official grading policy, not a guessed pass mark.</small>
           </label>
+          </>}
           <p><strong>Original GPA:</strong> {grade || "Not provided"}/{maximumGrade}</p>
-          {!qualification && <p>Choose your actual qualification type to check the official reference.</p>}
-          {![4,10].includes(Number(maximumGrade)) && <p>This reference tool covers the 4.0 and 10.0 scales only. Direct Prolog checks on other recorded scales are separate.</p>}
+          {fixedScholarshipId && selected.has_reviewed_gpa_reference && <p style={{ fontSize: 13 }}>
+            Recorded qualification: {actualQualification || "Not specified"} · Recorded pass mark: {actualPassMark || "Not specified"}.
+            {initialIntake ? ` Intake: ${initialIntake}.` : " No intake specified; any displayed table is a reference only."}
+          </p>}
+          {!actualQualification && selected.has_reviewed_gpa_reference && <p>Qualification type is missing. If known, complete the optional GPA details in My Profile and analyze again. Do not enter a converted GPA.</p>}
+          {![4,10,100].includes(Number(maximumGrade)) && <p>This reference tool covers the 4.0, 10.0 and 100 scales only. Direct Prolog checks on other recorded scales are separate.</p>}
           {loading && <p role="status">Checking source-backed GPA reference…</p>}
           {error && <p role="alert">{error}</p>}
           {result && <div aria-live="polite">

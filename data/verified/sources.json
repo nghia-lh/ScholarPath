@@ -348,7 +348,7 @@
     "url": "https://www.griffith.edu.au/research-study/scholarships/guiprs",
     "verified_at": "2026-12-10",
     "status": "official_source_reviewed",
-    "notes": "Official 2027 Conditions of Award inspected; selected core eligibility clauses staged as source-scoped applicant attestations. NOT exhaustive; admission, prior scholarships, ranking and exceptions unresolved."
+    "notes": "Official 2027 Conditions of Award inspected; selected core eligibility clauses staged as source-scoped applicant attestations. NOT exhaustive; admission, prior scholarships, ranking and exceptions unresolved. Rechecked 2026-12-13: section 6 identifies GUPRS as a living allowance that may be awarded in conjunction with GUIPRS; distinct from packaged independent sponsorship route requiring AUD 39,000/year."
   },
   {
     "id": "src_griffith_rtp_stipend",
@@ -398,7 +398,7 @@
     "url": "https://www.monash.edu/study/fees-scholarships/scholarships/find-a-scholarship/international-merit-5770?international=true",
     "verified_at": "2026-12-07",
     "status": "official_source_reviewed",
-    "notes": "Discovery source only. Undergraduate course-offer scholarship; do not infer Masters coverage."
+    "notes": "Undergraduate course-offer scholarship; do not infer Masters coverage. Funding rechecked 2026-12-13: AUD 15,000 per 48 credit points for awards from 2026, maximum AUD 75,000; pre-2026 awards AUD 10,000. No specific expense allocation inferred."
   },
   {
     "id": "src_monash_international_student_excellence_vietnam",
@@ -1024,7 +1024,7 @@
     "url": "https://ielts.org/organisations/ielts-for-organisations/verifying-ielts-results/one-skill-retake",
     "verified_at": "2026-12-12",
     "status": "official_source_reviewed",
-    "notes": "Updated test report includes retaken skill and remaining original skills; top date is original four-skill test date, retake date separately recorded."
+    "notes": "Updated test report includes retaken skill and remaining original skills; top date is original four-skill test date, retake date separately recorded. Original test date anchors the report; one retake per full test, completed within 60 days. Reviewed again 2026-12-13."
   },
   {
     "id": "src_monash_it_research_application_20261212",
@@ -1035,5 +1035,325 @@
     "verified_at": "2026-12-12",
     "status": "official_source_reviewed",
     "notes": "Central admission requirements and rounds; project/supervisor identification, mandatory research proposal, faculty assessment of research potential, project fit and supervision capacity; preparation not automatic scholarship exclusion."
+  },
+  {
+    "id": "src_griffith_phd_6001_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith research degree 6001: IELTS Academic score component",
+    "url": "https://www.griffith.edu.au/study/degrees/doctor-of-philosophy-6001",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Reviewed score component only; no test validity, alternate English pathway or full admission decision. PTE Academic prior to 7 Aug 2025: overall 58, subscores 50; from 7 Aug 2025: overall 55, subscores 47. Cambridge C1 Advanced/C2 Proficiency overall 176, subscores 169. Score component only."
+  },
+  {
+    "id": "src_griffith_mphil_5001_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith research degree 5001: IELTS Academic score component",
+    "url": "https://www.griffith.edu.au/study/degrees/master-of-philosophy-5001",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Reviewed score component only; no test validity, alternate English pathway or full admission decision. PTE Academic prior to 7 Aug 2025: overall 58, subscores 50; from 7 Aug 2025: overall 55, subscores 47. Cambridge C1 Advanced/C2 Proficiency overall 176, subscores 169. Score component only."
+  },
+  {
+    "id": "src_griffith_research_selection_tips_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith research scholarship application tips",
+    "url": "https://www.griffith.edu.au/research-study/scholarships/application-tips?v=0.5.0",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "English evidence at application; research outputs and grades are competitive selection factors, not a publication count threshold."
+  },
+  {
+    "id": "src_griffith_cs_1534_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith — 1534 published programme English score thresholds",
+    "url": "https://www.griffith.edu.au/study/degrees/bachelor-of-computer-science-1534",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Selected programme score component only; not full language evidence, admission or scholarship eligibility. Other pathways remain unassessed. PTE Academic prior to 7 Aug 2025: overall 58, subscores 50; from 7 Aug 2025: overall 55, subscores 47. Cambridge C1 Advanced/C2 Proficiency overall 176, subscores 169. Score component only."
+  },
+  {
+    "id": "src_griffith_mit_5612_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith — 5612 published programme English score thresholds",
+    "url": "https://www.griffith.edu.au/study/degrees/master-of-information-technology-5612",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Selected programme score component only; not full language evidence, admission or scholarship eligibility. Other pathways remain unassessed. PTE Academic prior to 7 Aug 2025: overall 58, subscores 50; from 7 Aug 2025: overall 55, subscores 47. Cambridge C1 Advanced/C2 Proficiency overall 176, subscores 169. Score component only."
+  },
+  {
+    "id": "src_bristol_profile_e_20261213",
+    "country": "United Kingdom",
+    "source_type": "official_university_website",
+    "title": "Bristol — bristol_cs_conversion published programme English score thresholds",
+    "url": "https://www.bristol.ac.uk/study/language-requirements/profile-e/",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Selected programme score component only; not full language evidence, admission or scholarship eligibility. Other pathways remain unassessed. PTE Academic test centre 67 overall/64 each; September 2027 test window from September 2025; English-medium degree award from 2020 for 2027 entry, with published study duration conditions. PTE Academic must be at test centre for 2027; IELTS OSR accepted from one updated report."
+  },
+  {
+    "id": "src_deakin_mit_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Deakin — deakin_mit published programme English score thresholds",
+    "url": "https://www.deakin.edu.au/course/master-information-technology-international",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Selected programme score component only; not full language evidence, admission or scholarship eligibility. Other pathways remain unassessed."
+  },
+  {
+    "id": "src_monash_c2001_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash C2001 English test requirements",
+    "url": "https://www.monash.edu/study/courses/find-a-course/computer-science-c2001?international=true",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Level A IELTS Academic and One Skill Retake: 6.5 overall, 6.0 each; TOEFL iBT 0–120: overall 79, L12 R13 W21 S18; 1–6: overall 4, L3 R3.5 W4.5 S3.5; PTE Academic: 58 overall, 50 each. Other pathways and validity not assessed. C1/C2 176 overall and 169 in each skill; IB English SL 4 for listed subjects, HL 3 for English A Literature, A Language and Literature, or B. Tertiary English-medium study at least 0.5 FTE years at AQF5 or higher, institution-wide language. Standard three-year timing assessed separately."
+  },
+  {
+    "id": "src_unsw_ielts_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW Sydney Engineering IELTS score requirements",
+    "url": "https://www.unsw.edu.au/study/how-to-apply/english-language-requirements",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Engineering undergraduate and postgraduate coursework: IELTS overall 6.5, each subtest 6.0. TOEFL variants not assessed. Engineering PTE Academic 64 overall/54 each; standard term-specific two-year test date windows. IELTS Academic OSR accepted; IELTS online excluded; original date anchors OSR validity. WHED-listed institution with English sole language and completed bachelor/higher within five years is a scoped prior-study route. Calendar changes from 2028; do not reuse Term 1/2/3 anchors then."
+  },
+  {
+    "id": "src_unsw_cs_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW Sydney Bachelor of Science (Computer Science) English entry",
+    "url": "https://www.unsw.edu.au/study/undergraduate/bachelor-of-computer-science",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Course English requirements refer to UNSW English language policy; score comparison only."
+  },
+  {
+    "id": "src_unsw_mit_elp_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW Sydney Master of Information Technology English entry",
+    "url": "https://www.unsw.edu.au/study/postgraduate/master-of-information-technology",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Course English requirements refer to UNSW English language policy; score comparison only."
+  },
+  {
+    "id": "src_monash_elp_general_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash coursework English time limits and alternatives",
+    "url": "https://www.monash.edu/admissions/entry-requirements/english-language",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Ordinary three-year window before course commencement; exceptions for qualifying schooling or English-speaking work/residence remain case-specific."
+  },
+  {
+    "id": "src_deakin_elp_general_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Deakin English evidence and test equivalence",
+    "url": "https://www.deakin.edu.au/study/how-to-apply/english-language-requirements",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Standard two-year pre-course window; IELTS 6.5/6.0 equivalent TOEFL 79 (L18 R18 W21 S18), TOEFL 4.5 each, PTE 60/52; recognised English-speaking country list."
+  },
+  {
+    "id": "src_maastricht_hdt_admissions_20261213",
+    "country": "Netherlands",
+    "source_type": "official_university_website",
+    "title": "Maastricht Health and Digital Transformation admissions 2027–2028",
+    "url": "https://www.maastrichtuniversity.nl/education/master/programmes/health-and-digital-transformation/admission-requirements",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Participating programme. Non-EEA university bachelor route requires sufficient GRE; professional bachelor academic skills route thesis and at least 12 relevant additional ECTS or GRE. English questionnaire; no numeric threshold verified. 2027–2028 professional bachelor: completed thesis and at least 12 relevant additional ECTS in statistics and methodology, or GRE. Non-EEA university bachelor requires GRE; EEA university or bachelor plus master Board review. UK and Switzerland included in EEA arrangement. Degree obtained before 1 September 2027. Board decides relevance. Rechecked 2026-12-13: relevant Dutch university bachelor before 1 September 2027 has direct route; published list is non-exhaustive."
+  },
+  {
+    "id": "src_maastricht_fhml_gre_20261213",
+    "country": "Netherlands",
+    "source_type": "official_university_website",
+    "title": "Maastricht FHML GRE General minimum scores",
+    "url": "https://www.maastrichtuniversity.nl/additional-requirement-masters-fhml-gre-test",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "When the GRE requirement applies, minimum verbal 144, quantitative 144, analytical writing 3.0; no exemptions when applicable. Score comparison only; application timing and official report acceptance not decided."
+  },
+  {
+    "id": "src_deakin_cs_s306_2027_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Deakin Bachelor of Computer Science (S306), international course information 2027",
+    "url": "https://www.deakin.edu.au/course/bachelor-computer-science-international",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "2027 international course page: IELTS overall 6.0, all bands 6.0 or equivalent; other English evidence accepted. Course page lists Deakin International Scholarship for Excellence as a possible scholarship. Score component only, not admission or funding award."
+  },
+  {
+    "id": "src_griffith_hdr_equivalence_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith Equivalent Attainment to Minimum Qualifying Degree Requirements",
+    "url": "https://www.griffith.edu.au/research-study/equivalent-qualifications",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Class IIA master route: AQF9 equivalent, program GPA equivalent to 5.5/7, significant research component graded equivalent to 6/7. Significance and international equivalence separately reviewed; published alternatives need university assessment. Grade component only. Class I master grade route: GPA 6/7 and significant research grade 6/7; ordinary research component normally 40 CP or one full-time equivalent term and examined independent work. Smaller or ungraded components require individual review. Direct Bachelor Honours AQF8 Class I or IIA; usual significant research component 40 Griffith CP or at least one FTE semester/trimester plus examined major supervised essentially independent output; smaller components or equivalency cases may be assessed by university."
+  },
+  {
+    "id": "src_unsw_mit_entry_20261213",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW Master of Information Technology – entry requirements",
+    "url": "https://www.unsw.edu.au/study/postgraduate/master-of-information-technology",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Programme 8543: standard cognate bachelor (AQF 7 equivalent) WAM 65%; non-cognate three-year AQF 7 bachelor 65% packaged Graduate Certificate/MIT pathway. Non-211 Chinese university qualifications require 70%. Only comparable WAM component; no equivalence or packaged award decision."
+  },
+  {
+    "id": "src_monash_c2001_academic_2027_306",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Monash C2001 international entry 2027",
+    "url": "https://www.monash.edu/study/courses/find-a-course/computer-science-c2001?international=true",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "2027 table: Vietnam diploma 8.28 (all Grade 12 subjects), IB 28, SAT 1190, ACT 24. SAT best EBRW and Math; ACT rounded mean of best Math, English, Reading. Final school qualification and subject prerequisites remain separate. Subject prerequisite: IB Mathematics Analysis and Approaches SL 4, AA HL 3 or Applications and Interpretations HL 3. Other qualifications require equivalence review."
+  },
+  {
+    "id": "src_deakin_guide_2027_306",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Deakin 2027 International Course Guide",
+    "url": "https://www.deakin.edu.au/__data/assets/pdf_file/0034/274669/deakin-international-course-guide.pdf",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Printed p25, S306 Computer Science: Vietnam High School Diploma 7.5; IB 25. Vietnam diploma calculation basis must be confirmed; do not substitute generic GPA."
+  },
+  {
+    "id": "src_unsw_ug_guide_2027_306",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW undergraduate international entry table 2027",
+    "url": "https://www.unsw.edu.au/content/dam/pdfs/future-students/2027-int-ug-entry-table.pdf",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "PDF pp1–2: B Science (Computer Science): IB 34, SAT 1240 (March 2016 onwards), ACT 26. Guide only; institutional recognition and final admission remain separate."
+  },
+  {
+    "id": "src_griffith_guide_2026_306",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith 2026 international student guide",
+    "url": "https://www.griffith.edu.au/__data/assets/pdf_file/0035/2193587/Griffith-University-2026-International-Study-Guide-Digital.pdf",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Printed pp49 and 62: course 1534 standard S; Vietnam diploma average out of 10 in four academic subjects 7.5; IB 26. 2026 historical guide only; not 2027."
+  },
+  {
+    "id": "src_griffith_mit_degree_307",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith Master of Information Technology 5612 entry requirements",
+    "url": "https://www.griffith.edu.au/study/degrees/master-of-information-technology-5612?location=intl&pathway=nsl",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Recognised Bachelor degree (or higher); recognition and prior learning assessed by the institution. Completed degree component only."
+  },
+  {
+    "id": "src_monash_tuition_2027_308",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "monash_c2001 published 2027 tuition reference",
+    "url": "https://www.monash.edu/study/courses/find-a-course/computer-science-c2001?international=true",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "AUD 58940; standard annual full-time load (48 credit points); international fee. Fee reference only; actual fee may differ. No FX or funding inferred."
+  },
+  {
+    "id": "src_bristol_tuition_2027_308",
+    "country": "United Kingdom",
+    "source_type": "official_university_website",
+    "title": "bristol_cs_conversion published 2027 tuition reference",
+    "url": "https://www.bristol.ac.uk/study/postgraduate/taught/msc-computer-science-conversion/",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "GBP 37300; annual full-time tuition; overseas fee. Fee reference only; actual fee may differ. No FX or funding inferred."
+  },
+  {
+    "id": "src_deakin_mit_tuition_2027_308",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "deakin_mit published 2027 tuition reference",
+    "url": "https://www.deakin.edu.au/course/master-information-technology-international",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "AUD 45800; estimated first full-time year (8 credit points); international fee. Fee reference only; actual fee may differ. No FX or funding inferred."
+  },
+  {
+    "id": "src_maastricht_tuition_2027_308",
+    "country": "Netherlands",
+    "source_type": "official_university_website",
+    "title": "maastricht_hdt published 2027/28 tuition reference",
+    "url": "https://www.maastrichtuniversity.nl/education/master/programmes/health-and-digital-transformation/tuition-fees",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "EUR 25500; annual full-time tuition; institutional fee, generally non-EU/EEA; not citizenship-only. Fee reference only; actual fee may differ. No FX or funding inferred."
+  },
+  {
+    "id": "src_unsw_cs_tuition_2026_309",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW CS international indicative first-year tuition 2026",
+    "url": "https://www.unsw.edu.au/study/undergraduate/bachelor-of-computer-science?studentType=International",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "AUD 61,000 indicative first-year international tuition in 2026 only. Excludes non-tuition charges; not a 2027 fee or total degree cost."
+  },
+  {
+    "id": "src_unsw_mit_tuition_2026_309",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW MIT international indicative first-year tuition 2026",
+    "url": "https://www.unsw.edu.au/study/postgraduate/master-of-information-technology?studentType=International",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "AUD 63,000 indicative first-year international tuition in 2026 only. Excludes non-tuition charges; not a 2027 fee or total degree cost."
+  },
+  {
+    "id": "src_griffith_mit_tuition_2027_310",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith Master of Information Technology 5612 international tuition 2027",
+    "url": "https://www.griffith.edu.au/study/degrees/master-of-information-technology-5612?location=intl&pathway=nsl",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "2027 international fee band INT_PGRD_45.5: AUD 45,500 for 80 credit points, indicative annual full-time tuition; not whole-degree cost."
+  },
+  {
+    "id": "src_unsw_isa_funding_faq_2026_310",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "UNSW International Student Award FAQ March 2026",
+    "url": "https://www.scholarships.unsw.edu.au/sites/default/files/2026-03/International%20Student%20Award_Frequently%20Asked%20Questions%202026%20Updated.pdf",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "2026 and 2027 commencements: ISA contributes 20% of remaining tuition after another partial scholarship; full tuition scholarships cannot be held concurrently. PDF page 1. This is a financial scenario rule, not eligibility."
+  },
+  {
+    "id": "src_bristol_vietnam_postgrad_311",
+    "country": "United Kingdom",
+    "source_type": "official_university_website",
+    "title": "Bristol Vietnam postgraduate entry guidance",
+    "url": "https://www.bristol.ac.uk/international/countries/vietnam.html",
+    "verified_at": "2026-12-13",
+    "status": "official_source_reviewed",
+    "notes": "Dai Hoc Degree awarded from 2016 (4–6 years) minimum GPA 3.0 for consideration; scale not stated, no numeric rule. Guidance only."
   }
 ]

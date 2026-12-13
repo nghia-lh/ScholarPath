@@ -18,6 +18,7 @@ export type EligibilityCondition = {
   minimum?: number;
   k?: number;
   reason?: string | null;
+  applicability?: "applies" | "not_applicable" | "unknown";
 };
 
 type Props = {
@@ -118,7 +119,7 @@ function StatusLabel({ status }: { status: EligibilityStatus }) {
 function ConditionNode({ condition, depth }: { condition: EligibilityCondition; depth: number }) {
   const status = normalizeStatus(condition.status);
   const operator = condition.operator;
-  const isGroup = operator === "all" || operator === "any" || operator === "not" || operator === "at_least";
+  const isGroup = operator === "all" || operator === "any" || operator === "not" || operator === "at_least" || operator === "conditional";
 
   if (isGroup) {
     const count = condition.count ?? condition.minimum ?? condition.k;
@@ -128,7 +129,9 @@ function ConditionNode({ condition, depth }: { condition: EligibilityCondition; 
         ? { code: "OR", title: "At least one condition required", detail: "Any one satisfied condition is enough." }
         : operator === "not"
           ? { code: "NOT", title: "Negated condition", detail: "The nested condition must not hold." }
-          : { code: "N-OF", title: "Minimum number of conditions", detail: typeof count === "number" ? `At least ${count} nested conditions must be satisfied.` : "Threshold not included in the evaluation response." };
+          : operator === "conditional"
+            ? { code: "IF", title: "Conditional requirement", detail: condition.applicability === "not_applicable" ? "Scope does not apply; nested statuses do not impose a requirement." : condition.applicability === "applies" ? "Scope applies; the requirement must be met." : "Scope is unknown; the requirement cannot be inferred." }
+            : { code: "N-OF", title: "Minimum number of conditions", detail: typeof count === "number" ? `At least ${count} nested conditions must be satisfied.` : "Threshold not included in the evaluation response." };
     return <div className="et-group">
       <div className="et-group-header">
         <div className="et-group-identity">
@@ -139,7 +142,7 @@ function ConditionNode({ condition, depth }: { condition: EligibilityCondition; 
       </div>
       <div className="et-group-children">
         {condition.children?.length ? condition.children.map((child, index) =>
-          <ConditionNode key={`${depth}-${index}-${child.field}`} condition={child} depth={depth + 1} />
+          <div key={`${depth}-${index}-${child.field}`}>{operator === "conditional" && <small>{index === 0 ? "Applicability condition" : "Requirement if applicable"}</small>}<ConditionNode condition={child} depth={depth + 1} /></div>
         ) : <p className="et-empty">No child conditions were provided.</p>}
       </div>
       {(condition.note || condition.reason) && <p className="et-note et-group-note">{condition.note || condition.reason}</p>}
@@ -171,6 +174,11 @@ function ConditionNode({ condition, depth }: { condition: EligibilityCondition; 
   </div>;
 }
 
+// Expose GPA and certificate rules without flattening or recomputing OR/NOT/IF.
+function containsAcademicCondition(row: EligibilityCondition): boolean {
+  return /gpa|ielts|toefl|language_certificates|research_papers/i.test(row.field || "") || Boolean(row.children?.some(containsAcademicCondition));
+}
+
 export default function EligibilityTree({ conditions, title = "Eligibility Requirements", compact = false, renderEditor }: Props) {
   if (!conditions.length) return <div className="et-empty-state">
     <strong>Detailed requirements unavailable</strong>
@@ -195,7 +203,7 @@ export default function EligibilityTree({ conditions, title = "Eligibility Requi
               return <div className={`et-compact-row et-row--${normalizeStatus(row.status)}`} key={`${rowIndex}-${row.field}`}>
                 <div><strong>{groupTitle ?? row.certificate ?? formatField(row.field)}</strong>
                   {!groupTitle && <small>Your answer: {formatValue(row.actual)} · Required: {formatRequirement(row)}</small>}
-                  {groupTitle && <small>{row.operator === "any" ? "Only one alternative is required." : "Review the combined condition."} See the full rule explanation below.</small>}
+                  {groupTitle && <><small>{row.operator === "any" ? "Only one alternative is required." : "Review the combined condition."}</small><details open={containsAcademicCondition(row)} className="et-full-details"><summary>View conditions in this group</summary><ConditionNode condition={row} depth={0}/></details></>}
                   {renderEditor?.(row)}
                 </div><StatusLabel status={normalizeStatus(row.status)}/>
               </div>;

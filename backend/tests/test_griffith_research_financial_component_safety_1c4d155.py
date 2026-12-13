@@ -83,7 +83,8 @@ def test_financial_planner_uses_same_official_id_scope_as_backend():
           'frontend/src/components/scholarships/FinancialPlanner.tsx').read_text()
     assert 'griffith_guprs: "living"' in ui
     assert 'griffith_guiprs: "tuition"' in ui
-    assert 'component: officialComponent(scholarshipId) ?? "all"' in ui
+    assert 'component: defaultComponent(scholarshipId)' in ui
+    assert 'officialComponent(id.trim()) ?? "all"' in ui
     assert 'disabled={officialComponent(offer.id) !== null}' in ui
-    assert 'component: officialComponent(e.target.value) ?? "all"' in ui
+    assert 'component: defaultComponent(e.target.value)' in ui
     assert 'GUPRS is a living-cost stipend' in ui

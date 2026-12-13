@@ -19,7 +19,23 @@
       {"scale":10,"pass_mark":3.0,"minimum_gpa":4.2},
       {"scale":10,"pass_mark":4.0,"minimum_gpa":5.0},
       {"scale":10,"pass_mark":5.0,"minimum_gpa":5.9},
-      {"scale":10,"pass_mark":6.0,"minimum_gpa":6.7}
+      {"scale":10,"pass_mark":6.0,"minimum_gpa":6.7},
+      {"scale":100,"pass_mark":33,"minimum_gpa":55.3},
+      {"scale":100,"pass_mark":35,"minimum_gpa":56.6},
+      {"scale":100,"pass_mark":39.5,"minimum_gpa":49.5},
+      {"scale":100,"pass_mark":40,"minimum_gpa":50},
+      {"scale":100,"pass_mark":45,"minimum_gpa":54.1},
+      {"scale":100,"pass_mark":46,"minimum_gpa":55},
+      {"scale":100,"pass_mark":48,"minimum_gpa":56.6},
+      {"scale":100,"pass_mark":50,"minimum_gpa":58.4},
+      {"scale":100,"pass_mark":51,"minimum_gpa":59.1},
+      {"scale":100,"pass_mark":54,"minimum_gpa":61.6},
+      {"scale":100,"pass_mark":55,"minimum_gpa":62.5},
+      {"scale":100,"pass_mark":60,"minimum_gpa":66.6},
+      {"scale":100,"pass_mark":61,"minimum_gpa":67.5},
+      {"scale":100,"pass_mark":64,"minimum_gpa":70},
+      {"scale":100,"pass_mark":65,"minimum_gpa":70.8},
+      {"scale":100,"pass_mark":70,"minimum_gpa":75}
     ]
   }
 ]

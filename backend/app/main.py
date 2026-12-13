@@ -791,6 +791,27 @@ def verified_evaluate_profile(payload: dict):
     return result
 
 
+@app.get("/api/verified/released-programme-routes", tags=["Verified Programs"])
+def released_programme_route_index():
+    from .scholarship_academic_readiness import released_programme_routes
+    from .verified_catalog import final_submission_ids
+    return {"scope":"final_10_candidate_programme_routes", "scholarship_ids":final_submission_ids(), "routes":released_programme_routes()}
+
+
+@app.post("/api/verified/scholarship-academic-readiness", tags=["Prolog Reasoning"])
+def scholarship_academic_readiness(payload: dict):
+    from .scholarship_academic_readiness import evaluate_academic_readiness
+    sid, profile, course = payload.get("scholarship_id"), payload.get("profile"), payload.get("course_code")
+    if not isinstance(sid, str) or not isinstance(profile, dict) or (course is not None and not isinstance(course, str)):
+        raise HTTPException(status_code=422, detail="Invalid academic readiness input")
+    try:
+        return evaluate_academic_readiness(sid, profile, course, payload.get("context"))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 @app.post("/api/verified/screen-mvp-scholarships", tags=["Prolog Reasoning"])
 def screen_mvp_scholarships(payload: dict):
     """One student profile -> 15 evidence-gated SWI-Prolog scholarship assessments."""

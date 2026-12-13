@@ -1440,3 +1440,8 @@
 .sp-campus--hero .sp-campus-label{padding-bottom:36px}
 .spd-card-progress{display:flex;gap:5px;flex-wrap:wrap;font-size:10px;font-weight:700;margin-top:8px;color:#1c7452}
 .spd-card-progress span{background:#e3f5ea;padding:4px 6px;border-radius:5px}.spd-card-progress .spd-card-review{background:#fff0d0;color:#825809}.spd-card-progress .spd-card-failed{background:#fbe6e9;color:#a13644}
+
+.spd-academic-readiness { display: grid; gap: 10px; }
+.spd-readiness-item { border-top: 1px solid rgba(148,163,184,.25); padding-top: 10px; display: grid; gap: 6px; min-width: 0; }
+.spd-readiness-item select { width: 100%; margin: 5px 0; }
+.spd-readiness-item p { overflow-wrap: anywhere; }

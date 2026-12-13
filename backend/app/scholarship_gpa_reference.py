@@ -24,7 +24,7 @@ RULES_PATH = ROOT / "data" / "verified" / "gpa_reference_rules.json"
 class GpaReferenceRequest(BaseModel):
     scholarship_id: str = Field(min_length=1)
     original_gpa: float
-    original_scale: Literal[4, 10]
+    original_scale: Literal[4, 10, 100]
     minimum_passing_grade: float | None = None
     qualification_type: Literal["tertiary", "secondary"] = "tertiary"
     academic_cycle: str | None = None
@@ -89,7 +89,7 @@ def _verified_rules(catalog: dict[str, dict]) -> dict[str, list[dict]]:
                 scale = _finite_number(row.get("scale"), "source scale")
                 passing = _finite_number(row.get("pass_mark"), "pass mark")
                 threshold = _finite_number(row.get("minimum_gpa"), "equivalent minimum")
-                if scale not in (4, 10) or not (0 <= passing < scale and 0 <= threshold <= scale):
+                if scale not in (4, 10, 100) or not (0 <= passing < scale and 0 <= threshold <= scale):
                     raise ValueError("Invalid published threshold table row")
                 key = (scale, passing)
                 if key in seen:

@@ -17,11 +17,13 @@ import { CampusVisual, DiscoveryIcon } from "./CampusVisual";
 import FinancialPlanner from "./FinancialPlanner";
 import ScholarshipGpaReference from "../ScholarshipGpaReference";
 import GuidedEligibility from "./GuidedEligibility";
+import AcademicReadiness, { encodeProgrammeContext } from "./AcademicReadiness";
 import { rootProgress, type Answer } from "../../utils/guidedEligibility";
 import { discoveryDegreeLevels, scholarshipDegreeMatches } from "../../utils/opportunityFilters";
 import DecisionComparison from "./DecisionComparison";
+import ApplicationPortfolio from "./ApplicationPortfolio";
 import ProfileWhatIf from "./ProfileWhatIf";
-import { annualProfileBudget, comparisonTier, profileComparisonIds, reviewedTuitionPolicy, profileScenario, type FundingMetadata } from "../../utils/profileComparison";
+import { annualProfileBudget, comparisonTier, programmeNeedsReview, profileComparisonIds, reviewedTuitionPolicy, reviewedFundingOptions, profileScenario, type FundingMetadata } from "../../utils/profileComparison";
 import OxfordSelectedCoursePanel from "./OxfordSelectedCoursePanel";
 import { hasVerifiedCourseworkGap } from "../../utils/courseworkPrompt";
 
@@ -174,6 +176,12 @@ type Props = {
   stagedPreviews: Record<string, StagedScholarshipPreview>;
   stagedPreviewError: string;
   analyzedProfile: Record<string, unknown> | null;
+  requestedRouteAward:string|null;
+  onRouteOpened:()=>void;
+  programmeSelections: Record<string,string>;
+  programmeContexts: Record<string,Record<string,string>>;
+  onSelectProgramme: (id:string,code:string)=>void;
+  onProgrammeContext: (code:string,context:Record<string,string>)=>void;
   sources: EvidenceSource[];
   degree: string;
   onHome: () => void;
@@ -535,7 +543,7 @@ export default function ScholarshipDashboard({
   comparisonCandidateIds = [],
   stagedPreviews,
   stagedPreviewError,
-  analyzedProfile,
+  analyzedProfile, requestedRouteAward, onRouteOpened, programmeSelections, programmeContexts, onSelectProgramme, onProgrammeContext,
   sources,
   degree,
   onHome,
@@ -556,6 +564,27 @@ export default function ScholarshipDashboard({
   const [selectedId, setSelectedId] =
     useState<string | null>(null);
 
+  // Assess all selected routes independently of which detail panel is mounted.
+  // Key the snapshot by the exact profile + selections + contexts; stale responses cannot rank.
+  const programmeRequestKey = JSON.stringify([analyzedProfile, programmeSelections, programmeContexts, focusedScholarshipIds]);
+  const [programmeReview, setProgrammeReview] = useState<{key:string; review:Record<string,boolean>} | null>(null);
+  useEffect(()=>{
+    if (!hasResults || !analyzedProfile) return;
+    const controller = new AbortController();
+    const selectedRoutes = Object.entries(programmeSelections).filter(([id,code])=>code && focusedScholarshipIds.includes(id));
+    void (async()=>{
+      const rows = await Promise.all(selectedRoutes.map(async ([id,code])=>{
+        try {
+          const response = await fetch("http://127.0.0.1:8000/api/verified/scholarship-academic-readiness", {signal:controller.signal,method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({scholarship_id:id,profile:analyzedProfile,course_code:code,context:encodeProgrammeContext(programmeContexts[code] ?? {})})});
+          if(!response.ok) return [id,true] as const;
+          return [id,programmeNeedsReview(await response.json(),code,id)] as const;
+        } catch { return [id,true] as const; }
+      }));
+      if (!controller.signal.aborted) setProgrammeReview({key:programmeRequestKey,review:Object.fromEntries(rows)});
+    })();
+    return ()=>controller.abort();
+  },[programmeRequestKey,hasResults]);
+  const whatIfProfile = analyzedProfile ? {...analyzedProfile, programme_contexts:Object.fromEntries(Object.entries(programmeContexts).map(([code,context])=>[code,encodeProgrammeContext(context)]))} : null;
   const [tool, setTool] = useState<"compare" | "whatif" | null>(null);
   const [tab, setTab] =
     useState<Tab>("eligibility");
@@ -810,6 +839,12 @@ export default function ScholarshipDashboard({
     }
   }, [saved]);
 
+  useEffect(()=>{
+    if(requestedRouteAward && hasResults && focusedScholarshipIds.includes(requestedRouteAward)){
+      setSelectedId(requestedRouteAward); setTab("eligibility"); onRouteOpened();
+    }
+  },[requestedRouteAward,hasResults,focusedScholarshipIds,onRouteOpened]);
+
   // When another scholarship is selected,
   // reset only the detail pane scroll.
   useEffect(() => {
@@ -838,14 +873,22 @@ export default function ScholarshipDashboard({
   );
 
   // Reuse the analyzed result and existing degree/destination discovery filter.
-  const comparisonIds = profileComparisonIds(results, comparisonCandidateIds, focusedScholarshipIds);
-  const comparisonCatalog = scholarships.map((item) => {
-    const row = resultsById.get(item.id);
+  const comparisonRows = results.map(row=>{
+    if (!programmeSelections[row.id]) return row;
+    const review = programmeReview?.key === programmeRequestKey ? programmeReview.review[row.id] : undefined;
+    return {...row, programmeReviewRequired:review !== false};
+  });
+  const comparisonIds = profileComparisonIds(comparisonRows, comparisonCandidateIds, focusedScholarshipIds);
+  const comparisonById = new Map(comparisonRows.map(row=>[row.id,row]));
+  const comparisonCatalog = scholarships.filter(item=>focusSet.has(item.id)).map((item) => {
+    const row = comparisonById.get(item.id);
     return { id: item.id, name: item.name || item.id,
-      tuitionPolicy: focusSet.has(item.id) ? reviewedTuitionPolicy(item.funding_details) : undefined,
-      eligibility: row ? (comparisonTier(row) === "met" ? "Requirements met" :
+      tuitionPolicy: reviewedTuitionPolicy(item.funding_details),
+      fundingOptions: reviewedFundingOptions(item.id, analyzedProfile?.degree_level, item.funding_details),
+      eligibility: row ? (comparisonTier(row) === "met" ? "Initial scholarship requirements met" :
         comparisonTier(row) === "not_met" ? "Requirements not met" : "Needs review / not verified") : "Not evaluated" };
   });
+  const portfolioCandidates = comparisonRows.filter(row=>focusSet.has(row.id) && comparisonCandidateIds.includes(row.id) && row.evaluationPerformed && row.reasoningEngine==='swi_prolog' && row.evidenceAudit?.evidence_status==='ready' && !row.error).map(row=>({id:row.id,name:scholarships.find(item=>item.id===row.id)?.name||row.id,tier:comparisonTier(row)}));
   const profileBudget = annualProfileBudget(analyzedProfile?.budget_usd);
 
   const registry = useMemo(
@@ -1342,7 +1385,7 @@ export default function ScholarshipDashboard({
             <p className="spd-plain-result">{readyResultCounts.eligible === 0 && readyResultCounts.unknown > 0 ? "No confirmed eligible options yet. Open a yellow card to see what still needs checking." : readyResultCounts.eligible > 0 ? "Green means the reviewed initial conditions are met, not that an award has been granted." : "Review the criteria or explore other options."}</p>
             <p className="spd-muted">Yellow: not enough verified information. Red: a reviewed requirement failed. Deadline and funding are separate.</p>
             {profileBudget === "0" && <p className="spd-budget-hint">Your annual budget is USD 0. Review funding gaps and living costs under Benefits; tuition support alone may not cover all costs.</p>}
-            <details className="spd-scope-details"><summary>About these results</summary><p>Final scope: 10 catalog-released initial eligibility policies (4 Bachelor, 4 Coursework, 2 Research). Five bounded research reviews remain in the full catalog as reference, not final eligibility. Expired cycles are assessed separately from application availability. Degree and destination filtering is not an eligibility decision. Programme field fit is assessed separately.</p></details>
+            <details className="spd-scope-details"><summary>About these results</summary><p>Results below assess initial scholarship requirements only; English score readiness, admission and competitive selection are separate. Final scope: 10 catalog-released initial eligibility policies (4 Bachelor, 4 Coursework, 2 Research). Five bounded research reviews remain in the full catalog as reference, not final eligibility. Expired cycles are assessed separately from application availability. Degree and destination filtering is not an eligibility decision. Programme field fit is assessed separately.</p></details>
             <button type="button" onClick={onPrograms}>Explore matched programmes &amp; self-funded alternatives →</button>
           </div>
         )}
@@ -1356,8 +1399,8 @@ export default function ScholarshipDashboard({
             <button type="button" className="spd-tool--purple" aria-pressed={tool === "whatif"} onClick={() => setTool(tool === "whatif" ? null : "whatif")}>↗ <b>What-if</b><small>Test profile changes</small></button>
             <button type="button" className="spd-tool--teal" disabled={!selectedId} onClick={() => setTab("benefits")}>▣ <b>Financial planning</b><small>{selectedId ? "Selected award" : "Open an award first"}</small></button>
           </div>
-          <div hidden={tool !== "compare"} aria-label="Profile-based comparison"><DecisionComparison suggestedIds={comparisonIds} catalog={comparisonCatalog} annualBudgetUsd={profileBudget}/></div>
-          {focusedScholarshipIds.length === 10 && <div hidden={tool !== "whatif"}><ProfileWhatIf profile={analyzedProfile} ids={focusedScholarshipIds} expanded={tool === "whatif"} names={Object.fromEntries(scholarships.map(s => [s.id,s.name ?? s.id]))}/></div>}
+          <div hidden={tool !== "compare"} aria-label="Profile-based comparison"><p className="spd-muted">Selected programmes are reviewed independently of the open detail panel. Missing, pending or failed reviewed components require review, not scholarship rejection. Initial scholarship results do not certify full admission. Unselected programmes remain unassessed.</p><DecisionComparison suggestedIds={comparisonIds} catalog={comparisonCatalog} annualBudgetUsd={profileBudget}/>{portfolioCandidates.length>0&&<ApplicationPortfolio key={JSON.stringify(portfolioCandidates)} candidates={portfolioCandidates}/>}</div>
+          {focusedScholarshipIds.length === 10 && <div hidden={tool !== "whatif"}><ProfileWhatIf key={programmeRequestKey} profile={whatIfProfile ?? analyzedProfile} ids={focusedScholarshipIds} expanded={tool === "whatif"} names={Object.fromEntries(scholarships.map(s => [s.id,s.name ?? s.id]))}/></div>}
         </section>}
 
         <div className="spd-search">
@@ -1616,7 +1659,7 @@ export default function ScholarshipDashboard({
           </div>
 
           <div className="spd-detail-heading">
-
+            
 
             <div>
               <h2>
@@ -1780,13 +1823,13 @@ export default function ScholarshipDashboard({
                 >
                   <div className="spd-evaluation-head">
                     <span>
-                      Eligibility status
+                      Reviewed initial eligibility status
                     </span>
 
                     <Badge {...selectedStatus} />
                   </div>
 
-                  <p>{selectedStatus.tone === "success" ? "Your supplied facts meet the reviewed initial conditions. This does not guarantee admission or a scholarship award." : selectedStatus.tone === "danger" ? "At least one required condition failed under the reviewed rules. Check the red rows below." : selectedStatus.tone === "warning" ? "A confirmed result is not available yet. Check the yellow rows or evaluation notes below; unanswered facts are not failures." : "Analyze your profile or check the official source. No verified conclusion is available."}</p>
+                  <p>{selectedStatus.tone === "success" ? "Your supplied facts meet the reviewed initial scholarship conditions. Programme English scores, evidence validity and competitive selection are separate and may remain unknown. This does not guarantee admission or a scholarship award." : selectedStatus.tone === "danger" ? "At least one required condition failed under the reviewed rules. Check the red rows below." : selectedStatus.tone === "warning" ? "A confirmed result is not available yet. Check the yellow rows or evaluation notes below; unanswered facts are not failures." : "Analyze your profile or check the official source. No verified conclusion is available."}</p>
                   {assessment?.reason && <details><summary>Technical evaluation note</summary><p>{assessment.reason}</p></details>}
                 </div>
 
@@ -1844,6 +1887,8 @@ export default function ScholarshipDashboard({
                     </details>
                   )}
 
+                {hasResults && analyzedProfile && focusedScholarshipIds.includes(selected.id) && <AcademicReadiness key={JSON.stringify([selected.id, analyzedProfile])} id={selected.id} profile={analyzedProfile} onProfile={onEditProfileFact} course={programmeSelections[selected.id] ?? ""} contexts={programmeContexts} onSelect={code=>onSelectProgramme(selected.id,code)} onContext={onProgrammeContext}/>}
+
                 {assessment?.evaluationPerformed &&
                 assessment.reasoningEngine === "swi_prolog" &&
                 assessment.evidenceAudit
@@ -1869,7 +1914,7 @@ export default function ScholarshipDashboard({
                   </div>
                 )}
 
-                {analyzedProfile && <details className="spd-note spd-gpa-reference"><summary><strong>Academic GPA &amp; official equivalence</strong></summary><ScholarshipGpaReference key={selected.id} fixedScholarshipId={selected.id} grade={String(analyzedProfile.gpa ?? "")} maximumGrade={String(analyzedProfile.gpa_scale ?? "")} initialPassMark={String(analyzedProfile.gpa_minimum_passing_grade ?? "")} initialQualification={String(analyzedProfile.gpa_qualification_type ?? "")}/></details>}
+                {analyzedProfile && <details className="spd-note spd-gpa-reference"><summary><strong>Academic GPA &amp; official equivalence</strong></summary><ScholarshipGpaReference key={selected.id} fixedScholarshipId={selected.id} grade={String(analyzedProfile.gpa ?? "")} maximumGrade={String(analyzedProfile.gpa_scale ?? "")} initialPassMark={String(analyzedProfile.gpa_minimum_passing_grade ?? "")} initialQualification={String(analyzedProfile.gpa_qualification_type ?? "")} initialIntake={String(analyzedProfile.griffith_commencement_intake ?? "")}/></details>}
                 {hasResults && reviewedBounded && (
                   <div className="spd-note" aria-label="Verified research route prerequisites">
                     <strong>Verified research route — SWI-Prolog</strong>

@@ -276,7 +276,7 @@ def _compile_rule(
             actual = None
             note = (
                 "GPA scales are missing or incompatible; "
-                "an authenticated conversion is required."
+                "a comparable GPA on the required scale or an applicable official equivalence is needed. No document upload is required."
             )
 
     if rule.get("official_gpa_reference_note") and note is None:
@@ -495,7 +495,7 @@ def _apply_official_griffith_gpa_reference(
     if cycle is None and isinstance(intake, str) and intake[:4] in {"2026", "2027"}:
         cycle = "2026-2027"
     if (cycle != "2026-2027" or qualification != "tertiary"
-            or isinstance(scale, bool) or str(scale).strip() not in {"4", "4.0", "10", "10.0"}
+            or isinstance(scale, bool) or str(scale).strip() not in {"4", "4.0", "10", "10.0", "100", "100.0"}
             or isinstance(mark, bool) or mark is None):
         return rules
     try:
