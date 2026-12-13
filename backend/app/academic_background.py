@@ -9,6 +9,8 @@ transcripts, or infer degree/credit equivalence.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
+from .fact_identity import same_json_fact
 from typing import Any
 
 
@@ -58,10 +60,16 @@ def resolve_completed_degree(
     ) else None
 
 
+@dataclass(frozen=True)
+class CreditLowerBound:
+    """Observed subtotal from a non-exhaustive list, not an exact total."""
+    value: float
+
+
 def resolve_subject_credits(
     profile: dict[str, Any],
     rule: dict[str, Any],
-) -> float | None:
+) -> float | CreditLowerBound | None:
     """Sum completed credits for an exact subject code and credit system.
 
     Expected coursework items: {course_id, subject_code, credits,
@@ -123,6 +131,8 @@ def resolve_subject_credits(
             return None
 
         total += float(credits)
+        if not math.isfinite(total):
+            return None
         matched = True
 
     # With an exhaustive transcript the sum is an exact known value,
@@ -134,22 +144,9 @@ def resolve_subject_credits(
     if not matched:
         return None
 
-    # Only forward a lower bound if it already establishes the outcome
-    # of a monotonic comparison. SWI-Prolog makes the actual decision.
-    expected = rule.get("expected")
-    if (
-        isinstance(expected, bool)
-        or not isinstance(expected, (int, float))
-        or not math.isfinite(expected)
-    ):
-        return None
-
-    operator = rule.get("operator")
-    if operator == "minimum" and total >= expected:
-        return total
-    if operator == "maximum" and total > expected:
-        return total
-    return None
+    # Preserve the observed subtotal independently of the policy threshold.
+    # SWI-Prolog alone decides what a lower bound can establish.
+    return CreditLowerBound(total)
 
 
 def _valid_scale(value: Any) -> float | None:
@@ -270,7 +267,7 @@ def resolve_subject_gpa(
 def resolve_academic_value(
     profile: dict[str, Any],
     rule: dict[str, Any],
-) -> bool | float | None:
+) -> bool | float | CreditLowerBound | None:
     """Dispatch structured academic values without evaluating the rule."""
 
     field = rule.get("field")
@@ -307,7 +304,7 @@ def reuse_degree_context(profile: dict, code: str, context: dict) -> tuple[dict,
         if value is None or value == '':
             return
         existing = out.get(key)
-        if existing not in (None, '') and existing != value:
+        if existing not in (None, '') and not same_json_fact(existing, value):
             out[key] = None
             conflicts.append(key)
         else:
@@ -315,11 +312,25 @@ def reuse_degree_context(profile: dict, code: str, context: dict) -> tuple[dict,
     if code == 'deakin_mit' and len(bachelors) == 1:
         from .scholarship_academic_readiness import DEAKIN_ENGLISH_COUNTRIES
         country = bachelors[0].get('award_country')
-        if isinstance(country,str) and country.strip():
-            # Free text outside the reviewed list may be a spelling variant; do not infer a negative fact.
-            canonical = next((c for c in DEAKIN_ENGLISH_COUNTRIES if c.casefold()==country.strip().casefold()), None)
+        if isinstance(country, str) and country.strip():
+            from .verified_tree_bridge import canonicalize_nationality_label
+            def listed_country(value):
+                if not isinstance(value, str):
+                    return None
+                normalized = canonicalize_nationality_label(value)
+                return next((c for c in DEAKIN_ENGLISH_COUNTRIES if c.casefold() == normalized.casefold()), None)
+            canonical = listed_country(country)
+            existing = out.get('bachelor_award_country')
             if canonical is not None:
+                if listed_country(existing) == canonical:
+                    out['bachelor_award_country'] = canonical
                 bind('bachelor_award_country', canonical)
+            elif existing not in (None, '') and existing != 'Other country':
+                # A free-text country not resolved to the reviewed list cannot
+                # be replaced by a contradictory positive course declaration.
+                # Do not infer that an unrecognized spelling is a negative fact.
+                out['bachelor_award_country'] = None
+                conflicts.append('bachelor_award_country')
     if code == 'bristol_cs_conversion' and bachelors:
         # Exact source-listed exclusions only. Non-matching names do NOT prove
         # the degree is unrelated; admissions must confirm ambiguous subjects.
@@ -327,6 +338,8 @@ def reuse_degree_context(profile: dict, code: str, context: dict) -> tuple[dict,
         if fields & {'computer science','computer engineering','software engineering','intelligent science and technology','actuarial science'}:
             bind('prior_degree_cs_related', True)
     if code == 'bristol_cs_conversion':
+        # Internal derived operand, never accept an injected course-context date.
+        out.pop('moi_completion_date', None)
         qualifications = [r for r in history if r.get('degree_level') in ('bachelor','master','research_master')]
         if len(qualifications) == 1:
             r = qualifications[0]
@@ -335,9 +348,11 @@ def reuse_degree_context(profile: dict, code: str, context: dict) -> tuple[dict,
             day = parse_iso_date(r.get('completion_date'))
             years = numeric_score(r.get('english_medium_full_time_years'))
             english = r.get('taught_examined_english')
-            if any(v not in (None,'') for v in (years, english)):
+            if any(v not in (None,'') for v in (years, english)) or any(out.get(k) not in (None,'') for k in ('moi_degree_kind','moi_award_year','moi_full_time_years','moi_taught_examined_english')):
                 bind('moi_degree_kind', 'bachelor' if r['degree_level']=='bachelor' else 'master')
                 bind('moi_award_year', day.year if day else None)
+                if day is not None:
+                    out['moi_completion_date'] = day.isoformat()
                 if years is not None and years >= 0:
                     # Context values may arrive as strings from the form.
                     if numeric_score(out.get('moi_full_time_years')) == years:
@@ -346,6 +361,6 @@ def reuse_degree_context(profile: dict, code: str, context: dict) -> tuple[dict,
                 bind('moi_taught_examined_english', {'yes':True,'no':False}.get(english) if isinstance(english,str) else english if type(english) is bool else None)
     # A conflicting qualification must not become a satisfied mixed branch.
     if any(k.startswith('moi_') for k in conflicts):
-        for k in ('moi_degree_kind','moi_award_year','moi_full_time_years','moi_taught_examined_english'):
+        for k in ('moi_degree_kind','moi_award_year','moi_full_time_years','moi_taught_examined_english','moi_completion_date'):
             out[k] = None
     return out, conflicts

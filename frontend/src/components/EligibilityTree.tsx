@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import "./EligibilityTree.css";
+import { conditionDeltas } from "../utils/profileComparison";
+import { observedCreditLabel } from "../utils/readinessPresentation";
 import "./EligibilityTree.extra.css";
 
 export type EligibilityStatus = "satisfied" | "violated" | "unknown";
@@ -10,6 +12,9 @@ export type EligibilityCondition = {
   operator?: string;
   expected?: unknown;
   actual?: unknown;
+  actual_is_lower_bound?: boolean;
+  profile_input_field?: "academic_history" | "date_of_birth";
+  observed_lower_bound?: unknown;
   status: EligibilityStatus;
   source_ids?: string[];
   note?: string | null;
@@ -46,6 +51,7 @@ export function formatField(field: string): string {
     language_certificates: "Language Qualification",
     academic_tests: "Academic Standardized Test",
     is_full_time_study: "Full-time study",
+    is_maastricht_2027_35_or_younger_on_sept_1: "Age 35 or younger on 1 September 2027",
     is_unsw_international_student: "International student at UNSW",
     is_unsw_scientia_term1_2027_eligible_route: "Eligible UNSW on-campus course, Term 1 2027",
     has_unsw_scientia_offer_by_2026_10_30: "Qualifying UNSW offer by 30 October 2026",
@@ -62,6 +68,7 @@ export function formatField(field: string): string {
     has_guiprs_2027_eligible_hdr_enrolment: "Eligible Griffith research degree commenced or planned",
     has_guiprs_2027_honours_2a_or_equivalent: "Honours 2A or officially confirmed equivalent",
     has_guiprs_2027_within_two_applications_five_years: "Within two scholarship applications in five years",
+    has_guprs_2027_no_same_or_higher_degree_conflict: "No completed doctoral-level degree (doctoral applicants)",
     is_international_fee_paying: "International fee-paying status",
     meets_programme_entry_requirements: "Meet programme academic and English entry requirements",
     has_griffith_vc_au_nz_citizenship: "Australian or New Zealand citizenship (including dual citizenship)",
@@ -161,7 +168,7 @@ function ConditionNode({ condition, depth }: { condition: EligibilityCondition; 
     </div>
     <div className="et-leaf-values">
       <div><span className="et-value-label">Requirement</span><strong>{formatRequirement(condition)}</strong></div>
-      <div><span className="et-value-label">Your Profile</span><strong>{formatValue(condition.actual)}</strong></div>
+      <div><span className="et-value-label">Your Profile</span><strong>{observedCreditLabel(condition) ?? formatValue(condition.actual)}</strong></div>
     </div>
     {(condition.note || condition.reason) && <p className="et-note">{condition.note || condition.reason}</p>}
     {sourceIds.length > 0 && <div className="et-sources">
@@ -202,7 +209,7 @@ export default function EligibilityTree({ conditions, title = "Eligibility Requi
               const groupTitle = row.operator === "all" ? "All conditions (AND)" : row.operator === "any" ? "Alternative conditions (OR)" : row.operator === "not" ? "Exception / negation (NOT)" : row.operator === "at_least" ? "Minimum conditions (N-of)" : row.operator === "conditional" ? "Conditional requirement" : null;
               return <div className={`et-compact-row et-row--${normalizeStatus(row.status)}`} key={`${rowIndex}-${row.field}`}>
                 <div><strong>{groupTitle ?? row.certificate ?? formatField(row.field)}</strong>
-                  {!groupTitle && <small>Your answer: {formatValue(row.actual)} · Required: {formatRequirement(row)}</small>}
+                  {!groupTitle && <small>Your answer: {observedCreditLabel(row) ?? formatValue(row.actual)} · Required: {formatRequirement(row)}</small>}
                   {groupTitle && <><small>{row.operator === "any" ? "Only one alternative is required." : "Review the combined condition."}</small><details open={containsAcademicCondition(row)} className="et-full-details"><summary>View conditions in this group</summary><ConditionNode condition={row} depth={0}/></details></>}
                   {renderEditor?.(row)}
                 </div><StatusLabel status={normalizeStatus(row.status)}/>
@@ -225,4 +232,13 @@ export default function EligibilityTree({ conditions, title = "Eligibility Requi
       <span><StatusIcon status="unknown"/>Insufficient information</span>
     </div>
   </section>;
+}
+
+/** Display exact changes between two returned SWI-Prolog explanations. */
+export function ConditionChanges({before,after}:{before:EligibilityCondition[];after:EligibilityCondition[]}) {
+  const changes=conditionDeltas(before,after);
+  if(changes===null) return <p>Rule structures differ; inspect the two proof trees independently.</p>;
+  if(!changes.length) return <p>No reviewed rule operands or statuses changed. The modified facts may not affect this policy.</p>;
+  const shown=(r:EligibilityCondition)=>observedCreditLabel(r)??formatValue(r.actual);
+  return <div aria-label="Changed Prolog conditions"><strong>{changes.length} changed proof node(s)</strong><ul>{changes.map(({path,baseline:a,scenario:b})=><li key={path}><strong>{path}. {b.certificate|| (b.field==="rule_group"?String(b.operator).toUpperCase():formatField(b.field))}</strong>: {STATUS_LABEL[a.status]} → {STATUS_LABEL[b.status]}{!b.children?.length && <> · actual: {shown(a)} → {shown(b)} · requirement: {formatRequirement(a)} → {formatRequirement(b)}</>}{a.applicability!==b.applicability && <> · applicability: {a.applicability??"—"} → {b.applicability??"—"}</>}</li>)}</ul><p>Changes are proof-node differences, not mandatory improvements or probabilities.</p></div>;
 }

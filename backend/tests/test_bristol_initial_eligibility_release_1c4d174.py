@@ -63,7 +63,7 @@ def test_release_is_exact_reviewed_tree_not_manually_written_rules():
 def test_verified_evaluation_route_uses_only_prolog(status):
     award, sources, review = _data()
     with patch('backend.app.profile_evaluator.evaluate_verified_tree', return_value={
-        'reasoning_engine': 'swi_prolog', 'status': status, 'conditions': []
+        'reasoning_engine': 'swi_prolog', 'status': status, 'conditions': [{'status': status}]
     }) as prolog:
         result = evaluate_documented_target(award, _profile(), 'scholarship', sources=sources)
     assert result['evaluation_performed'] is True

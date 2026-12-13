@@ -84,3 +84,16 @@ export const EXTRA_DEMOS = {
   coursework: {target_degree_level:"master", study_mode:"full_time", unsw_international_student:"yes", unsw_scientia_t1_2027_route:"yes", unsw_scientia_offer_oct2026:"yes", unsw_scientia_pending_year12_uac:"no"},
   research: {target_degree_level:"research_master", study_mode:"full_time", is_guiprs_2027_non_domestic_student:"yes", has_guiprs_2027_eligible_hdr_enrolment:"yes", has_guiprs_2027_honours_2a_or_equivalent:"yes", has_guiprs_2027_within_two_applications_five_years:"yes"},
 } as const;
+
+/** Select editable branches from the returned Prolog proof, not a new inference.
+ * The full tree stays visible. A resolved OR/cardinality group needs no extra facts;
+ * a conditional obligation is editable only when its applicability is established. */
+export function guidedLeaves<T extends {field:string; status?:unknown; operator?:string; applicability?:string; children?:T[]}>(row:T):T[] {
+  if (!row.children?.length) return [row];
+  if (row.operator === "conditional") {
+    if (row.children.length !== 2) return [];
+    return row.applicability === "applies" ? row.children.flatMap(guidedLeaves) : guidedLeaves(row.children[0]);
+  }
+  if ((row.operator === "any" || row.operator === "at_least") && row.status === "satisfied") return [];
+  return row.children.flatMap(guidedLeaves);
+}

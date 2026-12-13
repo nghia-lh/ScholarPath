@@ -46,7 +46,8 @@ valid_policy_scalar(Value) :-
     nonvar(Value),
     \+ missing_value(Value),
     \+ is_list(Value),
-    \+ is_dict(Value).
+    \+ is_dict(Value),
+    (atom(Value) ; string(Value) ; number(Value)).
 
 valid_allowed_values(Allowed) :-
     is_list(Allowed),
@@ -61,8 +62,11 @@ valid_allowed_values(Allowed) :-
 check_requirement(equals(Expected), Actual, unknown) :-
     (\+ valid_policy_scalar(Expected) ; \+ valid_policy_scalar(Actual)), !.
 
+check_requirement(equals(Expected), Actual, unknown) :-
+    boolean_type_mismatch(Expected, Actual), !.
+
 check_requirement(equals(Expected), Actual, satisfied) :-
-    Actual == Expected, !.
+    scalar_equal(Actual, Expected), !.
 
 check_requirement(equals(_), _, violated).
 
@@ -102,15 +106,31 @@ check_requirement(maximum(_), _, unknown).
 check_requirement(one_of(Allowed), Actual, unknown) :-
     (\+ valid_allowed_values(Allowed) ; \+ valid_policy_scalar(Actual)), !.
 
+check_requirement(one_of(Allowed), Actual, unknown) :-
+    (   json_boolean(Actual), \+ (member(V, Allowed), json_boolean(V))
+    ;   \+ json_boolean(Actual), maplist(json_boolean, Allowed)
+    ), !.
+
 check_requirement(one_of(Allowed), Actual, satisfied) :-
     valid_allowed_values(Allowed),
-    memberchk(Actual, Allowed), !.
+    member(Candidate, Allowed),
+    scalar_equal(Actual, Candidate), !.
 
 check_requirement(one_of(Allowed), _, violated) :-
     valid_allowed_values(Allowed), !.
 
 check_requirement(one_of(_), _, unknown).
 
+
+% JSON numbers may arrive as integers or floats; preserve numeric identity
+% without coercing strings or booleans into numbers.
+scalar_equal(A, B) :- number(A), number(B), !, A =:= B.
+scalar_equal(A, B) :- A == B.
+
+% JSON booleans are atoms in json_read_dict/2. No implicit 0/1 coercion.
+json_boolean(Value) :- nonvar(Value), (Value == true ; Value == false).
+boolean_type_mismatch(A, B) :-
+    (json_boolean(A), \+ json_boolean(B) ; json_boolean(B), \+ json_boolean(A)).
 
 % ------------------------------------------------------------
 % 3. Three-valued AND / OR
@@ -164,6 +184,8 @@ at_least_status(K, Statuses, unknown) :-
         K =< 0
     ;
         Statuses == []
+    ;
+        length(Statuses, Available), K > Available
     ),
     !.
 
@@ -457,6 +479,18 @@ evaluate_expression(_, Expr, Result) :-
 evaluate_atomic_expression(_, _, Actual, unknown) :-
     missing_value(Actual), !.
 
+
+% A non-exhaustive completed-credit total is only a lower bound.
+% A minimum is provable once the bound reaches it; a maximum is disproved
+% once the bound exceeds it. Neither converse follows from incomplete facts.
+evaluate_atomic_expression(Kind, Expr, Actual, Status) :-
+    get_dict(actual_is_lower_bound, Expr, true), !,
+    (   number(Actual), Actual >= 0, get_dict(value, Expr, Expected), number(Expected)
+    ->  ( Kind == "min", Actual >= Expected -> Status = satisfied
+        ; Kind == "max", Actual > Expected -> Status = violated
+        ; Status = unknown )
+    ;   Status = unknown
+    ).
 
 evaluate_atomic_expression("min", Expr, Actual, Status) :-
     !,

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import EligibilityTree, {
+  ConditionChanges,
   type EligibilityCondition,
   type EligibilityStatus,
 } from "../EligibilityTree";
@@ -23,7 +24,7 @@ import { discoveryDegreeLevels, scholarshipDegreeMatches } from "../../utils/opp
 import DecisionComparison from "./DecisionComparison";
 import ApplicationPortfolio from "./ApplicationPortfolio";
 import ProfileWhatIf from "./ProfileWhatIf";
-import { annualProfileBudget, comparisonTier, programmeNeedsReview, profileComparisonIds, reviewedTuitionPolicy, reviewedFundingOptions, profileScenario, type FundingMetadata } from "../../utils/profileComparison";
+import { annualProfileBudget, comparisonTier, programmeNeedsReview, profileComparisonIds, reviewedTuitionPolicy, reviewedFundingOptions, profileScenario, validWhatIfComparisonRow, type WhatIfComparisonRow, type FundingMetadata } from "../../utils/profileComparison";
 import OxfordSelectedCoursePanel from "./OxfordSelectedCoursePanel";
 import { hasVerifiedCourseworkGap } from "../../utils/courseworkPrompt";
 
@@ -42,6 +43,7 @@ export type DashboardScholarship = {
   funding_coverage?: string;
   funding_details?: FundingMetadata;
   official_scholarship_url?: string;
+  competitive_selection_review?: {type:string;criteria?:string[];source_url?:string;award_decision?:string;};
   official_link_scope?: "scholarship_page" | "official_scheme_or_programme_page";
   application_round_guidance?: {
     cycle: string;
@@ -71,6 +73,14 @@ export type DashboardScholarship = {
 type ApplicationCalendarStatus = {
   status: "open" | "closed" | "upcoming" | "unknown";
   as_of_date: string;
+  calendar_timezone?: string;
+  precision?: "calendar_date_only";
+  application_mode?: "automatic_consideration" | "admission_linked_statement" | "separate_application";
+  opening_time?: string | null;
+  deadline_time?: string | null;
+  note?: string;
+  source_reviewed_on?: string;
+  rounds?: {id: string; audience: string; status: "open" | "closed" | "upcoming" | "unknown"; opens_on: string | null; closes_on: string | null}[];
   cycle: string | null;
   opens_on: string | null;
   closes_on: string | null;
@@ -599,6 +609,7 @@ export default function ScholarshipDashboard({
     selectedScholarshipId: string;
     scope: "selected" | "catalog";
     verifiedEligibility: boolean;
+    verifiedComparison?: WhatIfComparisonRow;
     boundedResearch?: boolean;
     boundedScreens?: Array<{ status: string; evaluation_performed: boolean; reasoning_engine: string;
       prolog_status?: string | null; conditions: EligibilityCondition[]; reason?: string }>;
@@ -640,29 +651,15 @@ export default function ScholarshipDashboard({
           body: JSON.stringify({ baseline: analyzedProfile, scenario, scholarship_id: selectedId }),
         });
         if (!response.ok) throw new Error(`Verified What-if failed (HTTP ${response.status})`);
-        const data: {
-          scope?: string; scholarship_id?: string; reasoning_engine?: string;
-          baseline_prolog_status?: string; scenario_prolog_status?: string;
-          eligibility_changed?: boolean; award_selection_guaranteed?: boolean;
-          availability_checked?: boolean;
-        } = await response.json();
-        const allowed = ["satisfied", "violated", "unknown"];
-        if (data.scope !== "released_published_initial_eligibility_NOT_award_selection" ||
-            data.scholarship_id !== selectedId || data.reasoning_engine !== "swi_prolog" ||
-            !allowed.includes(data.baseline_prolog_status ?? "") ||
-            !allowed.includes(data.scenario_prolog_status ?? "") ||
-            data.eligibility_changed !==
-              (data.baseline_prolog_status !== data.scenario_prolog_status) ||
-            data.award_selection_guaranteed !== false || data.availability_checked !== false) {
-          throw new Error("Verified What-if response violates the SWI-Prolog safety contract");
-        }
+        const data: WhatIfComparisonRow = await response.json();
+        if (!validWhatIfComparisonRow(data, selectedId)) throw new Error("Verified What-if response violates the SWI-Prolog safety contract");
         if (request !== whatIfVersion.current) return;
         setWhatIfResult({
           rows: [{ scholarshipId: selectedId,
-            oldStatus: data.baseline_prolog_status!, newStatus: data.scenario_prolog_status!,
+            oldStatus: data.baseline_prolog_status, newStatus: data.scenario_prolog_status,
             changed: data.eligibility_changed! }],
           changedCount: data.eligibility_changed ? 1 : 0,
-          selectedScholarshipId: selectedId, scope: "selected", verifiedEligibility: true,
+          selectedScholarshipId: selectedId, scope: "selected", verifiedEligibility: true, verifiedComparison: data,
         });
         return;
       }
@@ -828,6 +825,15 @@ export default function ScholarshipDashboard({
     setShowFullCatalog(false);
   }, [degree, hasResults]);
 
+  // Saved is a separate workspace: discovery filters must not hide bookmarks.
+  useEffect(() => {
+    resetFilters();
+    setShowAllEvaluated(false);
+    setShowFullCatalog(false);
+    setSelectedId(null);
+    setTool(null);
+  }, [savedOnly]);
+
   useEffect(() => {
     try {
       localStorage.setItem(
@@ -888,7 +894,7 @@ export default function ScholarshipDashboard({
       eligibility: row ? (comparisonTier(row) === "met" ? "Initial scholarship requirements met" :
         comparisonTier(row) === "not_met" ? "Requirements not met" : "Needs review / not verified") : "Not evaluated" };
   });
-  const portfolioCandidates = comparisonRows.filter(row=>focusSet.has(row.id) && comparisonCandidateIds.includes(row.id) && row.evaluationPerformed && row.reasoningEngine==='swi_prolog' && row.evidenceAudit?.evidence_status==='ready' && !row.error).map(row=>({id:row.id,name:scholarships.find(item=>item.id===row.id)?.name||row.id,tier:comparisonTier(row)}));
+  const portfolioCandidates = comparisonRows.filter(row=>focusSet.has(row.id) && comparisonCandidateIds.includes(row.id) && row.evaluationPerformed && row.reasoningEngine==='swi_prolog' && row.evidenceAudit?.evidence_status==='ready' && !row.geographyUncertain && !row.error && ['satisfied','violated','unknown'].includes(row.status)).map(row=>({id:row.id,name:scholarships.find(item=>item.id===row.id)?.name||row.id,tier:comparisonTier(row)}));
   const profileBudget = annualProfileBudget(analyzedProfile?.budget_usd);
 
   const registry = useMemo(
@@ -940,6 +946,7 @@ export default function ScholarshipDashboard({
   }
 
   function toggleSaved(id: string) {
+    if (savedOnly && selectedId === id && saved.includes(id)) setSelectedId(null);
     setSaved((current) =>
       current.includes(id)
         ? current.filter((x) => x !== id)
@@ -1852,12 +1859,21 @@ export default function ScholarshipDashboard({
                       ? "The verified application window includes the date shown below."
                       : assessment?.applicationStatus?.status === "upcoming"
                       ? "The verified application window has not opened yet."
-                      : "The official application window is not sufficiently verified. Unknown does not mean closed."}
+                      : assessment?.applicationStatus?.reason === "partial_day_boundary"
+                        ? "This date contains a partial application window; check the published local time."
+                        : "A general application window is not established. Unknown does not mean closed."}
                     {assessment?.applicationStatus?.closes_on
-                      ? ` Deadline: ${assessment.applicationStatus.closes_on}.` : ""}
+                      ? ` Deadline: ${assessment.applicationStatus.closes_on}${assessment.applicationStatus.deadline_time ? ` (${assessment.applicationStatus.deadline_time})` : ""}.` : ""}
                     {assessment?.applicationStatus?.as_of_date
-                      ? ` Checked as of ${assessment.applicationStatus.as_of_date} (UTC).` : ""}
+                      ? ` Calendar date: ${assessment.applicationStatus.as_of_date} (${assessment.applicationStatus.calendar_timezone ?? "UTC"}). Not a live portal check.` : ""}
                   </p>
+                  {assessment?.applicationStatus?.opens_on && <p>Opens: {assessment.applicationStatus.opens_on}{assessment.applicationStatus.opening_time ? ` (${assessment.applicationStatus.opening_time})` : ""}.</p>}
+                  {assessment?.applicationStatus?.application_mode && <p><strong>Application process: </strong>{{automatic_consideration: "Automatic consideration", admission_linked_statement: "Admission-linked statement", separate_application: "Separate scholarship application"}[assessment.applicationStatus.application_mode]}.</p>}
+                  {assessment?.applicationStatus?.note && <p>{assessment.applicationStatus.note}</p>}
+                  {assessment?.applicationStatus?.rounds?.map(round => (
+                    <p key={round.id}><strong>{round.audience}: {round.status}.</strong>{round.opens_on ? ` ${round.opens_on} to ${round.closes_on}.` : round.closes_on ? ` Deadline: ${round.closes_on}.` : ""}</p>
+                  ))}
+                  {assessment?.applicationStatus?.source_reviewed_on && <p>Calendar source reviewed: {assessment.applicationStatus.source_reviewed_on}.</p>}
                   {assessment?.applicationStatus?.verified_round === "international_round_1" && (
                     <p><strong>Monash international Round 1: {assessment.applicationStatus.verified_round_status === "closed" ? "Closed" : "Opening not verified"}.</strong> This does not establish whether the scholarship's other rounds are closed.</p>
                   )}
@@ -1887,7 +1903,7 @@ export default function ScholarshipDashboard({
                     </details>
                   )}
 
-                {hasResults && analyzedProfile && focusedScholarshipIds.includes(selected.id) && <AcademicReadiness key={JSON.stringify([selected.id, analyzedProfile])} id={selected.id} profile={analyzedProfile} onProfile={onEditProfileFact} course={programmeSelections[selected.id] ?? ""} contexts={programmeContexts} onSelect={code=>onSelectProgramme(selected.id,code)} onContext={onProgrammeContext}/>}
+                {hasResults && analyzedProfile && focusedScholarshipIds.includes(selected.id) && <AcademicReadiness key={JSON.stringify([selected.id, analyzedProfile])} id={selected.id} profile={analyzedProfile} awardConditions={assessment?.conditions ?? []} onProfile={onEditProfileFact} course={programmeSelections[selected.id] ?? ""} contexts={programmeContexts} onSelect={code=>onSelectProgramme(selected.id,code)} onContext={onProgrammeContext}/>}
 
                 {assessment?.evaluationPerformed &&
                 assessment.reasoningEngine === "swi_prolog" &&
@@ -2116,9 +2132,9 @@ export default function ScholarshipDashboard({
                     {whatIfResult?.selectedScholarshipId === selectedId && (
                       <div role="status">
                         {whatIfResult.scope === "selected" ? (
-                          <p>{whatIfResult.verifiedEligibility ? "Verified initial eligibility" : whatIfResult.boundedResearch ? "Reviewed research route prerequisites" : "Staged subset only"}: <strong>{whatIfResult.rows[0]?.oldStatus ?? "not staged"}</strong>
-                            {" → "}<strong>{whatIfResult.rows[0]?.newStatus ?? "not staged"}</strong>.
-                            {whatIfResult.rows[0]?.changed ? " Status changed." : " No status change."}
+                          <p>{whatIfResult.verifiedEligibility ? "Verified initial eligibility" : whatIfResult.boundedResearch ? "Reviewed research route prerequisites" : "Staged subset only"}: <strong>{whatIfResult.rows[0]?.oldStatus ?? (whatIfResult.verifiedEligibility ? "Outside reviewed scope" : "not staged")}</strong>
+                            {" → "}<strong>{whatIfResult.rows[0]?.newStatus ?? (whatIfResult.verifiedEligibility ? "Outside reviewed scope" : "not staged")}</strong>.
+                            {whatIfResult.verifiedComparison?.comparison_performed === false ? " Not comparable; no eligibility transition inferred." : whatIfResult.rows[0]?.changed ? " Status changed." : " No status change."}
                             {whatIfResult.verifiedEligibility ? " This does not predict an award." : " This is not full eligibility."}</p>
                         ) : (
                           <>
@@ -2133,6 +2149,7 @@ export default function ScholarshipDashboard({
                             {whatIfResult.changedCount > 10 && <p>Showing the first 10 changed staged statuses.</p>}
                           </>
                         )}
+                        {whatIfResult.verifiedComparison && <div>{whatIfResult.verifiedComparison.comparison_performed !== false && <ConditionChanges before={whatIfResult.verifiedComparison.baseline_conditions} after={whatIfResult.verifiedComparison.scenario_conditions}/>}<EligibilityTree title="Baseline Prolog conditions" conditions={whatIfResult.verifiedComparison.baseline_conditions}/><EligibilityTree title="Scenario Prolog conditions" conditions={whatIfResult.verifiedComparison.scenario_conditions}/></div>}
                         {whatIfResult.boundedScreens?.map((screen, index) => (
                           <div key={index}>
                             <p><strong>{index === 0 ? "Baseline" : "Scenario"}</strong>: {screen.evaluation_performed
@@ -2157,7 +2174,13 @@ export default function ScholarshipDashboard({
                   </div>
                 )}
 
-                <details className="spd-note spd-advisory">
+                {focusedScholarshipIds.includes(selected.id) && selected.competitive_selection_review?.type === "competitive_selection_not_hard_eligibility" && <details className="spd-note spd-advisory">
+                  <summary><strong>Documented competitive selection factors</strong></summary>
+                  <ul>{selected.competitive_selection_review.criteria?.map((factor,i)=><li key={i}>{factor}</li>)}</ul>
+                  <p>{selected.competitive_selection_review.award_decision}</p>
+                  {selected.competitive_selection_review.source_url && <a href={selected.competitive_selection_review.source_url} target="_blank" rel="noopener noreferrer">Official selection criteria ↗</a>}
+                </details>}
+                {!focusedScholarshipIds.includes(selected.id) && <details className="spd-note spd-advisory">
                   <summary><strong>Competitive advantages (optional)</strong></summary>
 
                   <p>
@@ -2169,7 +2192,7 @@ export default function ScholarshipDashboard({
                     them. They are not
                     automatically mandatory.
                   </p>
-                </details>
+                </details>}
 
                 {hasResults && selected?.id === "maastricht_nl_high_potential_scholarship" &&
                   assessment?.status !== "violated" && (

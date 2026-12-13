@@ -6,6 +6,7 @@
     "qualification_type": "tertiary",
     "verification_status": "official_rule_reviewed",
     "method": "official_threshold_equivalence",
+    "source_id": "src_griffith_merit_gpa_table_2026_2027",
     "source_url": "https://www.griffith.edu.au/__data/assets/pdf_file/0032/2189417/International-Academic-Merit-Scholarship-GPA-Conversion.pdf",
     "target_scale": 7,
     "target_minimum_gpa": 4.5,

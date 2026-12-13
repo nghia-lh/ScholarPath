@@ -10,7 +10,7 @@ from backend.app import scholarship_gpa_reference as mod
 
 def request(sid="griffith_international_academic_merit", **kwargs):
     return mod.GpaReferenceRequest(scholarship_id=sid, original_gpa=3.2,
-                                    original_scale=4, **kwargs)
+                                    original_scale=4, qualification_type="tertiary", **kwargs)
 
 
 def test_all_scholarships_listed_without_fabricating_rules():
@@ -43,7 +43,7 @@ def test_griffith_4_point_published_threshold():
 def test_griffith_10_point_published_threshold():
     response = mod.lookup_reference(mod.GpaReferenceRequest(
         scholarship_id="griffith_international_academic_merit",
-        original_gpa=8, original_scale=10, minimum_passing_grade=4))
+        original_gpa=8, original_scale=10, minimum_passing_grade=4, qualification_type="tertiary"))
     assert response["original_scale_threshold"] == 5
 
 

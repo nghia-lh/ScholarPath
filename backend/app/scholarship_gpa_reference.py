@@ -14,19 +14,24 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .verified_catalog import get_verified_scholarships
+from .verified_catalog import get_verified_scholarships, get_verified_sources
 
 router = APIRouter(prefix="/api/grades", tags=["grade-references"])
 ROOT = Path(__file__).resolve().parents[2]
 RULES_PATH = ROOT / "data" / "verified" / "gpa_reference_rules.json"
+GRIFFITH_MERIT_GPA_SOURCE_ID = "src_griffith_merit_gpa_table_2026_2027"
+GRIFFITH_MERIT_GPA_URL = "https://www.griffith.edu.au/__data/assets/pdf_file/0032/2189417/International-Academic-Merit-Scholarship-GPA-Conversion.pdf"
+GRIFFITH_MERIT_GPA_AWARD = "griffith_international_academic_merit"
+GRIFFITH_MERIT_GPA_CYCLE = "2026-2027"
+
 
 
 class GpaReferenceRequest(BaseModel):
     scholarship_id: str = Field(min_length=1)
-    original_gpa: float
+    original_gpa: float = Field(strict=True)
     original_scale: Literal[4, 10, 100]
-    minimum_passing_grade: float | None = None
-    qualification_type: Literal["tertiary", "secondary"] = "tertiary"
+    minimum_passing_grade: float | None = Field(default=None, strict=True)
+    qualification_type: Literal["tertiary", "secondary"] | None = None
     academic_cycle: str | None = None
 
 
@@ -43,7 +48,7 @@ def _load_rules() -> list[dict]:
     if not isinstance(rules, list) or any(not isinstance(r, dict) for r in rules):
         raise ValueError("GPA registry must be a JSON array of objects")
     ids = [r.get("rule_id") for r in rules]
-    if len(ids) != len(set(ids)) or any(not isinstance(i, str) or not i for i in ids):
+    if any(not isinstance(i, str) or not i.strip() for i in ids) or len(ids) != len(set(ids)):
         raise ValueError("GPA registry has missing or duplicate rule IDs")
     return rules
 
@@ -51,8 +56,8 @@ def _load_rules() -> list[dict]:
 def _catalog() -> dict[str, dict]:
     items = get_verified_scholarships()
     ids = [s.get("id") for s in items]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Duplicate scholarship IDs")
+    if any(not isinstance(i, str) or not i.strip() for i in ids) or len(ids) != len(set(ids)):
+        raise ValueError("Missing or duplicate scholarship IDs")
     return {s["id"]: s for s in items}
 
 
@@ -77,15 +82,33 @@ def _verified_rules(catalog: dict[str, dict]) -> dict[str, list[dict]]:
         if r["qualification_type"] not in ("tertiary", "secondary"):
             raise ValueError("Unsupported qualification type")
         if r["method"] == "official_threshold_equivalence":
+            # The only implemented table is the reviewed 2026–27 Griffith
+            # Merit tertiary table. A URL in a JSON rule is not its own evidence.
+            # Future tables need independently reviewed award/cycle bindings.
+            if (sid != GRIFFITH_MERIT_GPA_AWARD
+                    or r.get("source_id") != GRIFFITH_MERIT_GPA_SOURCE_ID
+                    or r["source_url"] != GRIFFITH_MERIT_GPA_URL
+                    or r["academic_cycle"] != GRIFFITH_MERIT_GPA_CYCLE
+                    or r["qualification_type"] != "tertiary"):
+                raise ValueError("Reviewed GPA threshold has an unsupported evidence scope")
+            sources = [s for s in get_verified_sources() if s.get("id") == r["source_id"]]
+            if (len(sources) != 1 or sources[0].get("url") != r["source_url"]
+                    or sources[0].get("source_type") != "official_university_website"
+                    or sources[0].get("status") != "official_source_reviewed"
+                    or sources[0].get("scholarship_id") != sid
+                    or sources[0].get("academic_cycle") != r["academic_cycle"]):
+                raise ValueError("Reviewed GPA threshold source is absent, ambiguous or untrusted")
             target = _finite_number(r.get("target_minimum_gpa"), "target minimum")
             target_scale = _finite_number(r.get("target_scale"), "target scale")
-            if not (0 <= target <= target_scale and target_scale > 0):
-                raise ValueError("Invalid threshold/scale")
+            if target != 4.5 or target_scale != 7:
+                raise ValueError("Reviewed GPA threshold does not match the published 4.5/7 table")
             rows = r.get("equivalent_source_thresholds")
             if not isinstance(rows, list) or not rows:
                 raise ValueError("Threshold table must contain reviewed rows")
             seen = set()
             for row in rows:
+                if not isinstance(row, dict):
+                    raise ValueError("Invalid published threshold table row")
                 scale = _finite_number(row.get("scale"), "source scale")
                 passing = _finite_number(row.get("pass_mark"), "pass mark")
                 threshold = _finite_number(row.get("minimum_gpa"), "equivalent minimum")
@@ -151,7 +174,22 @@ def lookup_reference(request: GpaReferenceRequest) -> dict:
         "academic_cycle": request.academic_cycle,
         "note": "Comparison reference only. Only SWI-Prolog can determine scholarship eligibility.",
     }
-    applicable = [r for r in _verified_rules(catalog)[request.scholarship_id]
+    registered = _verified_rules(catalog)[request.scholarship_id]
+    if request.qualification_type is None:
+        # A reference table may be displayed without asserting the applicant's
+        # qualification. Never return an applicable threshold in this branch.
+        candidates = [r for r in registered
+                      if r["method"] == "official_threshold_equivalence"
+                      and (not request.academic_cycle or r["academic_cycle"] == request.academic_cycle)]
+        previews = [{"academic_cycle": r["academic_cycle"], "qualification_type": r["qualification_type"],
+                     "source_url": r["source_url"], "target_minimum_gpa": r["target_minimum_gpa"],
+                     "target_gpa_scale": r["target_scale"],
+                     "rows": [row for row in r["equivalent_source_thresholds"] if row["scale"] == scale]}
+                    for r in candidates]
+        return {**base, "status": "qualification_required" if previews else "no_verified_reference",
+                "reference_previews": previews,
+                "note": "Select the actual qualification before applying a threshold. Tables shown here are conditional references, not applicant equivalences." if previews else "No reviewed matching reference table is registered."}
+    applicable = [r for r in registered
                   if r["qualification_type"] == request.qualification_type]
     if request.academic_cycle:
         applicable = [r for r in applicable if r["academic_cycle"] == request.academic_cycle]
@@ -168,7 +206,7 @@ def lookup_reference(request: GpaReferenceRequest) -> dict:
                 "Multiple applicable GPA rules exist; select the relevant program/route before comparing."}
     r = applicable[0]
     base.update({"academic_cycle": r["academic_cycle"], "source_url": r["source_url"],
-                 "method": r["method"], "rule_id": r["rule_id"]})
+                 "source_id": r.get("source_id"), "method": r["method"], "rule_id": r["rule_id"]})
     if r["method"] == "official_formula":
         return {**base, "status": "formula_not_implemented", "note":
                 "Official formula metadata exists, but the audited arithmetic implementation is not installed; no conversion was performed."}
@@ -178,6 +216,10 @@ def lookup_reference(request: GpaReferenceRequest) -> dict:
         available = sorted({row["pass_mark"] for row in r["equivalent_source_thresholds"]
                             if row["scale"] == scale})
         return {**base, "status": "pass_mark_required", "available_pass_marks": available,
+                "reference_previews": [{"academic_cycle": r["academic_cycle"], "qualification_type": r["qualification_type"],
+                    "source_url": r["source_url"], "target_minimum_gpa": r["target_minimum_gpa"],
+                    "target_gpa_scale": r["target_scale"],
+                    "rows": [row for row in r["equivalent_source_thresholds"] if row["scale"] == scale]}],
                 "note": "Provide the official passing grade of your issuing institution. It affects which published threshold applies."}
     matches = [row for row in r["equivalent_source_thresholds"]
                if row["scale"] == scale and row["pass_mark"] == passing]
@@ -186,7 +228,7 @@ def lookup_reference(request: GpaReferenceRequest) -> dict:
                 "No row matches the original GPA scale and pass mark. No interpolation, proportional conversion or inferred pass mark is allowed."}
     return {**base, "status": "official_threshold_available",
             "original_scale_threshold": matches[0]["minimum_gpa"],
-            "note": "Published equivalent MINIMUM on the student's original scale, not an exact GPA conversion. This is not an eligibility decision."}
+            "note": "Published equivalent MINIMUM on the student's original scale, not an exact GPA conversion. The table applies to a completed recognised Bachelor or higher degree, or at least one full-time year of recognised graded tertiary study. This is not an eligibility decision."}
 
 
 @router.get("/scholarships")

@@ -70,7 +70,7 @@ def test_release_tree_exactly_matches_verified_evidence_gated_normalizer():
 def test_verified_api_routes_to_single_prolog_engine(expected):
     award, sources, _, awards, reviews = data()
     with patch('backend.app.profile_evaluator.evaluate_verified_tree', return_value={
-        'reasoning_engine': 'swi_prolog', 'status': expected, 'conditions': [],
+        'reasoning_engine': 'swi_prolog', 'status': expected, 'conditions': [{'status': expected}],
     }) as prolog:
         result = evaluate_documented_target(award, applicant(), 'scholarship', sources=sources)
     assert prolog.call_count == 1

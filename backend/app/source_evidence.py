@@ -92,6 +92,17 @@ def audit_target_evidence(
     for source_id in duplicates:
         registry.pop(source_id, None)
 
+    # Catalog scholarships have explicit source ownership. Synthetic rule
+    # fixtures and legacy non-catalog trees remain metadata-only; actual
+    # published award records must use their own reviewed official sources.
+    catalog_award = "official_scholarship_url" in target or "official_scholarship_source_id" in target
+    owned_sources = target.get("source_ids")
+    if catalog_award and (not isinstance(owned_sources, list)
+                          or not owned_sources
+                          or any(not isinstance(v, str) or not v.strip() for v in owned_sources)):
+        issues.append("Catalog scholarship has no valid owned source registry")
+        owned_sources = []
+
     def check_rule(rule: Any, path: str) -> None:
         nonlocal reviewed_rules, total_rules
 
@@ -218,6 +229,21 @@ def audit_target_evidence(
                     )
                     valid = False
                     continue
+
+                if catalog_award:
+                    if source_id not in owned_sources:
+                        issues.append(f"{path}: rule source is not owned by this scholarship: {source_id}")
+                        valid = False
+                    if (source.get("status") not in {"official_source_reviewed", "official_cycle_specific_evidence_reviewed", "cycle_specific_document_reviewed"}
+                            or not isinstance(source.get("source_type"), str)
+                            or not source["source_type"].startswith("official_")):
+                        issues.append(f"{path}: source is not a reviewed official policy: {source_id}")
+                        valid = False
+                    if (source.get("scholarship_id") not in (None, target.get("id"))
+                            or source.get("program_id") is not None
+                            or (target.get("country") and source.get("country") != target["country"])):
+                        issues.append(f"{path}: source ownership or country mismatch: {source_id}")
+                        valid = False
 
                 if not _valid_source_url(source.get("url")):
                     issues.append(

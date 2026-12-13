@@ -22,9 +22,9 @@ from .professional_experience import (
     resolve_post_bachelor_professional_years,
 )
 from .research_profile import resolve_research_count
-from .academic_background import ACADEMIC_FIELDS, resolve_academic_value
+from .academic_background import ACADEMIC_FIELDS, resolve_academic_value, resolve_completed_degree
 from .qualification_dates import (
-    test_date_comparable,
+    parse_iso_date, test_date_comparable,
     validate_test_date_window,
 )
 from .scholarship_prolog_bridge import combine_with_prolog
@@ -35,6 +35,7 @@ from .verified_catalog import (
 )
 from .verified_tree_bridge import (
     RuleTreeError,
+    PrologResponseError,
     canonicalize_nationality_label,
     evaluate_verified_tree,
 )
@@ -569,6 +570,49 @@ def maastricht_programme_fact(profile: dict, *, allow_legacy_readiness: bool = F
     return text(flat) if allow_legacy_readiness else None
 
 
+def declared_target_degree(profile: dict[str, Any]) -> str | None:
+    """Reuse either declared target alias, never pick one over a conflicting value."""
+    values = [profile.get(key) for key in ("degree_level", "target_degree_level")]
+    supplied = [v for v in values if v not in (None, "")]
+    if not supplied or any(not isinstance(v, str) or not v.strip() for v in supplied):
+        return None
+    return supplied[0] if all(v == supplied[0] for v in supplied) else None
+
+
+def maastricht_age_fact(scoped: dict) -> bool | None:
+    """Compare a declared birth date with the existing 2027 policy using SWI-Prolog.
+
+    The date cutoff is the day after the 36th-birthday boundary. Legacy
+    scoped boolean declarations remain supported when no date is supplied.
+    A conflicting declaration or malformed date must not override the facts.
+    """
+    field = "is_maastricht_2027_35_or_younger_on_sept_1"
+    claim, raw_date = scoped.get(field), scoped.get("date_of_birth")
+    if raw_date in (None, ""):
+        return claim if type(claim) is bool else None
+    if claim is not None and type(claim) is not bool:
+        return None
+    born = parse_iso_date(raw_date)
+    if born is None or born > date(2027, 9, 1):
+        return None
+    source = MAASTRICHT_2027_SOURCE
+    sources = [s for s in get_verified_sources() if s.get("id") == source]
+    if (len(sources) != 1 or sources[0].get("status") != "official_source_reviewed"
+            or sources[0].get("source_type") != "official_provider_or_government_listing"
+            or sources[0].get("url") != "https://www.maastrichtuniversity.nl/studeren/toelating-inschrijving/financing-your-studies/scholarships/maastricht-university-nl-high"):
+        return None
+    rule = {"field": "birth_date_ordinal", "operator": "minimum",
+            "expected": date(1991, 9, 2).toordinal(), "verified": True,
+            "source_ids": [source], "evidence_reviewed": True,
+            "evidence_excerpt": "You are not older than 35 years of age on 1 September 2027."}
+    result = evaluate_verified_tree([rule], {"birth_date_ordinal": born.toordinal()},
+                                    lambda facts, leaf: facts.get(leaf["field"]), {source})
+    if result.get("reasoning_engine") != "swi_prolog" or result.get("status") not in ("satisfied", "violated"):
+        return None
+    derived = result["status"] == "satisfied"
+    return derived if claim is None or claim is derived else None
+
+
 def get_actual_value(
     profile: dict[str, Any],
     rule: dict[str, Any],
@@ -576,6 +620,19 @@ def get_actual_value(
     """Resolve profile values without deciding eligibility."""
 
     field = rule["field"]
+
+    if field == "is_full_time_study":
+        # Both are declarations of the same intended study mode, not an
+        # inference from degree type or from a different research programme.
+        value, mode = profile.get(field), profile.get("study_mode")
+        if value is not None and not isinstance(value, bool):
+            return None
+        if mode in (None, ""):
+            return value
+        if mode not in ("full_time", "part_time"):
+            return None
+        derived = mode == "full_time"
+        return derived if value is None or value == derived else None
 
     if field == "professional_experience_years":
         # A historical scholarship rule may pin the application cutoff.
@@ -671,19 +728,39 @@ def get_actual_value(
         claims = profile.get("institutional_claims")
         scoped = claims.get(matched) if isinstance(claims, dict) else None
         value = scoped.get(field) if isinstance(scoped, dict) else None
-        if field in {"has_guiprs_2027_honours_2a_or_equivalent",
-                     "has_guprs_2027_first_class_honours"}:
-            # Reuse the reviewed direct Australian Bachelor Honours pathway.
-            # This is an input fact for the existing award rule, NOT a full
-            # admission/equivalence decision or a Master's-to-Honours conversion.
+        if field == "has_guprs_2027_no_same_or_higher_degree_conflict":
+            # GUPRS 2027 §1(2)(1): doctoral applicants must not have
+            # completed a degree at the same or higher level. Reuse the
+            # exact declared completed PhD record; incomplete history
+            # cannot prove absence. The existing Prolog OR retains its
+            # research-master alternative. No equivalence is invented.
             if rule.get("operator") != "equals" or rule.get("expected") is not True:
                 return None
             if value is not None and not isinstance(value, bool):
                 return None
-            from .scholarship_academic_readiness import direct_griffith_honours_fact
-            derived = direct_griffith_honours_fact(profile, first_class=(matched == "griffith_guprs"))
+            if (declared_target_degree(profile) == "phd"
+                    and resolve_completed_degree(profile, {"degree_level": "phd"}) is True):
+                return None if value is True else False
+        if field in {"has_guiprs_2027_honours_2a_or_equivalent",
+                     "has_guprs_2027_first_class_honours",
+                     "has_guprs_2027_significant_research_masters"}:
+            # Reuse only the exact published positive qualification pathways.
+            # The Master's alternative never satisfies the literal Bachelor
+            # first-class Honours clause. Unknown alternative routes remain.
+            if rule.get("operator") != "equals" or rule.get("expected") is not True:
+                return None
+            if value is not None and not isinstance(value, bool):
+                return None
+            from .scholarship_academic_readiness import (
+                direct_griffith_honours_fact, griffith_master_qualification_fact,
+            )
+            derived = None
+            if field != "has_guprs_2027_significant_research_masters":
+                derived = direct_griffith_honours_fact(profile, first_class=(matched == "griffith_guprs"))
+            if derived is not True and field != "has_guprs_2027_first_class_honours":
+                derived = griffith_master_qualification_fact(profile, first_class=(matched == "griffith_guprs"))
             if derived is True:
-                return None if value is False else True  # contradictory declarations
+                return None if value is False else True
         return value if isinstance(value, bool) else None
 
     if field == "is_nus_scitech_asian_citizen":
@@ -707,6 +784,11 @@ def get_actual_value(
         claims = profile.get("institutional_claims")
         griffith = claims.get("griffith") if isinstance(claims, dict) else None
         raw = griffith.get(field) if isinstance(griffith, dict) else None
+        if raw is not None and not isinstance(raw, bool):
+            return None
+        primary = canonicalize_nationality_label(profile.get("nationality"))
+        if isinstance(primary, str) and primary in {"Australia", "New Zealand"}:
+            return None if raw is False else True
         return raw if isinstance(raw, bool) else None
 
     if field in MONASH_MERIT_FIELDS:
@@ -764,6 +846,21 @@ def get_actual_value(
         all_claims = profile.get("institutional_claims")
         scoped = all_claims.get("maastricht_2027") if isinstance(all_claims, dict) else None
         raw = scoped.get(field) if isinstance(scoped, dict) else None
+        if field == "is_maastricht_2027_35_or_younger_on_sept_1":
+            return maastricht_age_fact(scoped if isinstance(scoped, dict) else {})
+        if field == "is_maastricht_2027_participating_full_time_master":
+            # The published criterion includes application to a participating
+            # full-time programme. Intended full-time study alone never proves
+            # an application or admission, but a part-time plan is incompatible.
+            # Use the same validated mode fact as the other scholarships.
+            if raw is not None and not isinstance(raw, bool):
+                return None
+            full_time = get_actual_value(profile, {"field": "is_full_time_study"})
+            if full_time is False:
+                return None if raw is True else False
+            if full_time is None and (profile.get("study_mode") not in (None, "")
+                                      or profile.get("is_full_time_study") is not None):
+                return None
         return raw if isinstance(raw, bool) else None
 
     if field in GKS_U_DECLARED_FIELDS:
@@ -893,7 +990,7 @@ def get_actual_value(
             )
             if proven_excluded:
                 manual = griffith.get(sources[source[0]])
-                return None if manual is False else True  # conflicting claims need review
+                return True if manual is None or manual is True else None  # invalid/conflicting claims need review
         if isinstance(griffith, dict):
             # A scoped *citizenship* claim must not accidentally disable an
             # unrelated legacy programme-exclusion fact. However, once any
@@ -947,7 +1044,7 @@ def get_actual_value(
         )
 
     if field == "degree_level":
-        degree = profile.get("degree_level") or profile.get("target_degree_level")
+        degree = declared_target_degree(profile)
         # UNSW's award landing page includes a Diploma pathway, while the
         # April 2026 binding terms describe undergraduate/postgraduate
         # coursework DEGREES. The review's Bachelor/Master rule cannot prove
@@ -960,8 +1057,10 @@ def get_actual_value(
         return degree
 
     if field == "gpa_scale":
-        raw = profile.get("gpa_scale")
-        return raw if isinstance(raw, str) and raw in {"4.0", "10.0", "100"} else None
+        # Canonicalize the representation of the SAME scale, not the grade.
+        # The Maastricht scale guard and GPA leaf must use the same basis.
+        raw = numeric_score(profile.get("gpa_scale"))
+        return {4.0: "4.0", 10.0: "10.0", 100.0: "100"}.get(raw)
 
     if field in {
         "gpa",
@@ -1546,6 +1645,9 @@ def evaluate_target(
             scholarship_id=target.get("id") if target_type == "scholarship" else None,
         )
 
+    except PrologResponseError:
+        # Broken engine transport is not an unverified applicant result.
+        raise
     except (
         UnverifiedRuleError,
         RuleTreeError,

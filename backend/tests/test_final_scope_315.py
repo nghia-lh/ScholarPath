@@ -78,7 +78,7 @@ from backend.app.verified_tree_bridge import _apply_official_griffith_gpa_refere
 def test_original_scale_uses_official_threshold_not_fabricated_conversion(scale,mark,threshold):
     sid="griffith_international_academic_merit"
     p={"gpa":threshold,"gpa_scale":str(scale),"gpa_minimum_passing_grade":mark,"gpa_qualification_type":"tertiary","griffith_commencement_intake":"2027-T1"}
-    r=lookup_reference(GpaReferenceRequest(scholarship_id=sid,original_gpa=threshold,original_scale=scale,minimum_passing_grade=mark,academic_cycle="2026-2027"))
+    r=lookup_reference(GpaReferenceRequest(scholarship_id=sid,original_gpa=threshold,original_scale=scale,minimum_passing_grade=mark,academic_cycle="2026-2027",qualification_type="tertiary"))
     assert r["original_scale_threshold"]==threshold and r["converted_gpa"] is None and r["eligibility_status"] is None
     rules=[{"field":"gpa","operator":"minimum","expected":4.5,"scale":"7.0","source_ids":["src_griffith_international_academic_merit"]}]
     result=_apply_official_griffith_gpa_reference(rules,p)

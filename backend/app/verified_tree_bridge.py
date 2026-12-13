@@ -15,6 +15,8 @@ import copy
 from typing import Any, Callable
 
 from .prolog_bridge import evaluate_requirements
+from .fact_identity import same_json_fact
+from .academic_background import CreditLowerBound
 
 
 OPERATORS = {
@@ -29,6 +31,10 @@ GROUPS = {"all", "any"}
 
 class RuleTreeError(ValueError):
     """Invalid or untrusted verified rule tree."""
+
+
+class PrologResponseError(RuntimeError):
+    """Engine response integrity failure, not an applicant or policy error."""
 
 
 def canonicalize_nationality_label(value: Any) -> Any:
@@ -233,7 +239,11 @@ def _compile_rule(
             )
 
     try:
-        actual = _safe_scalar(resolver(profile, rule))
+        resolved = resolver(profile, rule)
+        lower_bound = isinstance(resolved, CreditLowerBound)
+        if lower_bound and (field != "completed_subject_credits" or operator not in {"minimum", "maximum"}):
+            raise RuleTreeError("Credit lower bounds require a numeric coursework rule")
+        actual = _safe_scalar(resolved.value if lower_bound else resolved)
     except (KeyError, TypeError, ValueError) as exc:
         raise RuleTreeError(
             f"Cannot resolve field {field}"
@@ -249,6 +259,22 @@ def _compile_rule(
             expected = canonicalize_nationality_label(expected)
 
     note = None
+    profile_input_field = None
+
+    # Reject wrong-typed boolean operands before compiling the policy. A
+    # numeric 0/1 or a text yes/no is not a JSON boolean declaration.
+    if actual is not None:
+        expected_values = expected if operator == "one_of" else [expected]
+        boolean_only = all(type(v) is bool for v in expected_values)
+        boolean_allowed = any(type(v) is bool for v in expected_values)
+        if ((boolean_only and type(actual) is not bool)
+                or (type(actual) is bool and not boolean_allowed)):
+            actual = None
+            note = "Incompatible fact type; a valid declaration is needed."
+
+    # Match the core's explicit missing sentinels for transport integrity.
+    if isinstance(actual, str) and actual in {"unknown", "null", "not_provided"}:
+        actual = None
 
     # This is a comparability check, not eligibility logic.
     # Never guess a conversion between GPA scales.
@@ -279,6 +305,29 @@ def _compile_rule(
                 "a comparable GPA on the required scale or an applicable official equivalence is needed. No document upload is required."
             )
 
+    if field == "is_maastricht_2027_35_or_younger_on_sept_1" and source_ids == ["src_maastricht_nl_high_potential_scholarship"]:
+        claims = profile.get("institutional_claims")
+        scoped = claims.get("maastricht_2027") if isinstance(claims, dict) else None
+        if isinstance(scoped, dict) and scoped.get("date_of_birth") not in (None, ""):
+            profile_input_field = "date_of_birth"
+            note = ("SWI-Prolog evaluated the declared birth date against the 1 September 2027 age limit."
+                    if actual is not None else "The supplied birth date or age declaration is invalid, conflicting, or not comparable; review the input.")
+
+    griffith_qualification_fields = {
+        "has_guiprs_2027_honours_2a_or_equivalent": "griffith_guiprs",
+        "has_guprs_2027_first_class_honours": "griffith_guprs",
+        "has_guprs_2027_significant_research_masters": "griffith_guprs",
+    }
+    if field in griffith_qualification_fields and source_ids == ["src_" + griffith_qualification_fields[field]]:
+        claims = profile.get("institutional_claims")
+        scoped = claims.get(griffith_qualification_fields[field]) if isinstance(claims, dict) else None
+        raw = scoped.get(field) if isinstance(scoped, dict) else None
+        if actual is True and raw is None:
+            profile_input_field = "academic_history"
+            note = ("SWI-Prolog established a reviewed qualification pathway from the declared academic history. "
+                    "See Griffith Equivalent Qualifications for HDR Program Admission (research-study/equivalent-qualifications) "
+                    "and the separate research readiness explanation. This is not an admission or award decision.")
+
     if rule.get("official_gpa_reference_note") and note is None:
         note = rule["official_gpa_reference_note"]
 
@@ -294,6 +343,11 @@ def _compile_rule(
         "note": note,
     }
 
+    if profile_input_field is not None:
+        expression["profile_input_field"] = profile_input_field
+    if lower_bound:
+        expression["actual_is_lower_bound"] = True
+        expression["note"] = "Declared completed-credit subtotal, not an exhaustive total. SWI-Prolog evaluates the lower bound."
     if operator == "one_of":
         expression["values"] = expected
     else:
@@ -309,7 +363,7 @@ _PROLOG_NODE_STATUSES = frozenset({"satisfied", "violated", "unknown"})
 
 
 def _validate_prolog_explanation(
-    output: Any, expression: dict[str, Any], path: str,
+    output: Any, expression: dict[str, Any], path: str, values: dict[str, Any],
 ) -> None:
     """Ensure Prolog echoed the requested tree, in order, without missing nodes.
 
@@ -317,11 +371,11 @@ def _validate_prolog_explanation(
     Python: all comparisons and AND/OR/NOT/conditional logic belong to Prolog.
     """
     if not isinstance(output, dict):
-        raise RuleTreeError(f"{path}: Prolog explanation must be an object")
+        raise PrologResponseError(f"{path}: Prolog explanation must be an object")
     if output.get("status") not in _PROLOG_NODE_STATUSES:
-        raise RuleTreeError(f"{path}: invalid Prolog explanation status")
-    if output.get("expression") != expression:
-        raise RuleTreeError(f"{path}: Prolog explanation differs from requested rule")
+        raise PrologResponseError(f"{path}: invalid Prolog explanation status")
+    if not same_json_fact(output.get("expression"), expression):
+        raise PrologResponseError(f"{path}: Prolog explanation differs from requested rule")
 
     kind = expression["kind"]
     if kind in {"all", "any", "at_least"}:
@@ -333,31 +387,33 @@ def _validate_prolog_explanation(
         if output.get("applicability") not in {
             "applies", "not_applicable", "unknown",
         }:
-            raise RuleTreeError(f"{path}: invalid Prolog applicability")
+            raise PrologResponseError(f"{path}: invalid Prolog applicability")
     else:
         expected_children = []
+        if "actual" not in output or not same_json_fact(output["actual"], values[expression["field"]]):
+            raise PrologResponseError(f"{path}: Prolog actual differs from submitted fact")
 
     children = output.get("children", [])
     if not isinstance(children, list) or len(children) != len(expected_children):
-        raise RuleTreeError(f"{path}: incomplete Prolog explanation children")
+        raise PrologResponseError(f"{path}: incomplete Prolog explanation children")
     for index, (child, requested) in enumerate(zip(children, expected_children)):
-        _validate_prolog_explanation(child, requested, f"{path}.children[{index}]")
+        _validate_prolog_explanation(child, requested, f"{path}.children[{index}]", values)
 
 
-def _validate_prolog_response(result: Any, compiled: list[dict[str, Any]]) -> None:
+def _validate_prolog_response(result: Any, compiled: list[dict[str, Any]], values: dict[str, Any]) -> None:
     if not isinstance(result, dict):
-        raise RuleTreeError("SWI-Prolog result must be an object")
+        raise PrologResponseError("SWI-Prolog result must be an object")
     if result.get("reasoning_engine") != "swi_prolog":
         raise RuntimeError("Verified evaluation must use SWI-Prolog")
     if result.get("status") not in {"eligible", "ineligible", "unknown"}:
-        raise RuleTreeError("Invalid SWI-Prolog overall status")
+        raise PrologResponseError("Invalid SWI-Prolog overall status")
     checks = result.get("checks")
     if not isinstance(checks, list) or len(checks) != len(compiled):
-        raise RuleTreeError("SWI-Prolog check count differs from requested rules")
+        raise PrologResponseError("SWI-Prolog check count differs from requested rules")
     for index, (check, request) in enumerate(zip(checks, compiled)):
         if not isinstance(check, dict) or check.get("id") != request["id"]:
-            raise RuleTreeError(f"SWI-Prolog check ID/order mismatch at {index}")
-        _validate_prolog_explanation(check, request["expr"], f"checks[{index}]")
+            raise PrologResponseError(f"SWI-Prolog check ID/order mismatch at {index}")
+        _validate_prolog_explanation(check, request["expr"], f"checks[{index}]", values)
 
 
 def _restore_tree(result: dict[str, Any]) -> dict[str, Any]:
@@ -455,6 +511,7 @@ def _restore_tree(result: dict[str, Any]) -> dict[str, Any]:
             ],
         }
 
+    is_lower_bound = expression.get("actual_is_lower_bound") is True
     return {
         "field": expression.get("source_field"),
         "certificate": expression.get("certificate"),
@@ -464,10 +521,14 @@ def _restore_tree(result: dict[str, Any]) -> dict[str, Any]:
             if operator == "in"
             else expression.get("value")
         ),
-        "actual": result.get("actual"),
+        # Keep the established missing-input UI contract for unresolved totals.
+        # Expose the observed subtotal separately, without claiming an exact total.
+        "actual": None if is_lower_bound and result["status"] == "unknown" else result.get("actual"),
+        **({"observed_lower_bound": result.get("actual"), "actual_is_lower_bound": True} if is_lower_bound else {}),
         "status": result["status"],
         "source_ids": expression.get("source_ids", []),
         "note": expression.get("note"),
+        **({"profile_input_field": expression["profile_input_field"]} if expression.get("profile_input_field") else {}),
     }
 
 
@@ -490,16 +551,21 @@ def _apply_official_griffith_gpa_reference(
     qualification = profile.get("gpa_qualification_type")
     intake = profile.get("griffith_commencement_intake")
     cycle = profile.get("gpa_reference_academic_cycle")
-    if isinstance(intake, str) and intake.strip() and intake[:4] not in {"2026", "2027"}:
-        return rules  # An explicitly different intake cannot borrow 2026-27 evidence.
-    if cycle is None and isinstance(intake, str) and intake[:4] in {"2026", "2027"}:
+    reviewed_intakes = {f"{year}-T{term}" for year in (2026, 2027) for term in (1, 2, 3)}
+    # A malformed, conflicting or explicitly different intake must not borrow
+    # a reviewed table merely because its first four characters resemble a year.
+    if intake not in (None, "") and (not isinstance(intake, str) or intake not in reviewed_intakes):
+        return rules
+    if cycle is None and isinstance(intake, str) and intake in reviewed_intakes:
         cycle = "2026-2027"
     if (cycle != "2026-2027" or qualification != "tertiary"
             or isinstance(scale, bool) or str(scale).strip() not in {"4", "4.0", "10", "10.0", "100", "100.0"}
-            or isinstance(mark, bool) or mark is None):
+            or isinstance(mark, bool) or not isinstance(mark, (int, float))):
         return rules
     try:
         score = profile.get("gpa")
+        if isinstance(score, bool):
+            return rules
         request = GpaReferenceRequest(
             scholarship_id="griffith_international_academic_merit",
             original_gpa=float(score), original_scale=int(float(scale)),
@@ -529,7 +595,7 @@ def _apply_official_griffith_gpa_reference(
                 f"Official Griffith {cycle} tertiary GPA threshold table: "
                 f"minimum {reference['original_scale_threshold']}/{int(float(scale))} "
                 f"for passing mark {float(mark):g}; original requirement 4.5/7. "
-                f"Source: {reference['source_url']}"
+                f"Source: {reference['source_url']} (registry: {reference['source_id']}; PDF p. 10)."
             )
         for child in node.get("rules", []):
             if isinstance(child, dict):
@@ -605,7 +671,7 @@ def evaluate_verified_tree(
 
     result = evaluate_requirements(compiled, values)
 
-    _validate_prolog_response(result, compiled)
+    _validate_prolog_response(result, compiled, values)
 
     status_map = {
         "eligible": "satisfied",

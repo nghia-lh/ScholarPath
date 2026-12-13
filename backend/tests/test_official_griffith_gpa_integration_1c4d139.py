@@ -27,7 +27,7 @@ def fake_evaluate(monkeypatch, data, sid=SID, rule=None):
         captured["compiled"] = compiled
         captured["values"] = values
         return {"reasoning_engine":"swi_prolog", "status":"unknown", "checks":[
-            {"id":"requirement_0", "status":"unknown", "actual":None,
+            {"id":"requirement_0", "status":"unknown", "actual":values["value_0"],
              "expression":compiled[0]["expr"]}]}
     monkeypatch.setattr(bridge, "evaluate_requirements", evaluate_requirements)
     initial = copy.deepcopy(rule or RULE)

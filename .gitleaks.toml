@@ -58,3 +58,74 @@ regexes = [
   '''^\s*"key":\s*"nam_20261208_semester2_exclusion",\s*$''',
   '''^\s*"key":\s*"nam_20261208_other_scholarships",\s*$''',
 ]
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "38 reviewed gap-matrix findings: exact public policy lookup identifiers, not credentials"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|/)reports/eligibility_gap_matrix_1c4d64\.json$''']
+regexes = [
+  '''^\s*"key":\s*"anu_chancellor_20261208_prior_award",\s*$''',
+  '''^\s*"key":\s*"anu_chancellor_20261208_sponsorship",\s*$''',
+  '''^\s*"key":\s*"anu_phd_scholarship_20261208_scope_1",\s*$''',
+  '''^\s*"key":\s*"anu_phd_scholarship_20261208_scope_2",\s*$''',
+  '''^\s*"key":\s*"anu_phd_scholarship_20261208_scope_3",\s*$''',
+  '''^\s*"key":\s*"aus_20261208_moe_grant",\s*$''',
+  '''^\s*"key":\s*"bristol_2027_deferral",\s*$''',
+  '''^\s*"key":\s*"bristol_2027_offer_and_ucas_route",\s*$''',
+  '''^\s*"key":\s*"gks_2026_route",\s*$''',
+  '''^\s*"key":\s*"gks_2027_route",\s*$''',
+  '''^\s*"key":\s*"jasso_eju_reservation_route_202606",\s*$''',
+  '''^\s*"key":\s*"monash_graduate_scholarship_20261208_scope_1",\s*$''',
+  '''^\s*"key":\s*"monash_international_tuition_scholarship_20261208_scope_1",\s*$''',
+  '''^\s*"key":\s*"monash_international_tuition_scholarship_20261208_scope_2",\s*$''',
+  '''^\s*"key":\s*"nam_20261208_other_scholarships",\s*$''',
+  '''^\s*"key":\s*"nam_20261208_partner_university",\s*$''',
+  '''^\s*"key":\s*"nam_20261208_semester2_exclusion",\s*$''',
+  '''^\s*"key":\s*"snt_20261208_citizenship",\s*$''',
+  '''^\s*"key":\s*"snt_20261208_majors",\s*$''',
+]
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "Exact reviewed public policy finding IDs in generated final traceability reports; not credentials"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(?:^|/)reports/(?:CLEAN_ACCEPTANCE_[0-9]+_[0-9a-f]+_[A-Za-z0-9]+/)?FINAL_TRACEABILITY_[0-9]+_MAC\.json$''']
+regexes = [
+  '''^\s*"finding_key":\s*"2027_application_attempt_limit_1c4d148",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_eligible_course_application",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_external_full_tuition_exclusion_1c4d105",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_in_person_delivery_gate_1c4d105",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_meets_entry_requirements",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_multiple_offer_choice",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_no_deferred_award",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_offer_received",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_overseas_fee_status",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_ucas_ug_firm_choice",\s*$''',
+  '''^\s*"finding_key":\s*"bristol_2027_ug_offer_conditions_met_by_aug31",\s*$''',
+  '''^\s*"finding_key":\s*"deakin_excellence_home_residence",\s*$''',
+  '''^\s*"finding_key":\s*"deakin_excellence_percentage_scores",\s*$''',
+  '''^\s*"finding_key":\s*"deakin_excellence_programme_admission",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_international_academic_merit_commencement_intake_20261209",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_merit_admission_entry_requirements_2026_2027",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_merit_exclude_au_nz_2026_2027",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_merit_excluded_programme_2026_2027",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_merit_full_time_2026_2027",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_merit_gpa_7_point",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_merit_international_fee_paying_2026_2027",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_vc_new_commencing_student_20261209",\s*$''',
+  '''^\s*"finding_key":\s*"griffith_vice_chancellor_international_commencement_intake_20261209",\s*$''',
+  '''^\s*"finding_key":\s*"guprs_2027_doctoral_conflict_scope_1c4d147",\s*$''',
+  '''^\s*"finding_key":\s*"guprs_2027_prior_award_three_explicit_exceptions_1c4d149",\s*$''',
+  '''^\s*"finding_key":\s*"guprs_2027_prior_credit_conditional_1c4d147",\s*$''',
+  '''^\s*"finding_key":\s*"has_guprs_2027_eligible_hdr_entry_or_enrolment__official_2027",\s*$''',
+  '''^\s*"finding_key":\s*"has_guprs_2027_no_recent_australia_award_official_2027_1c4d145",\s*$''',
+  '''^\s*"finding_key":\s*"unsw_isa_2026_27_admission_offer",\s*$''',
+  '''^\s*"finding_key":\s*"unsw_isa_2026_27_country",\s*$''',
+  '''^\s*"finding_key":\s*"unsw_isa_2026_27_new_fulltime",\s*$''',
+  '''^\s*"finding_key":\s*"unsw_isa_2026_27_personal_statement",\s*$''',
+  '''^\s*"finding_key":\s*"unsw_isa_2026_27_previous_student",\s*$''',
+  '''^\s*"finding_key":\s*"unsw_scientia_pending_year12_or_uac_t1_2027_1c4d103",\s*$''',
+]

@@ -26,6 +26,17 @@ def parse_iso_date(value: Any) -> date | None:
     return parsed if parsed.isoformat() == value else None
 
 
+def consistent_report_date(record: dict[str, Any]) -> date | None:
+    """Exact test date with a compatible, strictly typed declared year."""
+    day = parse_iso_date(record.get("test_date"))
+    year = record.get("test_year")
+    if day is None:
+        return None
+    if year not in (None, "") and (type(year) not in (str, int) or str(year) != str(day.year)):
+        return None
+    return day
+
+
 def validate_test_date_window(rule: dict[str, Any]) -> None:
     """Validate an explicitly sourced date window; no default expiry."""
     bounds = []
@@ -54,10 +65,13 @@ def test_date_comparable(record: dict[str, Any], rule: dict[str, Any]) -> bool:
     if start_raw is None and end_raw is None:
         return True
 
-    test_date = parse_iso_date(record.get("test_date"))
+    test_date = consistent_report_date(record)
     if test_date is None:
         return False
     start = parse_iso_date(start_raw) if start_raw is not None else None
     end = parse_iso_date(end_raw) if end_raw is not None else None
+    if ((start_raw is not None and start is None) or (end_raw is not None and end is None)
+            or (start is not None and end is not None and start > end)):
+        return False
     return ((start is None or test_date >= start)
             and (end is None or test_date <= end))

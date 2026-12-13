@@ -38,7 +38,9 @@ def test_monash_calendar_defaults_to_institution_local_date(monkeypatch):
                   'official_scholarship_source_id': cal.MONASH_SOURCE,
                   'official_scholarship_url': cal.MONASH_URL,
                   'source_ids': [cal.MONASH_SOURCE]}
-    source_map = {cal.MONASH_SOURCE: {'url': cal.MONASH_URL}}
+    source_map = {cal.MONASH_SOURCE: {'id': cal.MONASH_SOURCE, 'url': cal.MONASH_URL,
+                                       'status': 'official_source_reviewed',
+                                       'source_type': 'official_provider_or_government_listing'}}
     result = cal.application_calendar_status(source_row, source_map)
     assert result['as_of_date'] == '2027-03-01'
     assert result['calendar_timezone'] == 'Australia/Melbourne'
@@ -52,7 +54,9 @@ def test_explicit_calendar_date_is_reproducible_independent_of_local_clock():
                   'official_scholarship_source_id': cal.MONASH_SOURCE,
                   'official_scholarship_url': cal.MONASH_URL,
                   'source_ids': [cal.MONASH_SOURCE]}
-    source_map = {cal.MONASH_SOURCE: {'url': cal.MONASH_URL}}
+    source_map = {cal.MONASH_SOURCE: {'id': cal.MONASH_SOURCE, 'url': cal.MONASH_URL,
+                                       'status': 'official_source_reviewed',
+                                       'source_type': 'official_provider_or_government_listing'}}
     boundary = cal.application_calendar_status(source_row, source_map, as_of=date(2027, 2, 28))
     after = cal.application_calendar_status(source_row, source_map, as_of=date(2027, 3, 1))
     assert boundary['verified_round_status'] == 'unknown'  # no opening time

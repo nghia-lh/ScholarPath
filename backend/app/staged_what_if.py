@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .verified_partial_preview import PartialPreviewError, compare_student_to_staged_catalog
+from .fact_identity import changed_profile_fields
 
 STAGED_STATUSES = frozenset({'satisfied', 'violated', 'unknown'})
 
@@ -58,8 +59,7 @@ def compare_staged_what_if(
     """
     if not isinstance(baseline, dict) or not isinstance(scenario, dict):
         raise PartialPreviewError('baseline and scenario must be JSON objects')
-    changed = sorted(key for key in (baseline.keys() | scenario.keys())
-                     if baseline.get(key) != scenario.get(key))
+    changed = changed_profile_fields(baseline, scenario)
     if not changed:
         raise PartialPreviewError('Scenario must modify at least one profile field')
     if len(changed) > 10:
@@ -183,8 +183,7 @@ def compare_verified_what_if(
         raise PartialPreviewError("Both profiles must be objects")
     if not isinstance(scholarship_id, str) or not scholarship_id.strip():
         raise PartialPreviewError("Scholarship ID is required")
-    changed = sorted(key for key in baseline.keys() | scenario.keys()
-                     if baseline.get(key) != scenario.get(key))
+    changed = changed_profile_fields(baseline, scenario)
     if not changed or len(changed) > 10:
         raise PartialPreviewError("Change between 1 and 10 profile fields")
 
@@ -230,6 +229,25 @@ def compare_verified_what_if(
     }
 
 
+def research_publication_comparison(baseline: dict, scenario: dict) -> dict | None:
+    """Describe changed self-reported outputs, never calculate award merit."""
+    from .fact_identity import same_json_fact
+    from .research_profile import publication_counts
+    from .profile_evaluator import declared_target_degree
+    from .scholarship_academic_readiness import TIPS_ID, TIPS_URL, RESEARCH_AWARDS, _trusted
+    from .verified_catalog import get_verified_sources
+    if same_json_fact(baseline.get('research_papers'), scenario.get('research_papers')):
+        return None
+    if not any(declared_target_degree(p) in ('phd', 'research_master') for p in (baseline, scenario)):
+        return None
+    if not _trusted(TIPS_ID, TIPS_URL, get_verified_sources()):
+        return None
+    return {'scope': 'self_reported_research_outputs_NOT_selection_score',
+            'scholarship_ids': sorted(RESEARCH_AWARDS), 'source_id': TIPS_ID, 'source_url': TIPS_URL,
+            'baseline_counts': publication_counts(baseline), 'scenario_counts': publication_counts(scenario),
+            'selection_determined': False, 'eligibility_inferred_from_counts': False}
+
+
 def compare_final_mvp_what_if(baseline: dict, scenario: dict) -> dict:
     """Compare the frozen ten published policies using the existing Prolog evaluator.
 
@@ -267,6 +285,7 @@ def compare_final_mvp_what_if(baseline: dict, scenario: dict) -> dict:
     language = compare_programme_language(baseline, scenario)
     return {'scope': 'final_10_published_initial_eligibility_what_if_NOT_award_selection',
             'programme_language_comparisons': language,
+            'research_publication_comparison': research_publication_comparison(baseline, scenario),
             'reasoning_engine': 'swi_prolog' if compared_count == len(ids) else 'mixed', 'scholarship_ids': ids,
             'compared_count': compared_count, 'scope_excluded_count': len(ids) - compared_count,
             'results': rows, 'changed_count': sum(row['eligibility_changed'] for row in rows),
@@ -286,8 +305,7 @@ def compare_bounded_what_if(baseline: dict, scenario: dict, scholarship_id: str)
         raise PartialPreviewError('Both profiles must be objects')
     if not isinstance(scholarship_id, str):
         raise PartialPreviewError('Scholarship ID is required')
-    changed = sorted(k for k in baseline.keys() | scenario.keys()
-                     if baseline.get(k) != scenario.get(k) or type(baseline.get(k)) is not type(scenario.get(k)))
+    changed = changed_profile_fields(baseline, scenario)
     if not 1 <= len(changed) <= 10:
         raise PartialPreviewError('Change between 1 and 10 profile fields')
     if scholarship_id == SID:

@@ -5,7 +5,12 @@ import { tuitionScenarioAmount, publishedTuitionInput, publishedFundingAmount, p
 
 export type CatalogChoice = { id: string; name: string; eligibility: string; fieldAlignmentScore?: string; fundingId?: string; tuitionPolicy?: TuitionPolicy; tuitionReference?: ProgrammeTuitionReference; fundingOptions?: PublishedFundingOption[]; combination?: ReviewedCombination };
 type Option = { id: string; catalogId: string; awardStatus: "awarded" | "prospective"; tuition: string; living: string; travel: string; insurance: string; other: string; academicFit: string; prospective: string; awardId: string; component: string; useTuitionPolicy?: boolean; fundingOptionId?: string; feeReferenceAccepted?: boolean; combinationConfirmed?: boolean; };
-type Ranked = { id: string; rank: number; score: number; remaining_gap: string; financial_score: number; academic_score: number | null; };
+type Ranked = { id: string; rank: number; tied?: boolean; score: number; remaining_gap: string; financial_score: number; academic_score: number | null; };
+type ContinuousSensitivity = {
+  events: {academic_weight_exact: string; academic_weight: number; winner_ids: string[]}[];
+  open_intervals: {from_weight_exact: string; to_weight_exact: string; from_weight: number; to_weight: number; winner_ids: string[]}[];
+  winner_changes: boolean;
+};
 type Response = {
   ranking_mode?: "financial_only" | "mcdm";
   currency: string;
@@ -14,6 +19,8 @@ type Response = {
   rankings_hypothetical_prospective: Record<string, Ranked[]>;
   sensitivity_current_awards: { academic_weight: number; winner_ids: string[] }[];
   sensitivity_winner_changes: boolean;
+  continuous_sensitivity_current_awards?: ContinuousSensitivity | null;
+  continuous_sensitivity_hypothetical_prospective?: ContinuousSensitivity | null;
   sensitivity_hypothetical_prospective: { academic_weight: number; winner_ids: string[] }[];
   sensitivity_hypothetical_winner_changes: boolean;
   same_declared_cost_scope: boolean;
@@ -88,6 +95,8 @@ function DecisionComparisonScenario({ suggestedIds, catalog, annualBudgetUsd, pr
     finally { setLoading(false); }
   }
   const sensitivity = result && (view === "current" ? result.sensitivity_current_awards : result.sensitivity_hypothetical_prospective);
+  const continuous = result && (view === "current" ? result.continuous_sensitivity_current_awards : result.continuous_sensitivity_hypothetical_prospective);
+  const weightLabel = (value: number, exact: string) => `${(100*value).toFixed(4)}% (w = ${exact})`;
   const winnerChanges = result && (view === "current" ? result.sensitivity_winner_changes : result.sensitivity_hypothetical_winner_changes);
   return <section aria-label="Multi-criteria decision comparison" style={{ borderTop: "1px solid var(--border-color, #555)", marginTop: 20, paddingTop: 16 }}>
     <h3>Compare alternatives — financial, academic &amp; balanced</h3>
@@ -147,15 +156,19 @@ function DecisionComparisonScenario({ suggestedIds, catalog, annualBudgetUsd, pr
       </select></label>
       {(result.ranking_mode === "financial_only" ? ["financial"] : ["financial", "academic", "balanced", "custom"]).map((key) => <div key={key} style={{ marginTop: 12 }}>
         <h4>{key[0].toUpperCase()+key.slice(1)} ranking</h4>
-        <ol>{(view === "current" ? result.rankings_current_awards : result.rankings_hypothetical_prospective)[key].map((r) => <li key={r.id}>
-          <strong>{catalogById.get(items.find((o) => o.id.trim() === r.id)?.catalogId ?? "")?.name ?? r.id}</strong>{(() => { const choice = catalogById.get(items.find((o) => o.id.trim() === r.id)?.catalogId ?? ""); return choice ? ` (${choice.eligibility})` : ""; })()}: {r.score.toFixed(2)}/100 · gap {r.remaining_gap} {result.currency} · financial {r.financial_score.toFixed(2)} · academic {r.academic_score === null ? "not scored" : r.academic_score.toFixed(2)}
+        <ol>{(view === "current" ? result.rankings_current_awards : result.rankings_hypothetical_prospective)[key].map((r) => <li key={r.id} value={r.rank}>
+          {r.tied && <span>Joint rank {r.rank} · </span>}<strong>{catalogById.get(items.find((o) => o.id.trim() === r.id)?.catalogId ?? "")?.name ?? r.id}</strong>{(() => { const choice = catalogById.get(items.find((o) => o.id.trim() === r.id)?.catalogId ?? ""); return choice ? ` (${choice.eligibility})` : ""; })()}: {r.score.toFixed(2)}/100 · gap {r.remaining_gap} {result.currency} · financial {r.financial_score.toFixed(2)} · academic {r.academic_score === null ? "not scored" : r.academic_score.toFixed(2)}
         </li>)}</ol>
       </div>)}
       {result.ranking_mode !== "financial_only" && <>
       <h4>Non-dominated alternatives (Pareto frontier)</h4>
-      <p>{(view === "current" ? result.pareto_current_awards : result.pareto_hypothetical_prospective).join(", ")}. An option is omitted only when another has at least as high user-rated academic fit and no greater funding gap, with one strictly better dimension.</p>
+      <p>{(view === "current" ? result.pareto_current_awards : result.pareto_hypothetical_prospective).join(", ")}. An option is omitted only when another has at least as high user-rated academic fit and no greater absolute funding gap, with one strictly better dimension. This is distinct from weighted ranking, which uses the percentage of costs covered.</p>
       <h4>Sensitivity — {view === "current" ? "current funding" : "hypothetical funding"}</h4>
-      <p>{winnerChanges ? "The preferred alternative changes as the academic weight changes." : "The leading alternative stays the same across the tested weights."}</p>
+      <p>{winnerChanges ? "The preferred alternative changes as the academic weight changes." : "The leading set stays the same across the evaluated weight range."}</p>
+      {continuous && <><p>Exact sensitivity over all academic weights from 0 to 1. Financial weight = 1 − academic weight. Intervals exclude their endpoints; ties at boundaries are listed separately.</p>
+      <div style={{overflowX:"auto"}}><table aria-label="Continuous weight sensitivity"><thead><tr><th>Open academic-weight interval</th><th>Leading option(s)</th></tr></thead><tbody>{continuous.open_intervals.map(point=><tr key={point.from_weight_exact}><td>{weightLabel(point.from_weight,point.from_weight_exact)} to {weightLabel(point.to_weight,point.to_weight_exact)}</td><td>{point.winner_ids.join(", ")}</td></tr>)}</tbody></table></div>
+      <div style={{overflowX:"auto"}}><table aria-label="Sensitivity boundaries"><thead><tr><th>Academic weight at boundary</th><th>Leading option(s)</th></tr></thead><tbody>{continuous.events.map(point=><tr key={point.academic_weight_exact}><td>{weightLabel(point.academic_weight,point.academic_weight_exact)}</td><td>{point.winner_ids.join(", ")}</td></tr>)}</tbody></table></div></>}
+      <h5>Reference grid (0.1 steps)</h5>
       <div style={{ overflowX: "auto" }}><table><thead><tr><th>Academic weight</th><th>Leading option(s)</th></tr></thead><tbody>
         {sensitivity?.map((point) => <tr key={point.academic_weight}><td>{point.academic_weight.toFixed(1)}</td><td>{point.winner_ids.join(", ")}</td></tr>)}
       </tbody></table></div>

@@ -440,7 +440,7 @@ def test_1c4d51_prolog_receives_canonical_nationality_on_both_sides(monkeypatch)
     def fake_prolog(compiled, values):
         captured.append((compiled, values))
         return {'reasoning_engine':'swi_prolog', 'status':'unknown', 'checks':[
-            {'id':'requirement_0','status':'unknown','actual':None,'expression':compiled[0]['expr']}
+            {'id':'requirement_0','status':'unknown','actual':values['value_0'],'expression':compiled[0]['expr']}
         ]}
     monkeypatch.setattr(bridge,'evaluate_requirements',fake_prolog)
     bridge.evaluate_verified_tree(

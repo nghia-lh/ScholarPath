@@ -83,7 +83,8 @@ def test_standard_policy_flows_to_only_prolog_and_staged_preview_closed(sid):
     target = awards[sid]
     with patch('backend.app.profile_evaluator.evaluate_target', return_value={
         'status': 'satisfied', 'reasoning_engine': 'swi_prolog',
-        'evaluation_performed': True, 'conditions': []
+        'evaluation_performed': True, 'conditions': [{'status': 'satisfied'}],
+        'target_id': sid, 'target_type': 'scholarship',
     }) as evaluator:
         outcome = evaluate_documented_target(target, profile_for(sid), 'scholarship', sources=sources)
     evaluator.assert_called_once()

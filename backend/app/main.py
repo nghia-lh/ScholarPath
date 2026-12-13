@@ -183,7 +183,10 @@ def health():
     return {
         "status": "ok",
         "prolog_available": bool(which("swipl")),
-        "data": "synthetic_demo",
+        "data": "mixed_catalogs",
+        "verified_catalog": "/api/verified/scholarships",
+        "synthetic_demo_catalog": "/api/catalog",
+        "evidence_reverified_by_health": False,
     }
 
 
@@ -814,7 +817,7 @@ def scholarship_academic_readiness(payload: dict):
 
 @app.post("/api/verified/screen-mvp-scholarships", tags=["Prolog Reasoning"])
 def screen_mvp_scholarships(payload: dict):
-    """One student profile -> 15 evidence-gated SWI-Prolog scholarship assessments."""
+    """Ten final MVP evaluations; retain five legacy bounded/reference rows separately."""
     from .all_scholarships_service import screen_focused_mvp
 
     profile = payload.get("profile")
@@ -990,7 +993,7 @@ def verified_oxford_course_what_if(payload: dict):
 @app.post('/api/verified/verified-what-if', tags=['Prolog Reasoning'])
 def verified_scholarship_what_if(payload: dict):
     """Evaluate two profiles with released, source-gated Prolog eligibility."""
-    from .staged_what_if import compare_verified_what_if
+    from .staged_what_if import compare_verified_what_if, ScopedWhatIfError
     from .verified_partial_preview import PartialPreviewError
     if not isinstance(payload, dict):
         raise HTTPException(status_code=422, detail='Expected a JSON object')
@@ -998,6 +1001,8 @@ def verified_scholarship_what_if(payload: dict):
         return compare_verified_what_if(
             payload['baseline'], payload['scenario'], payload['scholarship_id']
         )
+    except ScopedWhatIfError as exc:
+        return exc.row
     except (PartialPreviewError, ValueError, TypeError, KeyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:

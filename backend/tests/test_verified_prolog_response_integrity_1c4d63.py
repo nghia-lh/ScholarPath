@@ -29,6 +29,8 @@ def execute(monkeypatch, rules, transform):
             else:
                 children = []
             result = {'status': 'unknown', 'expression': deepcopy(expr)}
+            if not children:
+                result['actual'] = values[expr['field']]
             if children:
                 result['children'] = children
             if kind == 'conditional':
@@ -84,5 +86,5 @@ def test_corrupt_nested_explanation_rejected(monkeypatch, mutation):
     def corrupt(reply):
         mutation(reply)
         return reply
-    with pytest.raises(bridge.RuleTreeError):
+    with pytest.raises(bridge.PrologResponseError):
         execute(monkeypatch, [rule], corrupt)

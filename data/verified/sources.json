@@ -1355,5 +1355,27 @@
     "verified_at": "2026-12-13",
     "status": "official_source_reviewed",
     "notes": "Dai Hoc Degree awarded from 2016 (4–6 years) minimum GPA 3.0 for consideration; scale not stated, no numeric rule. Guidance only."
+  },
+  {
+    "id": "src_ielts_band_arithmetic_320",
+    "country": "International",
+    "source_type": "official_test_provider_website",
+    "title": "IELTS scoring in detail — band scores",
+    "url": "https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail",
+    "verified_at": "2026-12-14",
+    "status": "official_source_reviewed",
+    "notes": "Overall is the mean of four section band scores rounded to the nearest half band; .25 rounds to the next half band and .75 to the next whole band. Used only for same-report score normalization, not eligibility or test acceptance."
+  },
+  {
+    "id": "src_griffith_merit_gpa_table_2026_2027",
+    "country": "Australia",
+    "source_type": "official_university_website",
+    "title": "Griffith International Academic Merit Scholarship GPA equivalence guide 2026 and 2027",
+    "url": "https://www.griffith.edu.au/__data/assets/pdf_file/0032/2189417/International-Academic-Merit-Scholarship-GPA-Conversion.pdf",
+    "verified_at": "2026-12-14",
+    "status": "official_source_reviewed",
+    "scholarship_id": "griffith_international_academic_merit",
+    "academic_cycle": "2026-2027",
+    "notes": "PDF p. 10: tertiary threshold table 4.5/7; completed recognised Bachelor or higher, or at least one full-time year of recognised graded tertiary study. Only published original-scale threshold operands, not a universal conversion or admission/award decision. Secondary routes on other pages are not integrated by this table."
   }
 ]

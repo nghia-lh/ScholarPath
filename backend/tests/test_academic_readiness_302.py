@@ -55,7 +55,10 @@ def test_comparison_uses_same_route_twice_without_mutating_profiles(monkeypatch)
     assert all(r['scholarship_verdict_changed'] is False for r in rows)
     assert (a,b)==originals
     assert service.compare_programme_language(a,{**a,'gpa':3.8})==[]
-    assert service.compare_programme_language(a,{**b,'degree_level':'phd'})==[]
+    # A target-degree change must preserve both old and new candidate routes.
+    rows = service.compare_programme_language(a,{**b,'degree_level':'phd'})
+    assert {r['course_code'] for r in rows} == {'1534','monash_c2001','unsw_cs','deakin_cs','6001'}
+    assert all(r['scholarship_verdict_changed'] is False for r in rows)
 
 
 def test_final_whatif_includes_programme_results_without_changing_award_counters(monkeypatch):

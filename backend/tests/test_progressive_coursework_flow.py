@@ -215,13 +215,13 @@ def test_complete_transcript_without_matching_courses_is_zero(ready_program):
 def test_partial_transcript_below_threshold_is_not_a_proven_failure():
     # This is a safety requirement for a future backend fix. A transcript
     # with one known course may still contain other unreported courses.
-    from backend.app.academic_background import resolve_subject_credits
+    from backend.app.academic_background import resolve_subject_credits, CreditLowerBound
 
     partial = {
         "coursework": [_course("MATH101", 6)],
         "coursework_complete": False,
     }
-    assert resolve_subject_credits(partial, COURSEWORK_RULE) is None
+    assert resolve_subject_credits(partial, COURSEWORK_RULE) == CreditLowerBound(6)
 
 
 @pytest.mark.skipif(

@@ -98,3 +98,13 @@ test('profile has navigation focus token and conditional coursework section', ()
   assert.match(academic, /showCoursework\s*&&/);
   assert.match(academic, /setEditingCoursework\(true\)/);
 });
+
+test('does not ask for courses in a resolved or irrelevant Prolog branch', () => {
+  for (const status of ['satisfied','violated']) {
+    assert.equal(hasVerifiedCourseworkGap({...ready(),status}),false);
+    assert.equal(hasVerifiedCourseworkGap(ready([{field:'rule_group',operator:'any',status,children:[missing]}])),false);
+  }
+  assert.equal(hasVerifiedCourseworkGap(ready([{field:'rule_group',operator:'conditional',status:'satisfied',applicability:'not_applicable',children:[missing]}])),false);
+  assert.equal(hasVerifiedCourseworkGap(ready([{field:'rule_group',operator:'conditional',status:'unknown',applicability:'unknown',children:[{field:'degree_level',status:'unknown'},missing]}])),false);
+  assert.equal(hasVerifiedCourseworkGap(ready([{field:'rule_group',operator:'conditional',status:'unknown',applicability:'applies',children:[{field:'degree_level',status:'satisfied'},missing]}])),true);
+});

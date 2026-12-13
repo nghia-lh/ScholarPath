@@ -33,6 +33,11 @@ def evaluate_all_scholarships(profile: dict[str, Any]) -> dict[str, Any]:
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate scholarship IDs in verified catalog")
 
+    source_ids = [item.get("id") for item in sources]
+    if (any(not isinstance(sid, str) or not sid.strip() for sid in source_ids)
+            or len(source_ids) != len(set(source_ids))):
+        raise ValueError("Invalid or duplicate source IDs in verified catalog")
+
     results: list[dict[str, Any]] = []
     for scholarship in scholarships:
         # Each scholarship receives its own Evidence Gate and, if ready,
@@ -51,8 +56,13 @@ def evaluate_all_scholarships(profile: dict[str, Any]) -> dict[str, Any]:
             # labels, MUST originate in the authoritative SWI-Prolog engine.
             # A pre-normalized `eligible` payload without engine provenance
             # previously bypassed this guard in the batch API.
-            if decision.get("reasoning_engine") != "swi_prolog":
-                raise RuntimeError("Only SWI-Prolog may supply an evaluated eligibility result")
+            if (decision.get("reasoning_engine") != "swi_prolog"
+                    or decision.get("evidence_audit", {}).get("evidence_status") != "ready"
+                    or not isinstance(decision.get("conditions"), list)
+                    or not decision["conditions"]):
+                raise RuntimeError("An evaluated eligibility result requires SWI-Prolog, ready evidence and an explanation")
+            if (scholarship.get("verification") or {}).get("eligibility_automation_ready") is not True:
+                raise RuntimeError("Unreleased policy unexpectedly produced a Prolog verdict")
             if original_status in PROLOG_DISPLAY_STATUSES:
                 decision = {**decision, "prolog_status": original_status,
                             "status": PROLOG_DISPLAY_STATUSES[original_status]}
@@ -112,7 +122,11 @@ def screen_focused_mvp(profile: dict[str, Any]) -> dict[str, Any]:
     ids = scope["completion_target_15"]["ids"]
     if len(ids) != 15 or len(set(ids)) != 15:
         raise ValueError("Focused MVP must contain exactly 15 distinct scholarships")
-    catalog = {item["id"]: item for item in verified_catalog.get_verified_scholarships()}
+    records = verified_catalog.get_verified_scholarships()
+    catalog_ids = [item.get("id") for item in records]
+    if any(not isinstance(sid, str) or not sid.strip() for sid in catalog_ids) or len(catalog_ids) != len(set(catalog_ids)):
+        raise ValueError("Invalid or duplicate scholarship IDs in verified catalog")
+    catalog = {item["id"]: item for item in records}
     # The deadline-focused 15-award MVP must contain only established catalog
     # scholarships. Historical/external candidates remain outside this release
     # queue until a separate, fully verified policy is available.
@@ -127,6 +141,9 @@ def screen_focused_mvp(profile: dict[str, Any]) -> dict[str, Any]:
     # Link navigation is independent of scholarship eligibility. Fail closed
     # if a priority scholarship loses its owned official page after an edit.
     from .knowledge_base_validator import collect_official_scholarship_link_errors
+    source_ids = [source.get('id') for source in sources]
+    if any(not isinstance(sid, str) or not sid.strip() for sid in source_ids) or len(source_ids) != len(set(source_ids)):
+        raise ValueError('Invalid or duplicate source IDs in verified catalog')
     source_lookup = {source['id']: source for source in sources}
     for sid in ids:
         errors = collect_official_scholarship_link_errors(

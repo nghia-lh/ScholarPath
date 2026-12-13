@@ -198,7 +198,7 @@ def test_ready_evidence_reaches_existing_profile_evaluator(
             "status": "satisfied",
             "reasoning_engine": "swi_prolog",
             "evaluation_performed": True,
-            "conditions": [],
+            "conditions": [{"status": "satisfied"}],
             "reason": (
                 "Controlled hand-off test; "
                 "not a real Prolog decision."

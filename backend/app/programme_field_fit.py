@@ -18,6 +18,20 @@ from .verified_catalog import get_verified_programs, get_verified_sources, get_v
 RULES = Path(__file__).resolve().parents[2] / "prolog/core/programme_fit.pl"
 TARGETS = {item["id"] for item in ACADEMIC_FIELDS} - {"other"}
 STATES = {"direct_match", "interdisciplinary_match", "not_matched", "unknown"}
+REVIEWED = {"official_source_reviewed", "official_source_reviewed_partial"}
+
+
+def _unique_source_rows(rows):
+    """An ambiguous source ID cannot establish provenance."""
+    out, duplicates = {}, set()
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            continue
+        sid = row["id"]
+        if sid in out:
+            duplicates.add(sid)
+        out[sid] = row
+    return {sid: row for sid, row in out.items() if sid not in duplicates}
 
 
 class ProgrammeFitInputError(ValueError):
@@ -32,13 +46,15 @@ def _verified_source_ids(programme: dict[str, Any], sources: dict[str, dict[str,
     cannot justify an academic field match. Sources lacking a program_id may
     still identify the programme through the catalogue's explicit source_id.
     """
-    verification = programme.get("verification") or {}
+    verification = programme.get("verification")
+    if not isinstance(verification, dict):
+        return set()
     primary = verification.get("source_id")
     source = sources.get(primary) if isinstance(primary, str) else None
     if not (isinstance(source, dict)
             and source.get("source_type") == "official_university_website"
-            and str(source.get("status", "")).startswith("official_source_reviewed")
-            and str(verification.get("status", "")).startswith("official_source_reviewed")
+            and str(source.get("status", "")) in REVIEWED
+            and str(verification.get("status", "")) in REVIEWED
             and isinstance(source.get("url"), str)
             and source["url"].startswith("https://")
             and source.get("country") == programme.get("country")
@@ -48,7 +64,7 @@ def _verified_source_ids(programme: dict[str, Any], sources: dict[str, dict[str,
 
 
 def _verified_interdisciplinary_fields(programme: dict[str, Any], sources: dict[str, dict[str, Any]],
-                                       approved_sources: set[str]) -> list[str]:
+                                       approved_sources: set[str], *, used_sources: set[str] | None = None) -> list[str]:
     """Interdisciplinary matches require source-backed programme-specific review.
 
     A source from *another* university/degree must not be borrowed as evidence.
@@ -65,19 +81,23 @@ def _verified_interdisciplinary_fields(programme: dict[str, Any], sources: dict[
         field = entry.get("field")
         source_id = entry.get("source_id")
         source = sources.get(source_id) if isinstance(source_id, str) else None
-        if (field in TARGETS
+        if (isinstance(field, str) and field in TARGETS
                 and entry.get("reviewed_for_programme_cycle") is True
                 and entry.get("programme_id") == programme.get("id")
                 and isinstance(entry.get("evidence_excerpt"), str)
                 and bool(entry["evidence_excerpt"].strip())
                 and isinstance(source, dict)
                 and source.get("source_type") == "official_university_website"
-                and str(source.get("status", "")).startswith("official_source_reviewed")
+                and str(source.get("status", "")) in REVIEWED
                 and source.get("country") == programme.get("country")
+                and isinstance(source.get("url"), str)
+                and source["url"].startswith("https://")
                 and source.get("url") == entry.get("source_url")
                 and (source_id in approved_sources
                      or source.get("program_id") == programme.get("id"))):
             fields.append(field)
+            if used_sources is not None:
+                used_sources.add(source_id)
     return sorted(set(fields))
 
 
@@ -91,10 +111,13 @@ def _prolog_fit(target: str, direct: list[str], interdisciplinary: list[str], ex
         f"{prolog_value(interdisciplinary)},{'true' if exhaustive else 'false'},S),"
         "write(S)"
     )
-    completed = subprocess.run(
-        [swipl, "-q", "-s", str(RULES), "-g", goal, "-t", "halt"],
-        capture_output=True, text=True, timeout=10, check=False,
-    )
+    try:
+        completed = subprocess.run(
+            [swipl, "-q", "-s", str(RULES), "-g", goal, "-t", "halt"],
+            capture_output=True, text=True, timeout=10, check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError, UnicodeError) as exc:
+        raise RuntimeError("SWI-Prolog execution unavailable or timed out") from exc
     if completed.returncode or completed.stdout.strip() not in STATES:
         raise RuntimeError("SWI-Prolog programme field fit evaluation failed")
     return completed.stdout.strip()
@@ -109,20 +132,26 @@ def assess_programme_field_fit(programme_id: str, target_field: str) -> dict[str
     if len(programmes) != 1:
         raise ProgrammeFitInputError("Programme not found in verified catalog")
     p = programmes[0]
-    source_rows = {s.get("id"): s for s in get_verified_sources() if isinstance(s, dict)}
+    source_rows = _unique_source_rows(get_verified_sources())
     approved_sources = _verified_source_ids(p, source_rows)
     direct = []
     cross = []
     exhaustive = False
+    used_sources = set(approved_sources)
     if approved_sources:
-        proposed = [p.get("field"), *(p.get("fields") or [])]
+        fields = p.get("fields")
+        proposed = [p.get("field"), *(fields if isinstance(fields, list) else [])]
         direct = sorted({field for field in proposed if isinstance(field, str) and field in TARGETS})
-        cross = _verified_interdisciplinary_fields(p, source_rows, approved_sources)
+        cross = _verified_interdisciplinary_fields(p, source_rows, approved_sources, used_sources=used_sources)
         # Exhaustiveness is an explicit reviewed claim, NEVER a default.
         scope = p.get("field_scope_review") or {}
         exhaustive = (
-            scope.get("exhaustive_for_programme_cycle") is True
+            isinstance(scope, dict)
+            and scope.get("exhaustive_for_programme_cycle") is True
+            and isinstance(scope.get("source_id"), str)
             and scope.get("source_id") in approved_sources
+            and (fields is None or isinstance(fields, list) and all(isinstance(f, str) and f in TARGETS for f in fields))
+            and isinstance(p.get("field"), str) and p["field"] in TARGETS
         )
     state = _prolog_fit(target_field, direct, cross, exhaustive) if approved_sources else "unknown"
     return {
@@ -130,7 +159,7 @@ def assess_programme_field_fit(programme_id: str, target_field: str) -> dict[str
         "target_field": target_field,
         "programme_fit": state,
         "reasoning_engine": "swi_prolog" if approved_sources and shutil.which("swipl") else "unavailable",
-        "field_source_ids": sorted(approved_sources),
+        "field_source_ids": sorted(used_sources),
         "interdisciplinary_field_source_reviewed": bool(cross),
         "admission_eligibility": "not_evaluated",
         "scholarship_eligibility": "not_evaluated",
@@ -208,6 +237,7 @@ def _reviewed_candidate_scholarship_links(programme: dict[str, Any],
                 or sid in seen
                 or not isinstance(source, dict)
                 or source.get("status") != "official_source_reviewed"
+                or source.get("source_type") not in ("official_university_website", "official_provider_or_government_listing")
                 or source.get("country") != programme.get("country")
                 or not isinstance(source.get("url"), str)
                 or not source["url"].startswith("https://")
@@ -241,7 +271,7 @@ def assess_programme_field_matches(
         raise ProgrammeFitInputError("Unsupported degree level")
     if study_mode is not None and study_mode not in STUDY_MODES:
         raise ProgrammeFitInputError("Unsupported study mode")
-    sources = {row.get("id"): row for row in get_verified_sources() if isinstance(row, dict)}
+    sources = _unique_source_rows(get_verified_sources())
     programmes = get_verified_programs()
     scholarship_ids = {row.get("id") for row in get_verified_scholarships() if isinstance(row.get("id"), str)}
     results = []

@@ -9,6 +9,10 @@ SWI-Prolog remains the eligibility reasoning engine.
 from __future__ import annotations
 
 from typing import Any
+import math
+import re
+from urllib.parse import urlsplit, unquote
+from .research_publication_metadata import parse_publication_rank
 
 
 KNOWN_STATUSES = frozenset({
@@ -24,6 +28,24 @@ RESEARCH_COUNT_FIELDS = frozenset({
     "research_papers_accepted_count",
     "research_papers_published_count",
 })
+
+
+def _doi_identity(value: str) -> str | None:
+    """Normalize DOI spellings for identity only; do not authenticate a DOI."""
+    value = value.strip()
+    if value.casefold().startswith("doi:"):
+        value = value[4:].strip()
+    elif value.casefold().startswith(("https://", "http://")):
+        try:
+            parsed = urlsplit(value)
+        except ValueError:
+            return None
+        if parsed.hostname not in {"doi.org", "dx.doi.org"}:
+            return None
+        value = unquote(parsed.path.lstrip("/"))
+    if not re.fullmatch(r"10\.\d{4,9}/\S+", value, re.IGNORECASE):
+        return None
+    return value.casefold()
 
 
 def publication_counts(
@@ -78,18 +100,22 @@ def publication_counts(
         # Check all available identities to prevent
         # counting the same publication more than once.
         keys = {
-            f"title:{title.strip().casefold()}"
+            f"title:{' '.join(title.split()).casefold()}"
         }
 
         if doi and doi.strip():
             keys.add(
-                f"doi:{doi.strip().casefold()}"
+                f"doi:{_doi_identity(doi) or doi.strip().casefold()}"
             )
 
         if url and url.strip():
-            keys.add(
-                f"url:{url.strip()}"
-            )
+            keys.add(f"url:{url.strip()}")
+            url_doi = _doi_identity(url)
+            if url_doi is not None:
+                keys.add(f"doi:{url_doi}")
+                declared_doi = _doi_identity(doi) if doi else None
+                if declared_doi is not None and declared_doi != url_doi:
+                    return None
 
         if not keys.isdisjoint(seen):
             return None
@@ -130,13 +156,28 @@ def resolve_research_count(
 
 def research_inventory(profile: dict) -> dict:
     """Descriptive self-reported evidence only; never a competitive score."""
+    def scalar(v):
+        return isinstance(v, (str, int, float, bool)) and (not isinstance(v, float) or math.isfinite(v))
+
     def records(key, fields):
         raw = profile.get(key)
-        if not isinstance(raw, list):
+        if not isinstance(raw, list) or any(not isinstance(r, dict) for r in raw):
             return None
-        return [{k: r[k] for k in fields if k in r and isinstance(r[k], (str,int,float,bool))} for r in raw if isinstance(r,dict)]
+        return [{k: r[k] for k in fields if k in r and scalar(r[k])} for r in raw]
+
+    papers = records('research_papers', ('title','status','research_area','author_position','total_authors',
+        'is_co_first_author','is_corresponding_author','venue_name','venue_type','publication_year',
+        'acceptance_date','doi','paper_url','indexing','ranking_system','ranking','ranking_year','ranking_source_url'))
+    if papers is not None:
+        for paper in papers:
+            if any(paper.get(k) not in (None, '') for k in ('ranking_system','ranking','ranking_year','ranking_source_url')):
+                # Rank context is optional, not an award requirement. Never
+                # assert an independently verified rank or convert systems.
+                rank = parse_publication_rank(paper)
+                paper['ranking_metadata_status'] = ('self-reported; not verified' if rank['status'] == 'self_reported'
+                    else 'self-reported; incomplete or incompatible')
     proposal = profile.get('research_proposal')
-    return {'papers': records('research_papers', ('title','status','research_area','author_position','total_authors','is_co_first_author','is_corresponding_author','venue_name','venue_type','publication_year','doi')),
+    return {'papers': papers,
             'experience': records('research_experiences', ('title','role','organization','institution','research_field','description','start_date','end_date','is_ongoing')),
             'proposal': {k:v for k,v in proposal.items() if k in ('title','status','research_field','objectives','methodology') and isinstance(v,str)} if isinstance(proposal,dict) else None,
             'scope':'self_reported_selection_context_not_scored'}

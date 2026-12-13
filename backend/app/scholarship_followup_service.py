@@ -13,6 +13,8 @@ from __future__ import annotations
 from typing import Any
 
 from . import verified_catalog
+from .academic_background import CreditLowerBound
+from .research_profile import RESEARCH_COUNT_FIELDS
 from .profile_evaluator import (
     get_actual_value, MONASH_MERIT_FIELDS, MONASH_MERIT_SOURCE, MONASH_MERIT_STAFF_SOURCE,
     DEAKIN_EXCELLENCE_FIELDS, DEAKIN_EXCELLENCE_SOURCE,
@@ -21,6 +23,7 @@ from .profile_evaluator import (
     JASSO_GRADE_FIELD, JASSO_EJU_FIELD, JASSO_JAPANESE_GRADE_FIELDS,
     JASSO_JAPANESE_SOURCE, JASSO_SOURCE, UNSW_DECLARED_FIELD_SOURCES,
     GRIFFITH_RESEARCH_FIELDS, GRIFFITH_RESEARCH_SOURCE, griffith_field_source,
+    MAASTRICHT_2027_FIELDS, MAASTRICHT_2027_SOURCE, MAASTRICHT_2027_PROGRAMME_SOURCE,
 )
 from .source_evidence import audit_target_evidence
 from .verified_evaluation_service import evaluate_documented_target
@@ -54,6 +57,8 @@ SPECIALIZED_FIELDS = frozenset({
     "is_maastricht_2027_participating_full_time_master",
     "has_maastricht_2027_no_dutch_degree_enrolment",
     "is_maastricht_2027_35_or_younger_on_sept_1",
+    "has_maastricht_2027_met_specific_programme_admission_requirements",
+    "has_maastricht_2027_ambassador_commitment", "maastricht_2027_programme",
     "is_guiprs_2027_non_domestic_student",
     "has_guiprs_2027_eligible_hdr_enrolment",
     "has_guiprs_2027_honours_2a_or_equivalent",
@@ -144,6 +149,17 @@ def _supplied_input_for_rule(profile: dict[str, Any], rule: dict[str, Any]) -> b
     source = rule.get("source_ids")
     if not isinstance(field, str) or not field:
         return False
+    if field in RESEARCH_COUNT_FIELDS:
+        # A supplied but malformed/duplicated list needs correction, not a
+        # request to enter the same publications again.
+        return profile.get("research_papers") is not None
+    if field in {"language_certificates", "academic_tests"}:
+        records = profile.get(field)
+        kind = rule.get("certificate")
+        name = "certificate" if field == "language_certificates" else "exam"
+        return isinstance(kind, str) and isinstance(records, list) and any(
+            isinstance(r, dict) and r.get(name) == kind and any(r.get(k) not in (None, "") for k in ("score", "listening", "reading", "writing", "speaking", "test_date", "test_year"))
+            for r in records)
     location = None
     allowed = False
     if field in MONASH_MERIT_FIELDS:
@@ -153,6 +169,9 @@ def _supplied_input_for_rule(profile: dict[str, Any], rule: dict[str, Any]) -> b
         location, allowed = ("deakin_excellence",), source == [DEAKIN_EXCELLENCE_SOURCE]
     elif field in DEAKIN_20_FIELDS:
         location, allowed = ("deakin_20_merit",), source == [DEAKIN_20_SOURCE]
+    elif field in MAASTRICHT_2027_FIELDS or field == "maastricht_2027_programme":
+        expected = MAASTRICHT_2027_PROGRAMME_SOURCE if field == "maastricht_2027_programme" else MAASTRICHT_2027_SOURCE
+        location, allowed = ("maastricht_2027",), source == [expected]
     elif field in GKS_U_DECLARED_FIELDS:
         location, allowed = ("gks_u_2027",), source == [GKS_U_SOURCE]
     elif field in JASSO_BOOLEAN_FIELDS | {JASSO_AMOUNT_FIELD, JASSO_GRADE_FIELD, JASSO_EJU_FIELD}:
@@ -180,7 +199,6 @@ def _supplied_input_for_rule(profile: dict[str, Any], rule: dict[str, Any]) -> b
         if isinstance(source, list) and len(source) == 1 and source[0] in mapping:
             griffith = profile.get("institutional_claims", {}).get("griffith") if isinstance(profile.get("institutional_claims"), dict) else None
             if (isinstance(griffith, dict)
-                    and source == ["src_griffith_vice_chancellor_international"]
                     and any(griffith.get(key) not in (None, "") for key in (
                         "griffith_vc_programme_code",
                         "griffith_vc_programme_route",
@@ -212,10 +230,35 @@ def _supplied_input_for_rule(profile: dict[str, Any], rule: dict[str, Any]) -> b
             return False
         for segment in location:
             scoped = scoped.get(segment) if isinstance(scoped, dict) else None
+        if (field == "is_maastricht_2027_35_or_younger_on_sept_1" and isinstance(scoped, dict)
+                and scoped.get("date_of_birth") not in (None, "")):
+            return True  # supplied date needs review, not another age declaration
         value = scoped.get(field) if isinstance(scoped, dict) else None
     else:
         value = profile.get(field)
+        # Legacy flat boolean controls still request correction for a malformed
+        # value, rather than treating a string as an answered yes/no question.
+        if isinstance(rule.get("expected"), bool) and not isinstance(value, bool):
+            return False
     return value is not None and value != ""
+
+
+def _has_comparable_input(profile, rule, explanation=None):
+    # The validated Prolog explanation contains the exact operand already used.
+    # Do not run a derived-qualification resolver again when planning questions.
+    if isinstance(explanation, dict) and "actual" in explanation:
+        return explanation["actual"] is not None and explanation.get("actual_is_lower_bound") is not True
+    value = get_actual_value(profile, rule)
+    return value is not None and not isinstance(value, CreditLowerBound)
+
+
+def _followup_identity(leaf):
+    # Same field may refer to different credit systems, degrees or report
+    # windows. Keep these separate while deduplicating identical questions.
+    return (leaf.get("field"), leaf.get("subject_code"), leaf.get("course_id"),
+            leaf.get("certificate"), str(leaf.get("scale")), leaf.get("credit_system"),
+            leaf.get("degree_level"), leaf.get("test_date_not_before"), leaf.get("test_date_not_after"),
+            leaf.get("calculation_method"))
 
 
 def _explanation_matches(rule: dict, explanation: dict) -> bool:
@@ -404,12 +447,9 @@ def plan_target_followups(target: dict[str, Any], profile: dict[str, Any],
                 # metadata, and only absent input may be requested. A supplied
                 # but inconclusive value must not be reported as missing.
                 if isinstance(field, str) and field:
-                    basic_key = (field, leaf.get("subject_code"),
-                                 leaf.get("course_id"), leaf.get("certificate"),
-                                 str(leaf.get("scale")))
-                    if (get_actual_value(profile, leaf) is None
-                            and not (isinstance(profile.get("institutional_claims"), dict)
-                                     and _supplied_input_for_rule(profile, leaf))):
+                    basic_key = _followup_identity(leaf)
+                    if (not _has_comparable_input(profile, leaf, result)
+                            and not _supplied_input_for_rule(profile, leaf)):
                         if basic_key not in basic_keys:
                             basic_keys.add(basic_key)
                             missing_basic_fields.append({
@@ -431,14 +471,12 @@ def plan_target_followups(target: dict[str, Any], profile: dict[str, Any],
                                 leaf.get("_unresolved_scope")),
                         })
                 continue
-            key = (field, leaf.get("subject_code"), leaf.get("course_id"),
-                   leaf.get("certificate"), str(leaf.get("scale")))
+            key = _followup_identity(leaf)
             # An already-supplied value can still be incomparable (for
             # example a different GPA scale). Never call it missing or
             # silently discard the Prolog unknown result.
-            if (get_actual_value(profile, leaf) is not None
-                    or (isinstance(profile.get("institutional_claims"), dict)
-                        and _supplied_input_for_rule(profile, leaf))):
+            if (_has_comparable_input(profile, leaf, result)
+                    or _supplied_input_for_rule(profile, leaf)):
                 if key not in known_specialized_keys:
                     known_specialized_keys.add(key)
                     known_specialized.append({
@@ -462,7 +500,7 @@ def plan_target_followups(target: dict[str, Any], profile: dict[str, Any],
                               "source_ids": list(leaf.get("source_ids", [])),
                               "input_group": ("coursework" if field in {
                                   "subject_gpa", "course_grade", "completed_subject_credits"}
-                                  else field)})
+                                  else "date_of_birth" if field == "is_maastricht_2027_35_or_younger_on_sept_1" else field)})
     if unresolved_basic:
         return {**base, "stage": "basic_profile_incomplete",
                 "missing_basic_fields": missing_basic_fields,

@@ -152,7 +152,7 @@ def test_reviewed_target_reaches_evaluator(monkeypatch):
             "name": target["program_name"],
             "status": "satisfied",
             "reasoning_engine": "swi_prolog",
-            "conditions": [],
+            "conditions": [{"field": "ielts", "status": "satisfied"}],
             "evaluation_performed": True,
         }
 
@@ -196,7 +196,7 @@ def test_deadline_does_not_block_evaluation(monkeypatch):
             "name": target["program_name"],
             "status": "satisfied",
             "reasoning_engine": "swi_prolog",
-            "conditions": [],
+            "conditions": [{"field": "ielts", "status": "satisfied"}],
             "evaluation_performed": True,
         }
 

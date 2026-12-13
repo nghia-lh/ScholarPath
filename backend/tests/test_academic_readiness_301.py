@@ -13,7 +13,7 @@ def profile(*certs, degree='phd', **extra):
 
 
 def ielts(score=7, **fields):
-    return {'certificate': 'IELTS Academic', 'score': score, 'listening': 6.5, 'reading': 6.5, 'writing': 6, 'speaking': 6, **fields}
+    return {'certificate': 'IELTS Academic', 'score': score, 'listening': score, 'reading': score, 'writing': score, 'speaking': score, **fields}
 
 
 def toefl(date='2026-01-21', score=4, **fields):
@@ -50,7 +50,7 @@ def test_each_route_has_reviewed_sources_and_prolog_operands(code, capture):
         assert rules[0]['operator'] == 'any'
         children = rules[0]['rules'][0]['rules']
         assert [x['expected'] for x in children] == ([6,6,6,6,6] if code=="deakin_cs" else [6.5, 6, 6, 6, 6])
-        assert [facts[x['field']] for x in children] == [7, 6.5, 6.5, 6, 6]
+        assert [facts[x['field']] for x in children] == [7, 7, 7, 7, 7]
         assert out['scholarship_verdict_changed'] is False and out['overall_admission_eligibility'] == 'unknown'
         assert p == before
 
@@ -65,7 +65,7 @@ def test_missing_report_and_invalid_score_do_not_invent_facts(capture):
 
 
 def test_different_reports_are_not_merged(capture):
-    service.evaluate_academic_readiness('griffith_guprs', profile(ielts(7, writing=5), ielts(5, writing=7)), '6001')
+    service.evaluate_academic_readiness('griffith_guprs', profile(ielts(7, writing=5,listening=8,reading=8), ielts(5, writing=7,listening=4,reading=4)), '6001')
     rules, _, _ = capture[-1]
     branches = rules[0]['rules']
     assert len(branches) == 2 and all(b['operator'] == 'all' for b in branches)
@@ -116,8 +116,8 @@ def test_endpoint_rejects_unknown_scope_and_returns_readiness():
 
 @pytest.mark.skipif(shutil.which('swipl') is None, reason='Requires real SWI-Prolog')
 @pytest.mark.parametrize('certs,expected', [
-    ([], 'unknown'), ([ielts(7)], 'satisfied'), ([ielts(7,writing=5.5)], 'violated'),
-    ([ielts(7,writing=None)], 'unknown'), ([ielts(7,writing=5),ielts(5,writing=7)], 'violated'),
+    ([], 'unknown'), ([ielts(7)], 'satisfied'), ([ielts(7,writing=5.5,listening=7.5,reading=7.5)], 'violated'),
+    ([ielts(7,writing=None)], 'unknown'), ([ielts(7,writing=5,listening=8,reading=8),ielts(5,writing=7,listening=4,reading=4)], 'violated'),
     ([toefl()], 'satisfied'), ([toefl(score=3.5)], 'violated'), ([toefl(None)], 'unknown'),
 ])
 def test_real_prolog_scores(certs, expected):

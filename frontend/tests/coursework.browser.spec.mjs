@@ -1,5 +1,7 @@
 
 import { test, expect } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 /**
  * ScholarPath 1C.3g
@@ -19,9 +21,10 @@ import { test, expect } from "@playwright/test";
  *   - Submit course information for re-analysis
  *
  * IMPORTANT:
- * The third test uses a mocked API response.
- * It does not represent a real verified scholarship.
- * It does not evaluate eligibility through SWI-Prolog.
+ * The third test intercepts ONLY the synthetic programme catalogue and
+ * its admission response. The fixture condition is evaluated by the real
+ * SWI-Prolog core locally. Live scholarship screening remains unmocked.
+ * This tests UI interaction, not evidence verification for a real programme.
  * No production Knowledge Base records are modified.
  */
 
@@ -29,7 +32,9 @@ const baseURL =
   process.env.SCHOLARPATH_URL ??
   "http://127.0.0.1:5173";
 
-test.setTimeout(60000);
+// Bound individual UI actions; real backend response waits keep their own explicit budgets.
+test.use({ actionTimeout: 10000, navigationTimeout: 30000 });
+test.setTimeout(180000);
 
 // ============================================================
 // SYNTHETIC FIXTURE
@@ -47,140 +52,52 @@ const fixtureProgram = {
   source_ids: [],
 };
 
-function fixtureEvaluation() {
+function fixtureEvaluation(profile) {
+  // Test-only prerequisite. This is not an official policy or a released
+  // programme. The backend and live scholarship catalogue are untouched.
+  const course = profile.coursework?.find(row => row.course_id === "MATH101" &&
+    row.subject_code === "mathematics" && row.credit_system === "ECTS" &&
+    row.status === "completed");
+  const actual = typeof course?.credits === "number" ? course.credits : null;
+  const expression = {kind: "min", field: "credits", value: 15};
+  const engine = fileURLToPath(new URL("../../prolog/core/engine.pl", import.meta.url));
+  const reply = JSON.parse(execFileSync("swipl", ["-q", "-s", engine, "-g", "main", "-t", "halt"], {
+    input: JSON.stringify({requirements: [{id:"fixture_credits", expr:expression}], profile:{credits:actual}}),
+    encoding: "utf8", timeout: 15000,
+  }));
+  const check = reply.checks[0];
   return {
-    overall_status: "unknown",
-    reasoning_engine: "test_fixture_not_prolog",
-    evaluation_scope: "browser_test_only",
+    overall_status: check.status,
+    reasoning_engine: "swi_prolog",
+    evaluation_scope: "browser_test_only_synthetic_programme",
     availability_checked: false,
-
-    results: [
-      {
-        target_id: fixtureId,
-        target_type: "admission",
-        status: "unknown",
-
-        reason:
-          "Synthetic prerequisite for browser interaction testing.",
-
-        evaluation_performed: true,
-        reasoning_engine: "test_fixture_not_prolog",
-
-        evidence_audit: {
-          evidence_status: "ready",
-        },
-
-        conditions: [
-          {
-            field: "completed_subject_credits",
-            operator: "minimum",
-            expected: 15,
-            actual: null,
-            status: "unknown",
-            children: [],
-          },
-        ],
-      },
-    ],
+    results: [{
+      target_id: fixtureId,
+      target_type: "admission",
+      status: check.status,
+      reason: "TEST ONLY: synthetic programme prerequisite evaluated by local SWI-Prolog; not an official policy.",
+      evaluation_performed: true,
+      reasoning_engine: "swi_prolog",
+      evidence_audit: { evidence_status: "ready", fixture_only: true },
+      conditions: [{field: "completed_subject_credits", operator: "minimum",
+        expected: 15, actual: check.actual, status: check.status, children: []}],
+    }],
   };
 }
 
-// ============================================================
-// INSTALL API MOCKS
-// ============================================================
-
-async function installBrowserFixture(
-  page,
-  capturedProfiles
-) {
-  await page.route(
-    "**/api/health",
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          status: "ok",
-        }),
-      });
-    }
-  );
-
-  await page.route(
-    "**/api/verified/programs",
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          programs: [fixtureProgram],
-        }),
-      });
-    }
-  );
-
-  await page.route(
-    "**/api/verified/scholarships",
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          scholarships: [],
-        }),
-      });
-    }
-  );
-
-  await page.route(
-    "**/api/verified/sources",
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          sources: [],
-        }),
-      });
-    }
-  );
-
-  await page.route(
-    "**/api/academic-fields",
-    async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          fields: [
-            {
-              id: "computer_science",
-              name: "Computer Science",
-              discovery_terms: [],
-            },
-          ],
-        }),
-      });
-    }
-  );
-
-  await page.route(
-    "**/api/verified/evaluate-profile",
-    async (route) => {
-      const requestBody =
-        route.request().postDataJSON();
-
-      capturedProfiles.push(requestBody);
-
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(
-          fixtureEvaluation()
-        ),
-      });
-    }
-  );
+// Keep live health, verified scholarship catalogue, sources, field matching,
+// staged previews and the live 10-policy screening endpoint. An empty mock
+// scholarship catalogue violates the final 10-policy integrity gate.
+async function installBrowserFixture(page, capturedProfiles) {
+  await page.route("**/api/verified/programs", route => route.fulfill({
+    status: 200, json: { programs: [fixtureProgram] },
+  }));
+  await page.route("**/api/verified/evaluate-profile", async route => {
+    const requestBody = route.request().postDataJSON();
+    if (requestBody.program_id !== fixtureId) return route.continue();
+    capturedProfiles.push(requestBody);
+    await route.fulfill({status: 200, json: fixtureEvaluation(requestBody.profile)});
+  });
 }
 
 // ============================================================
@@ -295,10 +212,10 @@ test(
 // ============================================================
 // TEST 3 — PROGRESSIVE COURSEWORK
 //
-// Mocked evaluation -> CTA -> Profile -> Form -> Re-analysis
+// Test-only Prolog evaluation -> CTA -> Profile -> Form -> Re-analysis
 //
-// This test verifies frontend interaction and submitted data.
-// It does NOT test Prolog's eligibility decisions.
+// This test verifies frontend interaction and submitted data using a
+// synthetic prerequisite, not official programme eligibility.
 // ============================================================
 
 test(
@@ -335,20 +252,21 @@ test(
     // STEP 2: ANALYZE INITIAL PROFILE
     // --------------------------------------------------------
 
-    await page
-      .getByRole("button", {
-        name: "Analyze My Profile",
-      })
-      .click();
-
-    await expect
-      .poll(
-        () => capturedProfiles.length,
-        {
-          timeout: 15000,
-        }
-      )
-      .toBeGreaterThan(0);
+    await expect(page.locator('.sp-unified-shell')).toHaveAttribute('data-view', 'profile');
+    const form = page.locator('#scholarpath-analysis-form');
+    const degree = form.locator('#profile-degree');
+    await expect(degree).toBeVisible();
+    await degree.selectOption('master');
+    await expect(degree).toHaveValue('master');
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/api/verified/screen-mvp-scholarships') && r.request().method() === 'POST', {timeout: 45000}),
+      page.locator('.sp-page-heading button[form="scholarpath-analysis-form"]').click({timeout: 10000}),
+    ]);
+    expect(response.ok()).toBe(true);
+    expect((await response.json()).final_submission_ids).toHaveLength(10);
+    await expect(page.locator('.sp-unified-shell')).toHaveAttribute('data-view', 'scholarships', {timeout: 45000});
+    expect(capturedProfiles.length).toBeGreaterThan(0);
+    expect(capturedProfiles[0].profile.coursework ?? []).toHaveLength(0);
 
     // --------------------------------------------------------
     // STEP 3: SHOW RESULTS
@@ -376,6 +294,7 @@ test(
     await expect(
       fixtureCard
     ).toBeVisible();
+    await expect(fixtureCard.locator(".status-tag")).toHaveText("More Information Needed");
 
     // --------------------------------------------------------
     // STEP 4: CLICK ADD RELEVANT COURSES
@@ -476,20 +395,13 @@ test(
     // STEP 7: RE-ANALYZE PROFILE
     // --------------------------------------------------------
 
-    await page
-      .getByRole("button", {
-        name: "Analyze My Profile",
-      })
-      .click();
-
-    await expect
-      .poll(
-        () => capturedProfiles.length,
-        {
-          timeout: 15000,
-        }
-      )
-      .toBeGreaterThan(1);
+    const [secondScreen] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith('/api/verified/screen-mvp-scholarships') && r.request().method() === 'POST', {timeout: 45000}),
+      page.locator('.sp-page-heading button[form="scholarpath-analysis-form"]').click({timeout: 10000}),
+    ]);
+    expect(secondScreen.ok()).toBe(true);
+    await expect(page.locator('.sp-unified-shell')).toHaveAttribute('data-view', 'scholarships', {timeout:45000});
+    expect(capturedProfiles.length).toBeGreaterThan(1);
 
     // --------------------------------------------------------
     // STEP 8: VERIFY SUBMITTED DATA
@@ -526,7 +438,11 @@ test(
       ])
     );
 
-    // This assertion checks data submission only.
-    // The mocked API does not prove real Prolog reasoning.
+    // The updated synthetic prerequisite must be satisfied by real Prolog;
+    // this does not certify any production programme policy.
+    await page.evaluate(() => { window.location.hash = 'results'; });
+    await expect(fixtureCard).toBeVisible();
+    await expect(fixtureCard.locator(".status-tag")).toHaveText("Requirements Satisfied");
+    await expect(fixtureCard.getByRole('button', {name:/Add relevant courses/i})).toHaveCount(0);
   }
 );

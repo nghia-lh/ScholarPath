@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import EligibilityTree, { formatField, type EligibilityCondition } from "../EligibilityTree";
-import { answerValue, inlineFieldFor, rootProgress, type Answer } from "../../utils/guidedEligibility";
+import { entryFactFields } from "../../utils/readinessPresentation";
+import { answerValue, inlineFieldFor, rootProgress, guidedLeaves, type Answer } from "../../utils/guidedEligibility";
 
 type Props = { id: string; conditions: EligibilityCondition[]; onApply: (answers: Record<string, Answer>) => Promise<void>; onProfile: (field: string) => void; onDetailedInputs: () => void };
 
@@ -10,6 +11,8 @@ export default function GuidedEligibility({id, conditions, onApply, onProfile, o
   const progress = rootProgress(conditions);
   const dirty = Object.keys(draft).length > 0;
   function renderInput(row: EligibilityCondition) {
+    if (row.profile_input_field === "academic_history") return <button type="button" className="sp-guided-link" onClick={()=>onProfile("academic_history")}>Review the academic facts used by Prolog →</button>;
+    if (row.profile_input_field === "date_of_birth") return <button type="button" className="sp-guided-link" onClick={onDetailedInputs}>Review the declared birth date →</button>;
     if (!inlineFieldFor(id,row.field) || typeof row.expected !== "boolean" || row.operator !== "equals") return null;
     const initial = answerValue(row.actual);
     const value = Object.hasOwn(draft,row.field) ? draft[row.field] : initial;
@@ -18,12 +21,17 @@ export default function GuidedEligibility({id, conditions, onApply, onProfile, o
       <select aria-label={`Answer: ${formatField(row.field)}`} value={value} disabled={busy} onChange={e=>{
         const next = e.target.value as Answer;
         setDraft(previous=>{const updated={...previous}; if(next===initial) delete updated[row.field]; else updated[row.field]=next;return updated;});
-      }}><option value="">Not sure / unknown</option><option value="yes">Yes</option><option value="no">No</option></select>
+      }}><option value="">Not sure / unknown</option><option value="yes">{entryFactFields.has(row.field) ? "Yes — all entry conditions independently known" : "Yes"}</option><option value="no">No</option></select>
+      {entryFactFields.has(row.field) && <small>Do not infer full entry from GPA or IELTS alone. Use Unknown unless you independently know the academic and English requirements are both met.</small>}
     </label>;
   }
   function nestedInputs(row: EligibilityCondition): ReactNode[] {
-    if (row.children?.length) return row.children.flatMap(nestedInputs);
-    const input=renderInput(row);return input?[input]:[];
+    const seen = new Set<string>();
+    return guidedLeaves(row).flatMap(leaf=>{
+      if (seen.has(leaf.field)) return [];
+      seen.add(leaf.field);
+      const input=renderInput(leaf); return input?[input]:[];
+    });
   }
   function editor(row: EligibilityCondition) {
     if(row.children?.length) {

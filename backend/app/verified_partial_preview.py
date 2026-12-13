@@ -17,6 +17,7 @@ from .nus_research_computing_route import preview_nus_research_computing_route
 from .profile_evaluator import get_actual_value
 from .scholarship_followup_service import (
     _explanation_matches, _leaves, _supplied_input_for_rule, SPECIALIZED_FIELDS,
+    _has_comparable_input, _followup_identity,
 )
 from .requirement_normalizer import normalize_review
 from .source_evidence import audit_target_evidence
@@ -45,7 +46,7 @@ def _unresolved_staged_inputs(rules: list[dict[str, Any]],
         raise PartialPreviewError("Staged Prolog explanation does not match its reviewed rules")
 
     items: list[dict[str, Any]] = []
-    seen: set[tuple[Any, ...]] = set()
+    seen: dict[tuple[Any, ...], dict] = {}
     for rule, explanation in zip(rules, explanations):
         for leaf, result in _leaves(rule, explanation):
             if result.get("status") != "unknown":
@@ -53,16 +54,18 @@ def _unresolved_staged_inputs(rules: list[dict[str, Any]],
             field = leaf.get("field")
             if not isinstance(field, str) or not field:
                 raise PartialPreviewError("Staged explanation has no valid profile field")
-            key = (field, leaf.get("subject_code"), leaf.get("course_id"),
-                   leaf.get("certificate"), str(leaf.get("scale")))
+            key = _followup_identity(leaf)
             if key in seen:
+                # A later occurrence may establish that this same fact is
+                # an applicability prerequisite. Do not lose that priority.
+                if leaf.get("_unresolved_scope"):
+                    seen[key]["is_applicability_prerequisite"] = True
                 continue
-            seen.add(key)
             # An explicit raw field may be present but invalid/incomparable.
             # In that case, do NOT tell the student it was never supplied.
             has_raw = _supplied_input_for_rule(profile, leaf)
-            comparable = get_actual_value(profile, leaf) is not None
-            items.append({
+            comparable = _has_comparable_input(profile, leaf)
+            item = {
                 "field": field,
                 "certificate": leaf.get("certificate"),
                 "subject_code": leaf.get("subject_code"),
@@ -72,7 +75,13 @@ def _unresolved_staged_inputs(rules: list[dict[str, Any]],
                 "is_applicability_prerequisite": bool(leaf.get("_unresolved_scope")),
                 "input_state": ("supplied_but_unresolved" if has_raw or comparable
                                 else "missing_or_not_comparable"),
-            })
+                "credit_system": leaf.get("credit_system"),
+                "degree_level": leaf.get("degree_level"),
+                "test_date_not_before": leaf.get("test_date_not_before"),
+                "test_date_not_after": leaf.get("test_date_not_after"),
+            }
+            seen[key] = item
+            items.append(item)
     return items
 
 

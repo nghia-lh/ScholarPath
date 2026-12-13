@@ -191,7 +191,11 @@ def evaluate_documented_target(
                 or not all(isinstance(route, str) and route.strip()
                            for route in excluded_degree_routes)):
             raise ValueError("Invalid unreviewed degree route evidence scope")
-        degree = profile.get("degree_level") or profile.get("target_degree_level")
+        degree = profile_evaluator.declared_target_degree(profile)
+        # An ambiguous alias must not bypass an evidence-scope exclusion.
+        supplied_routes = [profile.get(k) for k in ("degree_level", "target_degree_level")]
+        if degree is None:
+            degree = next((v for v in supplied_routes if isinstance(v, str) and v.strip().casefold() in {r.strip().casefold() for r in excluded_degree_routes}), None)
         if (isinstance(degree, str) and degree.strip().casefold()
                 in {route.strip().casefold() for route in excluded_degree_routes}):
             return {
@@ -276,6 +280,19 @@ def evaluate_documented_target(
         profile,
         target_type,
     )
+
+    # A successful metadata audit is not itself a successful inference.
+    # Reject a broken/incorrect evaluator response rather than presenting
+    # it as an evaluated or missing-applicant-fact result.
+    if (not isinstance(decision, dict)
+            or decision.get("target_id") != target.get("id")
+            or decision.get("target_type") != target_type
+            or decision.get("evaluation_performed") is not True
+            or decision.get("reasoning_engine") != "swi_prolog"
+            or decision.get("status") not in ("satisfied", "violated", "unknown")
+            or not isinstance(decision.get("conditions"), list)
+            or not decision["conditions"]):
+        raise RuntimeError("Evidence-ready target did not return an authoritative SWI-Prolog explanation")
 
     return {
         **decision,

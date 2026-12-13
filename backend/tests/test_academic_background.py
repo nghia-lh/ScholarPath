@@ -3,7 +3,7 @@
 
 import pytest
 
-from backend.app.academic_background import resolve_academic_value
+from backend.app.academic_background import resolve_academic_value, CreditLowerBound
 from backend.app.profile_evaluator import (
     get_actual_value,
     validate_rule,
@@ -101,7 +101,7 @@ def test_credits_exact_system_sum():
             ]
         },
         credits_rule(),
-    ) == 15
+    ) == CreditLowerBound(15)
 
 
 def test_no_transcript_unknown():

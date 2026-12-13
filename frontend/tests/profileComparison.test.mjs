@@ -146,3 +146,12 @@ test('GPA form keeps original scales and scholarship detail reuses analyzed grad
   assert.ok(reference.includes('![4, 10, 100].includes(scale)'));
   assert.ok(dashboard.includes('initialIntake={String(analyzedProfile.griffith_commencement_intake ?? "")}'));
 });
+
+test('IELTS scenario accepts a partial or omitted overall without inventing a certificate', async()=>{
+  const {profileScenario}=await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+  const cert={certificate:'IELTS Academic',score:'7',listening:'7',reading:'7',writing:'7',speaking:'7',test_year:2026};
+  const p={ielts:7,language_certificates:[cert]};
+  const q=profileScenario(p,'ielts','',{writing:'6'});
+  assert.equal(q.ielts,null);assert.equal(q.language_certificates[0].score,'');assert.equal(q.language_certificates[0].writing,'6');assert.equal(cert.score,'7');
+  assert.throws(()=>profileScenario(p,'ielts','9',{writing:'6'}));
+});

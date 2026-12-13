@@ -72,13 +72,14 @@ def test_only_evidence_ready_items_can_reach_prolog(monkeypatch):
 def test_ready_target_delegates_through_shared_evaluation_service(monkeypatch):
     # Verifies orchestration, NOT eligibility correctness; no fabricated
     # rule is installed in the Knowledge Base.
-    item = verified_catalog.get_verified_scholarships()[0]
+    item = next(x for x in verified_catalog.get_verified_scholarships() if x.get("verification", {}).get("eligibility_automation_ready") is True)
     monkeypatch.setattr(batch.verified_catalog, "get_verified_scholarships", lambda: [item])
     calls = []
     def simulated_service(target, profile, kind, *, sources):
         calls.append((target["id"], kind, profile))
         return {"target_id": target["id"], "status": "eligible", "evaluation_performed": True,
-                "reasoning_engine": "swi_prolog"}
+                "reasoning_engine": "swi_prolog", "evidence_audit": {"evidence_status": "ready"},
+                "conditions": [{"status": "satisfied"}]}
     monkeypatch.setattr(batch, "evaluate_documented_target", simulated_service)
     result = batch.evaluate_all_scholarships({"nationality": "Vietnam"})
     assert calls == [(item["id"], "scholarship", {"nationality": "Vietnam"})]
@@ -103,11 +104,13 @@ def test_batch_rejects_forged_or_unattributed_eligibility(monkeypatch, status, e
 @pytest.mark.parametrize("status", ["eligible", "ineligible", "conditional", "unknown"])
 def test_batch_accepts_pre_normalized_prolog_only(monkeypatch, status):
     """Existing normalized labels remain usable only with Prolog provenance."""
-    item = verified_catalog.get_verified_scholarships()[0]
+    item = next(x for x in verified_catalog.get_verified_scholarships() if x.get("verification", {}).get("eligibility_automation_ready") is True)
     monkeypatch.setattr(batch.verified_catalog, "get_verified_scholarships", lambda: [item])
     monkeypatch.setattr(batch, "evaluate_documented_target", lambda *args, **kwargs: {
         "target_id": item["id"], "status": status,
         "reasoning_engine": "swi_prolog", "evaluation_performed": True,
+        "evidence_audit": {"evidence_status": "ready"},
+        "conditions": [{"status": status}],
     })
     result = batch.evaluate_all_scholarships({})
     assert result["results"][0]["status"] == status

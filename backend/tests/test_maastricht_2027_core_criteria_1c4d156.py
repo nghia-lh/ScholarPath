@@ -59,6 +59,12 @@ def test_actual_prolog_truth_for_each_reviewed_criterion(answer,status):
 def test_frontend_all_fields_scoped_to_maastricht():
     app=(ROOT/'frontend/src/App.tsx').read_text()
     for field in MAASTRICHT_2027_FIELDS:
+        if field == "is_maastricht_2027_35_or_younger_on_sept_1":
+            assert 'date_of_birth: profile.maastricht_date_of_birth || null' in app
+            assert 'value={profile.maastricht_date_of_birth}' in app
+            assert f'field: "{field}"' not in app
+            assert f'profile.{field}' not in app
+            continue
         assert f'{field}: "",' in app
         assert f'{field}: profile.{field} === "" ? null : profile.{field} === "yes"' in app
         if field == "has_maastricht_2027_ambassador_commitment":

@@ -18,6 +18,7 @@ import type {
 
 import DestinationPreferences from "./components/DestinationPreferences";
 import GermanGradeConversion from "./components/GermanGradeConversion";
+import GpaScalePreview from "./components/GpaScalePreview";
 import { EXTRA_DEMOS, inlineFieldFor, type Answer } from "./utils/guidedEligibility";
 
 import ResearchExperience from "./components/ResearchExperience";
@@ -164,7 +165,7 @@ type ProfileForm = {
   has_maastricht_2027_no_excluded_dual_citizenship: "" | "yes" | "no";
   is_maastricht_2027_participating_full_time_master: "" | "yes" | "no";
   has_maastricht_2027_no_dutch_degree_enrolment: "" | "yes" | "no";
-  is_maastricht_2027_35_or_younger_on_sept_1: "" | "yes" | "no";
+  maastricht_date_of_birth: string;
   has_maastricht_2027_ambassador_commitment: "" | "yes" | "no";
   has_maastricht_2027_met_specific_programme_admission_requirements: "" | "yes" | "no";
   is_guiprs_2027_non_domestic_student: "" | "yes" | "no";
@@ -290,6 +291,14 @@ type ProfileForm = {
 type ApplicationCalendarStatus = {
   status: "open" | "closed" | "upcoming" | "unknown";
   as_of_date: string;
+  calendar_timezone?: string;
+  precision?: "calendar_date_only";
+  application_mode?: "automatic_consideration" | "admission_linked_statement" | "separate_application";
+  opening_time?: string | null;
+  deadline_time?: string | null;
+  note?: string;
+  source_reviewed_on?: string;
+  rounds?: {id: string; audience: string; status: "open" | "closed" | "upcoming" | "unknown"; opens_on: string | null; closes_on: string | null}[];
   cycle: string | null;
   opens_on: string | null;
   closes_on: string | null;
@@ -498,7 +507,7 @@ const EMPTY_PROFILE: ProfileForm = {
   has_maastricht_2027_no_excluded_dual_citizenship: "",
   is_maastricht_2027_participating_full_time_master: "",
   has_maastricht_2027_no_dutch_degree_enrolment: "",
-  is_maastricht_2027_35_or_younger_on_sept_1: "",
+  maastricht_date_of_birth: "",
   has_maastricht_2027_ambassador_commitment: "",
   has_maastricht_2027_met_specific_programme_admission_requirements: "",
   is_guiprs_2027_non_domestic_student: "",
@@ -626,7 +635,7 @@ const SAMPLE_PROFILE: ProfileForm = {
   has_maastricht_2027_no_excluded_dual_citizenship: "",
   is_maastricht_2027_participating_full_time_master: "",
   has_maastricht_2027_no_dutch_degree_enrolment: "",
-  is_maastricht_2027_35_or_younger_on_sept_1: "",
+  maastricht_date_of_birth: "",
   has_maastricht_2027_ambassador_commitment: "",
   has_maastricht_2027_met_specific_programme_admission_requirements: "",
   is_guiprs_2027_non_domestic_student: "",
@@ -828,13 +837,7 @@ function getQualificationError(
   academics: AcademicTest[]
 ): string | null {
   for (const item of languages) {
-    if (!item.score.trim()) {
-      return (
-        `Please enter a score or level for ` +
-        `${item.certificate}, or remove the empty certificate.`
-      );
-    }
-
+    // Partial reports are allowed: Prolog will expose unknown operands.
     if (!qualificationYearIsValid(item.test_year)) {
       return (
         `Please enter a valid test year for ` +
@@ -842,11 +845,11 @@ function getQualificationError(
       );
     }
 
-    if (
+    if (item.score.trim() && (
       item.certificate === "IELTS Academic" ||
       item.certificate === "IELTS Academic One Skill Retake" ||
       item.certificate === "IELTS General Training"
-    ) {
+    )) {
       const score = toOptionalNumber(item.score);
 
       if (
@@ -864,18 +867,12 @@ function getQualificationError(
   }
 
   for (const item of academics) {
-    if (!item.score.trim()) {
-      return (
-        `Please enter a score for ${item.exam}, ` +
-        "or remove the empty test."
-      );
-    }
-
+    // GRE/SAT sections and other partial reports can be assessed independently.
     if (!qualificationYearIsValid(item.test_year)) {
       return `Please enter a valid test year for ${item.exam}.`;
     }
 
-    if (item.exam === "SAT") {
+    if (item.score.trim() && item.exam === "SAT") {
       const score = toOptionalNumber(item.score);
 
       if (
@@ -892,7 +889,7 @@ function getQualificationError(
       }
     }
 
-    if (item.exam === "ACT") {
+    if (item.score.trim() && item.exam === "ACT") {
       const score = toOptionalNumber(item.score);
 
       if (
@@ -2196,6 +2193,7 @@ export default function App() {
 
       // Declared intended mode, never inferred from degree level.
       // The actual eligibility comparison remains in SWI-Prolog.
+      study_mode: profile.study_mode || null,
       is_full_time_study:
         profile.study_mode === "" ? null : profile.study_mode === "full_time",
       // Exact NUS programme name is optional; no inference from generic
@@ -2254,7 +2252,7 @@ export default function App() {
           has_maastricht_2027_no_excluded_dual_citizenship: profile.has_maastricht_2027_no_excluded_dual_citizenship === "" ? null : profile.has_maastricht_2027_no_excluded_dual_citizenship === "yes",
           is_maastricht_2027_participating_full_time_master: profile.is_maastricht_2027_participating_full_time_master === "" ? null : profile.is_maastricht_2027_participating_full_time_master === "yes",
           has_maastricht_2027_no_dutch_degree_enrolment: profile.has_maastricht_2027_no_dutch_degree_enrolment === "" ? null : profile.has_maastricht_2027_no_dutch_degree_enrolment === "yes",
-          is_maastricht_2027_35_or_younger_on_sept_1: profile.is_maastricht_2027_35_or_younger_on_sept_1 === "" ? null : profile.is_maastricht_2027_35_or_younger_on_sept_1 === "yes",
+          date_of_birth: profile.maastricht_date_of_birth || null,
           has_maastricht_2027_ambassador_commitment: profile.has_maastricht_2027_ambassador_commitment === "" ? null : profile.has_maastricht_2027_ambassador_commitment === "yes",
           has_maastricht_2027_met_specific_programme_admission_requirements: profile.has_maastricht_2027_met_specific_programme_admission_requirements === "" ? null : profile.has_maastricht_2027_met_specific_programme_admission_requirements === "yes",
         },
@@ -3180,6 +3178,7 @@ export default function App() {
                   </div>
                 </div>
 
+                <GpaScalePreview grade={profile.gpa} scale={profile.gpa_scale}/>
                 {["4.0", "10.0", "100"].includes(profile.gpa_scale) && (
                   <details className="sp-profile-disclosure sp-advanced-gpa" id="profile-gpa-details">
                     <summary>Advanced GPA details<span>Only if an official equivalence is needed</span></summary>
@@ -3202,12 +3201,12 @@ export default function App() {
                         onChange={(event) => updateProfile("gpa_qualification_type", event.target.value as ProfileForm["gpa_qualification_type"])}
                       >
                         <option value="">Not specified</option>
-                        <option value="tertiary">University / tertiary</option>
+                        <option value="tertiary">Tertiary — completed degree or at least one year of full-time graded study</option>
                         <option value="secondary">Secondary school</option>
                       </select>
                     </label>
                     <p className="field-hint">
-                      Optional grading-policy facts, not a converted GPA. ScholarPath applies the official equivalence automatically in scholarship results. Without a matching official threshold, the comparison remains unknown.
+                      Optional grading-policy facts, not a converted GPA. The Griffith Merit table covers recognised completed Bachelor or higher qualifications, or at least one year of recognised full-time graded tertiary study. Select this basis only if it describes your studies. Without a matching official threshold, the comparison remains unknown.
                     </p>
                   </details>
                 )}
@@ -3609,9 +3608,8 @@ export default function App() {
                   {([
                     { field: "is_maastricht_2027_non_excluded_nationality", label: "Nationality outside EU/EEA, Switzerland and Surinam" },
                     { field: "has_maastricht_2027_no_excluded_dual_citizenship", label: "No EU/EEA/Swiss dual citizenship" },
-                    { field: "is_maastricht_2027_participating_full_time_master", label: "Chosen programme is officially participating and full-time" },
+                    { field: "is_maastricht_2027_participating_full_time_master", label: "Applied to the participating full-time Maastricht programme for 2027/28" },
                     { field: "has_maastricht_2027_no_dutch_degree_enrolment", label: "Never enrolled in a Dutch degree-seeking higher education programme (exchange does not count)" },
-                    { field: "is_maastricht_2027_35_or_younger_on_sept_1", label: "Age is 35 or younger on 1 September 2027" },
                     { field: "has_maastricht_2027_met_specific_programme_admission_requirements", label: "Meet the specific admission requirements of the selected Maastricht master programme (check official programme page)" },
                   ] as const).map(({field, label}) => (
                     <label key={field}>{label} (optional)
@@ -3620,6 +3618,11 @@ export default function App() {
                       </select>
                     </label>
                   ))}
+                  <label>Date of birth (optional)
+                    <input type="date" max="2027-09-01" value={profile.maastricht_date_of_birth}
+                      onChange={(event) => updateProfile("maastricht_date_of_birth", event.target.value)} />
+                    <span className="helper-text">SWI-Prolog checks the age limit for 1 September 2027. Leave blank if unknown; no proof is requested.</span>
+                  </label>
                   {maastrichtCommitmentUnlocked ? (
                     <label>Maastricht scholarship ambassador commitment (optional)
                       <span className="helper-text">Your other Maastricht scholarship conditions were satisfied by SWI-Prolog during the most recent screening. This is the final contextual commitment check, not an admission or scholarship award.</span>
@@ -3641,17 +3644,17 @@ export default function App() {
                 <details className="sp-policy-group" id="policy-griffith-research">
                   <summary>Griffith research scholarships — GUIPRS / GUPRS</summary>
                   <div className="sp-policy-fields">
-                  <span className="helper-text">2027 Griffith research scholarships: GUIPRS is a tuition offset; GUPRS is a living stipend. Screening applies ONLY to the published standard 2027 scholarship conditions. Strategic/project-specific or packaged award variants may have different eligibility and are NOT confirmed. Applicant facts are self-reported, not admission approval or an automatic funding combination; leave unknown facts blank. A completed Australian AQF Level 8 Honours record with its awarded classification is evaluated directly by Prolog; no repeated declaration or document upload is required.</span>
+                  <span className="helper-text">2027 Griffith research scholarships: GUIPRS is a tuition offset; GUPRS is a living stipend. Screening applies ONLY to the published standard 2027 scholarship conditions. Strategic/project-specific or packaged award variants may have different eligibility and are NOT confirmed. Applicant facts are self-reported, not admission approval or an automatic funding combination; leave unknown facts blank. A completed Australian AQF Level 8 Honours record, or a completed Griffith Master with comparable GPA, examined research grade and research duration, is evaluated by Prolog for the relevant qualification clause. Leave the corresponding declaration blank if those facts are already entered; other equivalence routes remain for review. No document upload is required.</span>
                   {([
                     { field: "is_guiprs_2027_non_domestic_student", label: "GUIPRS: applicant is not an Australian domestic student", awardId: "griffith_guiprs" },
                     { field: "has_guiprs_2027_eligible_hdr_enrolment", label: "GUIPRS: eligible Griffith HDR study commenced or planned", awardId: "griffith_guiprs" },
-                    { field: "has_guiprs_2027_honours_2a_or_equivalent", label: "GUIPRS: Honours 2A or equivalent (leave blank if Australian Honours is already entered above)", awardId: "griffith_guiprs" },
+                    { field: "has_guiprs_2027_honours_2a_or_equivalent", label: "GUIPRS: Honours 2A or equivalent (leave blank for reviewed Australian Honours / Griffith Master facts)", awardId: "griffith_guiprs" },
                     { field: "has_guiprs_2027_within_two_applications_five_years", label: "GUIPRS: this submission is within the maximum of two scholarship applications in five years", awardId: "griffith_guiprs" },
                     { field: "has_guprs_2027_eligible_hdr_entry_or_enrolment", label: "GUPRS: HDR entry requirements met or enrolled in eligible HDR", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_first_class_honours", label: "GUPRS: first-class honours qualification (leave blank if Australian Honours is already entered above)", awardId: "griffith_guprs" },
-                    { field: "has_guprs_2027_significant_research_masters", label: "GUPRS: Masters with substantial research component", awardId: "griffith_guprs" },
+                    { field: "has_guprs_2027_significant_research_masters", label: "GUPRS: Masters with substantial research component (leave blank for reviewed Griffith Master facts)", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_dean_approved_equivalent_research", label: "GUPRS: officially Dean-approved equivalent research record", awardId: "griffith_guprs" },
-                    { field: "has_guprs_2027_no_same_or_higher_degree_conflict", label: "GUPRS: no completed same-or-higher degree disqualification", awardId: "griffith_guprs" },
+                    { field: "has_guprs_2027_no_same_or_higher_degree_conflict", label: "GUPRS (PhD applicants): no completed doctoral-level degree", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_no_prior_candidature_credit_request", label: "GUPRS: NOT seeking recognition of prior research candidature", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_prior_candidature_within_limit", label: "GUPRS: prior candidature within the permitted 12-month limit when credit is requested", awardId: "griffith_guprs" },
                     { field: "has_guprs_2027_no_previous_equivalent_award", label: "GUPRS: no previously held same/equivalent scholarship", awardId: "griffith_guprs" },

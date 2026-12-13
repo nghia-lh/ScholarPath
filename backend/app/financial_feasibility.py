@@ -7,6 +7,7 @@ are never guessed. SWI-Prolog remains the only eligibility reasoner.
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+import re
 from typing import Any
 
 COMPONENTS = ('tuition', 'living', 'travel', 'insurance', 'other')
@@ -107,6 +108,13 @@ class FinancialPlanError(ValueError):
     pass
 
 
+def currency_code(value: Any) -> str:
+    # Three ASCII letters only; this is format validation, not an FX lookup.
+    if not isinstance(value, str) or re.fullmatch(r'[A-Za-z]{3}', value) is None:
+        raise FinancialPlanError('currency must be a three-letter ASCII currency code')
+    return value.upper()
+
+
 def money(value: Any, name: str) -> Decimal:
     if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)):
         raise FinancialPlanError(f'{name} must be a nonnegative monetary amount')
@@ -180,10 +188,7 @@ def _best_single(costs: dict, budget: Decimal, offers: list[dict]) -> dict:
 def evaluate_financial_plan(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise FinancialPlanError('Request must be a JSON object')
-    currency = payload.get('currency')
-    if not isinstance(currency, str) or not currency.isalpha() or len(currency) != 3:
-        raise FinancialPlanError('currency must be a three-letter ISO currency code')
-    currency = currency.upper()
+    currency = currency_code(payload.get('currency'))
     costs_input = payload.get('costs')
     if not isinstance(costs_input, dict) or not costs_input or any(k not in COMPONENTS for k in costs_input):
         raise FinancialPlanError('costs must contain tuition/living/travel/insurance/other amounts')
@@ -201,8 +206,10 @@ def evaluate_financial_plan(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(raw, dict):
             raise FinancialPlanError(f'funding[{i}] must be an object')
         offer_id = raw.get('id')
-        if not isinstance(offer_id, str) or not offer_id.strip() or len(offer_id) > 100 or offer_id in ids:
+        if not isinstance(offer_id, str) or not offer_id.strip() or offer_id != offer_id.strip() or len(offer_id) > 100 or offer_id in ids:
             raise FinancialPlanError('Each funding entry needs a unique nonempty id')
+        if 'currency' in raw and currency_code(raw['currency']) != currency:
+            raise FinancialPlanError('Funding currency must match the cost currency; no FX is performed')
         ids.add(offer_id)
         # Optional declarations are used only for conservative Bristol
         # financial what-if constraints. They do NOT certify the provider,

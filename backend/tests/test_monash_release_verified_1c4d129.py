@@ -71,7 +71,7 @@ def test_never_infer_award_from_ready_source_metadata(monkeypatch):
     # Prolog is mocked ONLY as a boundary; this is not an eligibility test.
     from backend.app import profile_evaluator
     monkeypatch.setattr(profile_evaluator, 'evaluate_verified_tree', lambda **kw: {
-        'reasoning_engine': 'swi_prolog', 'status': 'satisfied', 'conditions': []})
+        'reasoning_engine': 'swi_prolog', 'status': 'satisfied', 'conditions': [{'status': 'satisfied'}]})
     result = evaluate_documented_target(award, {}, 'scholarship', sources=sources)
     assert result['evaluation_performed'] is True
     assert result['reasoning_engine'] == 'swi_prolog'

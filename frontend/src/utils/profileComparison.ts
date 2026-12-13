@@ -49,6 +49,7 @@ export function profileComparisonIds(rows: ComparisonAssessment[], candidateIds:
   const provisional: string[] = [];
   for (const row of rows) {
     if (!candidates.has(row.id) || !focused.has(row.id) || seen.has(row.id)) continue;
+    if (!row.evaluationPerformed || row.reasoningEngine !== "swi_prolog" || row.evidenceAudit?.evidence_status !== "ready" || row.geographyUncertain || row.error || !["satisfied", "violated", "unknown"].includes(row.status)) continue;
     seen.add(row.id);
     const tier = comparisonTier(row);
     if (tier === "met") matched.push(row.id);
@@ -109,7 +110,16 @@ export function suggestedProgrammeIds(programs: ComparisonAssessment[], discover
 }
 
 /** Profile-wide what-if changes facts only; never calculate an eligibility verdict. */
-export type ScenarioField = "gpa" | "ielts" | "is_full_time_study" | "gre" | "secondary" | "degree_grade" | "language_report";
+export type ScenarioField = "research_publication" | "gpa" | "ielts" | "is_full_time_study" | "gre" | "secondary" | "degree_grade" | "language_report" | "admission_offer" | "griffith_intake";
+// These are existing source-scoped offer facts, not inferred admission decisions.
+export const OFFER_SCENARIOS = [
+  {key:"has_monash_merit_unconditional_offer",scope:"monash_merit",label:"Monash — unconditional course offer"},
+  {key:"has_unsw_isa_qualifying_admission_offer",scope:"unsw",label:"UNSW ISA — qualifying admission offer"},
+  {key:"has_unsw_scientia_offer_by_2026_10_30",scope:"unsw",label:"UNSW Scientia — qualifying offer by 30 October 2026"},
+  {key:"has_bristol_offer_by_2027_04_08",scope:"bristol",label:"Bristol — course offer before 8 April 2027"},
+  {key:"has_programme_offer_by_deadline",scope:null,label:"Griffith — offer by applicable scholarship deadline"},
+] as const;
+export const GRIFFITH_INTAKES = ["2025-T3","2026-T1","2026-T2","2026-T3","2027-T1","2027-T2","2027-T3"] as const;
 export const IELTS_SKILLS = ["reading", "listening", "speaking", "writing"] as const;
 export function uniqueIelts(profile: Record<string, unknown>): Record<string, unknown> | undefined {
   const records = Array.isArray(profile.language_certificates) ? profile.language_certificates.filter((r): r is Record<string, unknown> => !!r && typeof r === "object" && !Array.isArray(r) && r.certificate === "IELTS Academic") : [];
@@ -174,6 +184,44 @@ export function profileScenario(profile: Record<string, unknown>, field: Scenari
     scenario = {...profile, is_full_time_study: value === "unknown" ? null : value === "true"};
     // Change the linked structured study mode too, without inventing a mode for unknown.
     if ("study_mode" in profile) scenario.study_mode = value === "unknown" ? null : value === "true" ? "full_time" : "part_time";
+  } else if (field === "admission_offer") {
+    const offer = OFFER_SCENARIOS.find(o=>o.key===value);
+    const answer = skills.offer_value;
+    if (!offer || !["true","false","unknown"].includes(answer)) throw new Error("Choose a reviewed offer fact and an explicit hypothetical answer.");
+    const fact = answer === "unknown" ? null : answer === "true";
+    if (offer.scope === null) {
+      if (fact !== null && !GRIFFITH_INTAKES.some(i=>i===profile.griffith_commencement_intake)) throw new Error("Declare the applicable Griffith intake before simulating its deadline-specific offer.");
+      scenario = {...profile,[offer.key]:fact};
+    } else {
+      const claims = profile.institutional_claims;
+      if (claims != null && (typeof claims !== "object" || Array.isArray(claims))) throw new Error("Resolve invalid institutional claims first.");
+      const all = (claims ?? {}) as Record<string,unknown>;
+      const scoped = all[offer.scope];
+      if (scoped != null && (typeof scoped !== "object" || Array.isArray(scoped))) throw new Error("Resolve invalid offer scope first.");
+      scenario = {...profile,institutional_claims:{...all,[offer.scope]:{...(scoped as Record<string,unknown> ?? {}),[offer.key]:fact}}};
+    }
+  } else if (field === "research_publication") {
+    if (!["phd", "research_master"].includes(String(profile.degree_level))) throw new Error("Select a research degree in the analyzed profile first.");
+    const status = skills.publication_status;
+    if (!["submitted", "under_review", "accepted", "published", "preprint"].includes(status)) throw new Error("Choose a hypothetical publication status.");
+    const records = profile.research_papers;
+    if (!Array.isArray(records)) throw new Error("Declare your existing publication list (including an explicit empty list) first.");
+    if (value === "new") {
+      const title = (skills.publication_title ?? "").trim();
+      if (!title || records.some(r=>r && typeof r === "object" && typeof r.title === "string" && r.title.trim().replace(/\s+/g," ").toLowerCase()===title.replace(/\s+/g," ").toLowerCase())) throw new Error("Enter a distinct hypothetical publication title.");
+      scenario = {...profile,research_papers:[...records,{title,status}]};
+    } else {
+      if (!/^(0|[1-9]\d*)$/.test(value)) throw new Error("Select an existing publication or a new hypothetical record.");
+      const index = Number(value), record = records[index];
+      if (!record || typeof record !== "object" || Array.isArray(record) || typeof record.title !== "string" || !record.title.trim()) throw new Error("Select a valid existing publication.");
+      scenario = {...profile,research_papers:records.map((r,i)=>i===index?{...r,status}:r)};
+    }
+  } else if (field === "griffith_intake") {
+    if (value !== "unknown" && !GRIFFITH_INTAKES.some(i=>i===value)) throw new Error("Choose a reviewed Griffith intake or Unknown.");
+    const intake = value === "unknown" ? null : value;
+    if ((profile.griffith_commencement_intake ?? null) === intake) throw new Error("Choose a different intake.");
+    // A previous deadline-specific offer is not proof for a different intake.
+    scenario = {...profile,griffith_commencement_intake:intake,has_programme_offer_by_deadline:null};
   } else if (field === "secondary") {
     const record = uniqueSecondary(profile);
     if (!record) throw new Error("Declare exactly one high-school qualification first.");
@@ -210,7 +258,11 @@ export function profileScenario(profile: Record<string, unknown>, field: Scenari
       if (score!==null && (!Number.isFinite(score)||score<scale.min||score>(key==="score"?scale.max:scale.skillMax)||!Number.isInteger(score/scale.step))) throw new Error("Enter a valid score on this report's original scale.");
       next[key]=score===null?"":String(score);
     }
-    if (picked.record.certificate === "TOEFL iBT" && scale.max===120 && ["score",...IELTS_SKILLS].every(k=>next[k]!=="" ) && Number(next.score)!==IELTS_SKILLS.reduce((sum,k)=>sum+Number(next[k]),0)) throw new Error("TOEFL total must equal the sum of the four section scores.");
+    if (picked.record.certificate === "TOEFL iBT" && scale.max===120 && next.score!=="") {
+      const known=IELTS_SKILLS.filter(k=>next[k]!=="");
+      const low=known.reduce((sum,k)=>sum+Number(next[k]),0);
+      if (Number(next.score)<low || Number(next.score)>low+30*(4-known.length)) throw new Error("TOEFL total is inconsistent with the declared section scores.");
+    }
     scenario={...profile,language_certificates:(profile.language_certificates as unknown[]).map((r,i)=>i===picked.index?next:r)};
   } else if (field === "gre") {
     const record = uniqueGre(profile);
@@ -225,20 +277,22 @@ export function profileScenario(profile: Record<string, unknown>, field: Scenari
     }
     next.score = next.verbal !== "" && next.quantitative !== "" ? String(Number(next.verbal) + Number(next.quantitative)) : "";
     scenario = {...profile, academic_tests: (profile.academic_tests as Record<string, unknown>[]).map(r => r === record ? next : r)};
-  } else {
+  } else if (field === "ielts") {
     const record = uniqueIelts(profile);
     if (!record) throw new Error("Add exactly one IELTS Academic certificate in your profile first. No certificate or test date is invented.");
-    const overall = halfBand(value);
-    const next: Record<string, unknown> = {...record, score: String(overall)};
+    const overall = value.trim() === "" ? null : halfBand(value);
+    const next: Record<string, unknown> = {...record, score: overall === null ? "" : String(overall)};
     const bands: number[] = [];
     for (const skill of IELTS_SKILLS) {
       const input = skills[skill] ?? String(record[skill] ?? "");
       if (input.trim() !== "") { const band = halfBand(input); bands.push(band); next[skill] = String(band); }
       else next[skill] = "";
     }
-    if (bands.length === 4 && Math.round(bands.reduce((a,b) => a+b, 0) / 2) / 2 !== overall) throw new Error("Overall must match the rounded average of the four skills.");
+    const sum = bands.reduce((a,b)=>a+b,0);
+    if (overall !== null && (overall < Math.round(sum/2)/2 || overall > Math.round((sum+9*(4-bands.length))/2)/2)) throw new Error("Overall is inconsistent with the declared skill scores.");
     scenario = {...profile, ielts: overall, language_certificates: (profile.language_certificates as Record<string, unknown>[]).map(r => r === record ? next : r)};
   }
+  else { throw new Error("Unsupported scenario fact type."); }
   if (JSON.stringify(scenario) === JSON.stringify(profile)) throw new Error("Change at least one fact in the analyzed profile.");
   return scenario;
 }
@@ -319,6 +373,7 @@ export function academicThresholdMargins(conditions: import("../components/Eligi
     if (row.applicability === "not_applicable" || row.applicability === "unknown") return;
     if (row.children?.length) { row.children.forEach(walk); return; }
     if (row.operator !== "minimum" || !["satisfied", "violated"].includes(row.status) || !row.source_ids?.length || !(["gpa", "secondary_entry_score", "ib_math_grade", "unsw_wam", "hdt_relevant_additional_ects"].includes(row.field) || /^griffith_(master|standard)_\d+_(gpa|thesis_grade|research_component_cp|research_component_fte_semesters)$/.test(row.field) || /^monash_prior_\d+_(ib_english_grade|english_years)$/.test(row.field) || /^gre_report_\d+_(verbal|quantitative|analytical_writing)$/.test(row.field) || /^language_report_\d+_(score|listening|reading|writing|speaking)$/.test(row.field))) return;
+    if (row.actual_is_lower_bound === true) return; // a subtotal is not an exact sensitivity margin
     if (typeof row.actual !== "number" || typeof row.expected !== "number" || !Number.isFinite(row.actual) || !Number.isFinite(row.expected)) return;
     margins.push({label:row.certificate || row.field, actual:row.actual, minimum:row.expected, difference:Number((row.actual-row.expected).toFixed(6))});
   }
@@ -463,4 +518,36 @@ export function validWhatIfComparisonRow(row: WhatIfComparisonRow, id: string): 
   if (row.comparison_performed !== false) return row.reasoning_engine === "swi_prolog" && evaluated.every(Boolean) && row.eligibility_changed === (row.baseline_prolog_status !== row.scenario_prolog_status);
   if (row.eligibility_changed !== false || evaluated.every(Boolean)) return false;
   return row.reasoning_engine === (evaluated.some(Boolean) ? "mixed" : "not_evaluated") && sides.every(([status, conditions, exclusion], i) => evaluated[i] || (status === null && Array.isArray(conditions) && conditions.length === 0 && typeof exclusion === "string" && exclusions.has(exclusion)));
+}
+
+export type ScenarioEdit = {field:ScenarioField; value:string; skills:Record<string,string>};
+/** Compose independent edits in a single counterfactual, retaining the baseline. */
+export function composeProfileScenario(profile:Record<string,unknown>, edits:ScenarioEdit[]) {
+  if (!edits.length || edits.length > 7 || new Set(edits.map(e=>e.field)).size !== edits.length) throw new Error("Choose one to seven distinct scenario fact types.");
+  let result = profile;
+  // Intake invalidates the old deadline claim; an explicitly queued new offer
+  // is applied afterwards irrespective of the order in which edits were added.
+  const ordered = [...edits.filter(e=>e.field==="griffith_intake"), ...edits.filter(e=>e.field!=="griffith_intake")];
+  for (const edit of ordered) result = profileScenario(result, edit.field, edit.value, edit.skills);
+  return result;
+}
+
+type ComparedCondition = import("../components/EligibilityTree").EligibilityCondition;
+export type ConditionDelta = {path:string; baseline:ComparedCondition; scenario:ComparedCondition};
+/** Compare only aligned returned proof nodes. Never recompute a status. */
+export function conditionDeltas(before:ComparedCondition[], after:ComparedCondition[]):ConditionDelta[] | null {
+  const result:ConditionDelta[] = [];
+  const identity=(r:ComparedCondition)=>JSON.stringify([r.field,r.operator??null,r.certificate??null]);
+  const payload=(r:ComparedCondition)=>JSON.stringify([r.status,r.applicability??null,r.actual??null,r.expected??null,r.actual_is_lower_bound??false,r.observed_lower_bound??null,r.source_ids??[],r.profile_input_field??null]);
+  function visit(a:ComparedCondition[], b:ComparedCondition[], parent:string):boolean {
+    if(a.length!==b.length) return false;
+    for(let i=0;i<a.length;i++) {
+      const x=a[i],y=b[i],path=parent?`${parent}.${i+1}`:String(i+1);
+      if(!x||!y||identity(x)!==identity(y)) return false;
+      if(payload(x)!==payload(y)) result.push({path,baseline:x,scenario:y});
+      if(!visit(x.children??[],y.children??[],path)) return false;
+    }
+    return true;
+  }
+  return visit(before,after,"")?result:null;
 }

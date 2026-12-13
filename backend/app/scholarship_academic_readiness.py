@@ -10,12 +10,13 @@ from __future__ import annotations
 from datetime import date, timedelta
 from calendar import monthrange
 from copy import deepcopy
-from .qualification_dates import parse_iso_date
+from .qualification_dates import parse_iso_date, consistent_report_date
 from .academic_background import resolve_completed_degree
-from .profile_evaluator import numeric_score, maastricht_programme_fact
+from .profile_evaluator import numeric_score, maastricht_programme_fact, declared_target_degree
 from .research_profile import publication_counts
 from .verified_catalog import get_verified_sources
 from .verified_tree_bridge import evaluate_verified_tree
+from .fact_identity import same_json_fact
 
 RESEARCH_AWARDS = frozenset({'griffith_guiprs', 'griffith_guprs'})
 GRIFFITH_COURSEWORK = frozenset({'griffith_vice_chancellor_international', 'griffith_international_academic_merit'})
@@ -64,14 +65,31 @@ SECONDARY_ENTRY = {
 }
 
 FIELDS = ('score', 'listening', 'reading', 'writing', 'speaking')
+IELTS_SCORING_SOURCE = ('src_ielts_band_arithmetic_320', 'https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail')
+
+def _ielts_scoring_trusted(sources):
+    rows = [r for r in sources if r.get('id') == IELTS_SCORING_SOURCE[0]]
+    return len(rows) == 1 and rows[0].get('url') == IELTS_SCORING_SOURCE[1] and rows[0].get('status') == 'official_source_reviewed' and rows[0].get('source_type') == 'official_test_provider_website'
+
+def ielts_overall_from_bands(bands):
+    """Four half-band operands; round .25/.75 up, not Python bankers rounding."""
+    if len(bands) != 4 or any(v is None for v in bands):
+        return None
+    return ((sum(int(v * 2) for v in bands) + 2) // 4) / 2
+
 
 
 def _trusted(source_id, url, sources, *, allow_partial=False):
     matching = [s for s in sources if s.get('id') == source_id]
     statuses = {'official_source_reviewed', 'official_source_reviewed_partial'} if allow_partial else {'official_source_reviewed'}
+    from urllib.parse import urlsplit
+    host = urlsplit(url).hostname or ''
+    country = ('Australia' if host.endswith('.edu.au') or host in ('monash.edu', 'www.monash.edu') else 'United Kingdom' if host.endswith('.ac.uk')
+               else 'Netherlands' if host.endswith('.maastrichtuniversity.nl') else None)
     return (len(matching) == 1 and matching[0].get('url') == url
             and matching[0].get('source_type') == 'official_university_website'
-            and matching[0].get('status') in statuses)
+            and matching[0].get('status') in statuses
+            and (country is None or matching[0].get('country') == country))
 
 
 def _osr_trusted(sources):
@@ -96,8 +114,8 @@ def _report_policy(cert, family):
         thresholds = (169,)*5 if family == 'deakin_bachelor' else (180,)*5 if family == 'unsw' and kind == 'Cambridge C2 Proficiency' else (176,169,169,169,169)
         return kind, thresholds, (210 if kind == 'Cambridge C1 Advanced' else 230,)*5, 1, 80
     if kind == 'PTE Academic' and family == 'griffith':
-        tested = parse_iso_date(cert.get('test_date'))
-        if not tested or cert.get('test_year') not in (None,'',str(tested.year),tested.year):
+        tested = consistent_report_date(cert)
+        if not tested:
             return None
         thresholds = (55,47,47,47,47) if tested >= date(2025,8,7) else (58,50,50,50,50)
         return kind, thresholds, (90,)*5, 1, 10
@@ -111,8 +129,8 @@ def _report_policy(cert, family):
             return None
         raw_date = cert.get('test_date')
         if raw_date not in (None, ''):
-            tested = parse_iso_date(raw_date)
-            if tested is None or cert.get('test_year') not in (None, '', str(tested.year), tested.year):
+            tested = consistent_report_date(cert)
+            if tested is None:
                 return None
         # This distinct 0–120 variant is reviewed for UNSW only. Never
         # interpret it as a global 1–6 report after the scale transition.
@@ -126,14 +144,8 @@ def _report_policy(cert, family):
         return None
     # The two TOEFL scales are not interchangeable. Exact date selects policy;
     # never infer a conversion from the magnitude of the entered score.
-    raw = cert.get('test_date')
-    try:
-        tested = date.fromisoformat(raw) if isinstance(raw, str) else None
-    except ValueError:
-        tested = None
-    if tested is None or tested.isoformat() != raw:
-        return None
-    if cert.get('test_year') not in (None, '', str(tested.year), tested.year):
+    tested = consistent_report_date(cert)
+    if tested is None:
         return None
     if family == 'deakin_bachelor':
         if tested >= date(2026, 1, 21):
@@ -159,12 +171,24 @@ def evaluate_academic_readiness(scholarship_id: str, profile: dict, course_code:
         raise ValueError('Course is outside the reviewed award scope')
     if context is not None and not isinstance(context, dict):
         raise ValueError('Invalid programme assessment context')
+    # An omitted context uses the same exact-course snapshot as What-if.
+    # An explicit context (even empty) is the caller's current input; do not
+    # merge it with older saved values or borrow from other courses.
+    if context is None and course_code is not None:
+        stored = profile.get('programme_contexts')
+        candidate = stored.get(course_code) if isinstance(stored, dict) else None
+        context = candidate if isinstance(candidate, dict) else None
     sources = get_verified_sources()
+    routes = released_programme_routes(sources)
+    target_degree = declared_target_degree(profile)
     is_research = scholarship_id in RESEARCH_AWARDS
     reviewed = is_research and _trusted(TIPS_ID, TIPS_URL, sources)
     result = {
-        'available_courses': [{'code': r['code'], 'name': r['name'], 'secondary_entry': r.get('secondary_entry')} for r in released_programme_routes(sources) if scholarship_id in r['scholarship_ids'] and (r['score_route'] or (r['code']=='maastricht_hdt' and maastricht_programme_fact(profile, allow_legacy_readiness=True)=='MSc Health and Digital Transformation')) and profile.get('degree_level') == r['degree'] and profile.get('target_degree_level') in (None,r['degree'])],
+        'available_courses': [{'code': r['code'], 'name': r['name'], 'secondary_entry': r.get('secondary_entry')} for r in routes if scholarship_id in r['scholarship_ids'] and (r['score_route'] or (r['code']=='maastricht_hdt' and maastricht_programme_fact(profile, allow_legacy_readiness=True)=='MSc Health and Digital Transformation')) and declared_target_degree(profile) == r['degree']],
         'scholarship_id': scholarship_id,
+        'requested_programme_code': course_code,
+        'programme_route_status': 'not_selected',
+        'programme_assessment_scope': 'reviewed_components_only',
         'scope': 'separate_programme_language_score_component',
         'research_counts': publication_counts(profile) if is_research else None,
         'research_selection_source_url': TIPS_URL if reviewed else None,
@@ -177,6 +201,24 @@ def evaluate_academic_readiness(scholarship_id: str, profile: dict, course_code:
         'scholarship_verdict_changed': False,
         'language_score_component': {'status': 'unknown', 'reasoning_engine': 'not_evaluated', 'conditions': []},
     }
+    # Evidence/route applicability is not an eligibility verdict. Reject a
+    # stale selection before evaluating any unrelated academic components.
+    if course_code is not None:
+        expected_degree = 'master_coursework' if course_code == 'maastricht_hdt' else COURSES[course_code][0]
+        if target_degree != expected_degree:
+            result['programme_route_status'] = 'degree_missing_or_outside_route'
+        elif not any(r['code'] == course_code and scholarship_id in r['scholarship_ids'] for r in routes):
+            result['programme_route_status'] = 'route_evidence_unavailable'
+        elif course_code == 'maastricht_hdt' and maastricht_programme_fact(profile, allow_legacy_readiness=True) != 'MSc Health and Digital Transformation':
+            result['programme_route_status'] = 'programme_identity_unresolved'
+        elif course_code == 'maastricht_hdt' and not _trusted(*MAASTRICHT_GRE, sources):
+            result['programme_route_status'] = 'route_evidence_unavailable'
+        else:
+            result['programme_route_status'] = 'reviewed_route'
+        if result['programme_route_status'] != 'reviewed_route':
+            result['programme_next_steps'] = readiness_steps(result)
+            result['programme_entry_review'] = programme_entry_review(result)
+            return result
     if scholarship_id == MAASTRICHT and _trusted(MAASTRICHT_SOURCE, MAASTRICHT_URL, sources):
         result['programme_guidance'] = {'name': 'Maastricht MSc Health and Digital Transformation (example participating programme)', 'url': MAASTRICHT_URL,
             'cycle': '2027–2028 (September 2027)',
@@ -185,17 +227,16 @@ def evaluate_academic_readiness(scholarship_id: str, profile: dict, course_code:
                       'A relevant Dutch university bachelor awarded before September 2027 has a direct published route; other EEA or bachelor-plus-master cases are reviewed by the Board.',
                       'A relevant non-EEA university bachelor route requires a sufficient GRE General report; a professional bachelor route can demonstrate academic skills by a thesis and at least 12 relevant additional ECTS in statistics and methodology, or GRE. The admissions board determines relevance.',
                       'Scholarship applicants must respect the programme scholarship application deadline of 10 December 2026; application status is separate from eligibility.']}
-    if (scholarship_id == MAASTRICHT and profile.get('degree_level') == 'master_coursework'
-            and profile.get('target_degree_level') in (None, 'master_coursework')
+    if (scholarship_id == MAASTRICHT and declared_target_degree(profile) == 'master_coursework'
             and maastricht_programme_fact(profile, allow_legacy_readiness=True) == 'MSc Health and Digital Transformation'
-            and any(r['code']=='maastricht_hdt' for r in released_programme_routes(sources))
+            and any(r['code']=='maastricht_hdt' for r in routes)
             and _trusted(MAASTRICHT_SOURCE, MAASTRICHT_URL, sources) and _trusted(*MAASTRICHT_GRE, sources)):
         result['maastricht_gre_score_component'] = _gre_component(profile)
         result['maastricht_gre_source_url'] = MAASTRICHT_GRE[1]
         result['academic_entry_component'] = _maastricht_academic_skills(profile)
         result['academic_entry_source_url'] = MAASTRICHT_URL
         result['maastricht_academic_scope'] = 'Dutch university bachelor: listed relevant domain and award date; professional bachelor: thesis plus relevant extra ECTS OR sufficient GRE; non-EEA university bachelor: GRE; other routes require Board review. Only one declared completed bachelor record is used.'
-    if reviewed:
+    if reviewed and target_degree in ('research_master', 'phd'):
         from .research_profile import research_inventory
         result['research_inventory'] = research_inventory(profile)
         if scholarship_id in RESEARCH_AWARDS and isinstance(profile.get('academic_history'), list) and profile['academic_history'] and _trusted(*GRIFFITH_EQUIVALENCE, sources):
@@ -210,12 +251,15 @@ def evaluate_academic_readiness(scholarship_id: str, profile: dict, course_code:
         if course_code == 'maastricht_hdt' and 'maastricht_gre_score_component' in result:
             result['programme_code'] = course_code
             result['programme_source_url'] = MAASTRICHT_URL
+        elif 'academic_entry_component' in result or 'research_standard_pathways' in result:
+            result['programme_route_status'] = 'profile_linked_components'
         result['programme_next_steps'] = readiness_steps(result)
+        result['programme_entry_review'] = programme_entry_review(result)
         return result
-    if not any(r['code']==course_code and scholarship_id in r['scholarship_ids'] for r in released_programme_routes(sources)):
+    if not any(r['code']==course_code and scholarship_id in r['scholarship_ids'] for r in routes):
         return result
     degree, _, source_id, url, family = COURSES[course_code]
-    if profile.get('degree_level') != degree or profile.get('target_degree_level') not in (None, degree):
+    if declared_target_degree(profile) != degree:
         return result
     if not _trusted(source_id, url, sources):
         return result
@@ -236,39 +280,76 @@ def evaluate_academic_readiness(scholarship_id: str, profile: dict, course_code:
     else:
         result['programme_source_url'] = url
     result['programme_code'] = course_code
+    # Reference thresholds are exposed even without a declared report. They
+    # are not applicant facts, not a synthetic certificate, and not a verdict.
+    ielts_policy = _report_policy({'certificate': 'IELTS Academic'}, family)
+    if ielts_policy is not None:
+        result['ielts_academic_reference'] = {
+            'thresholds': dict(zip(FIELDS, ielts_policy[1])),
+            'source_ids': sorted(source_ids),
+            'scope': 'reference_only_not_a_declared_certificate',
+        }
     records = profile.get('language_certificates')
     records = records if isinstance(records, list) else []
     extra_policy = EXTRA_SCORE_SOURCES.get(family)
     extra_trusted = extra_policy is not None and _trusted(*extra_policy, sources)
     comparable = [(i, c, _report_policy(c, family)) for i, c in enumerate(records, 1) if isinstance(c, dict)]
     rules, facts = [], {}
+    base_report_sources = set(source_ids)
     for index, cert, policy in comparable:
         if policy is None:
             continue
+        report_sources = set(base_report_sources)
         # The new PTE/TOEFL routes are only enabled with their specific policy source.
         if (family in {'deakin', 'deakin_bachelor'} and cert.get('certificate') in {'PTE Academic', 'TOEFL iBT', 'Cambridge C1 Advanced', 'Cambridge C2 Proficiency'}) or (family in {'bristol', 'unsw'} and cert.get('certificate') in {'PTE Academic','Cambridge C1 Advanced','Cambridge C2 Proficiency'}):
             if not extra_trusted:
                 continue
-            source_ids.add(extra_policy[0])
+            report_sources.add(extra_policy[0])
         if cert.get('certificate') == 'IELTS Academic One Skill Retake':
             if not _osr_trusted(sources):
                 continue
-            source_ids.add(OSR_SOURCE[0])
+            report_sources.add(OSR_SOURCE[0])
         label, thresholds, maxima, step, minimum = policy
         children = []
         # Validate declared operands, not eligibility. A complete 0–120 TOEFL
         # total is the sum of the four section scores. Conflicting facts are
         # not a failed qualification and must not produce a positive verdict.
         scores = [_score(cert.get(field), maximum, step=step, minimum=minimum) for field, maximum in zip(FIELDS, maxima)]
-        if cert.get('certificate') == 'TOEFL iBT' and maxima[0] == 120 and all(v is not None for v in scores) and scores[0] != sum(scores[1:]):
-            scores = [None] * len(FIELDS)
-            result.setdefault('language_report_conflicts', []).append({'report_index': index, 'reason': 'TOEFL_120_total_section_mismatch'})
+        if cert.get('certificate') == 'TOEFL iBT' and maxima[0] == 120:
+            bands = scores[1:]
+            low = sum(v for v in bands if v is not None)
+            high = low + 30 * bands.count(None)
+            if cert.get('score') in (None, '') and low == high:
+                scores[0] = low
+                result.setdefault('derived_language_facts', []).append({'report_index': index, 'field': 'score', 'value': low, 'basis': 'TOEFL_120_same_report_section_sum'})
+            elif cert.get('score') not in (None, '') and (scores[0] is not None and not low <= scores[0] <= high or low == high and scores[0] != low):
+                # Bounds establish arithmetic consistency, not admission. Even
+                # a partial report can contradict its declared total.
+                scores = [None] * len(FIELDS)
+                result.setdefault('language_report_conflicts', []).append({'report_index': index, 'reason': 'TOEFL_120_total_section_mismatch'})
+        # IELTS Academic overall is a deterministic score normalization, not
+        # an admission rule. OSR uses the updated report's four section bands.
+        if cert.get('certificate') in ('IELTS Academic', 'IELTS Academic One Skill Retake') and _ielts_scoring_trusted(sources):
+            bands = scores[1:]
+            total = ielts_overall_from_bands(bands)
+            low = ielts_overall_from_bands([0 if v is None else v for v in bands])
+            high = ielts_overall_from_bands([9 if v is None else v for v in bands])
+            if total is not None:
+                report_sources.add(IELTS_SCORING_SOURCE[0])
+            if total is not None and cert.get('score') in (None, ''):
+                scores[0] = total
+                result.setdefault('derived_language_facts', []).append({'report_index': index, 'field': 'score', 'value': total, 'basis': 'IELTS_same_report_rounded_mean', 'source_url': IELTS_SCORING_SOURCE[1]})
+            elif cert.get('score') not in (None, '') and (scores[0] is not None and not low <= scores[0] <= high or total is not None and scores[0] != total):
+                report_sources.add(IELTS_SCORING_SOURCE[0])
+                scores = [None] * len(FIELDS)
+                result.setdefault('language_report_conflicts', []).append({'report_index': index, 'reason': 'IELTS_overall_band_mismatch', 'source_url': IELTS_SCORING_SOURCE[1]})
         for field, threshold, actual in zip(FIELDS, thresholds, scores):
             name = f'language_report_{index}_{field}'
             facts[name] = actual
             children.append({'field': name, 'certificate': f'{label} · report {index} · {"overall" if field == "score" else field}', 'operator': 'minimum', 'expected': threshold,
                              'verified': True, 'evidence_reviewed': True,
-                             'source_ids': sorted(source_ids), 'evidence_excerpt': f'{label}: minimum {threshold} for {field} in this programme'})
+                             'source_ids': sorted(report_sources), 'evidence_excerpt': f'{label}: minimum {threshold} for {field} in this programme'})
+        source_ids.update(report_sources)
         rules.append({'operator': 'all', 'rules': children})
     if not rules:
         # No supported, date-comparable report: explicitly pass an unknown
@@ -284,12 +365,50 @@ def evaluate_academic_readiness(scholarship_id: str, profile: dict, course_code:
     from .academic_background import reuse_degree_context
     context, conflicts = reuse_degree_context(profile, course_code, context or {})
     result['profile_context_conflicts'] = conflicts
+    # A single explicitly declared qualification can supply the score basis;
+    # it does not establish admission, select a programme, or invent a date.
+    if course_code in SECONDARY_ENTRY:
+        year, sid, url, routes = SECONDARY_ENTRY[course_code]
+        if _trusted(sid, url, sources) and context.get('secondary_entry_route') in (None, ''):
+            route = declared_secondary_route(profile, routes)
+            if route is not None:
+                context['secondary_entry_route'] = route
+                result['derived_secondary_entry_route'] = route
     result.update(_extended_components(course_code, profile, context, rules, facts, source_ids, sources))
     # Expose only a source-gated, reviewed route; do not promote partial results.
     result['programme_assessment_scope'] = 'reviewed_components_only'
     result['programme_next_steps'] = readiness_steps(result)
+    result['programme_entry_review'] = programme_entry_review(result)
     return result
 
+
+def programme_entry_review(result):
+    """Summarize partial SWI-Prolog components for cross-view consistency.
+
+    A failed reviewed route is not proof that full admission is impossible.
+    This metadata must never replace a scholarship rule or applicant claim.
+    """
+    # Prefer the enclosing Prolog OR/pathway result. Do not report a
+    # failed alternative as a mandatory shortfall, and do not drop a
+    # reviewed score/grade simply because its enclosing route is absent.
+    def executed(key):
+        row = result.get(key)
+        return (isinstance(row, dict) and row.get('reasoning_engine') == 'swi_prolog'
+                and row.get('status') in ('satisfied', 'violated', 'unknown'))
+
+    keys = ['academic_entry_component', 'academic_entry_grade_component',
+            'subject_prerequisite_component']
+    for alternatives in (('reviewed_english_pathways', 'standard_dated_score_component', 'language_score_component'),
+                         ('research_standard_pathways', 'research_qualification_component')):
+        selected = next((key for key in alternatives if executed(key)), None)
+        if selected is not None:
+            keys.append(selected)
+    components = {key: result[key]['status'] for key in keys if executed(key)}
+    return {'scope': 'reviewed_components_only', 'route_status': result.get('programme_route_status', 'not_selected'),
+            'component_statuses': components,
+            'unmet_components': [k for k, status in components.items() if status == 'violated'],
+            'unknown_components': [k for k, status in components.items() if status == 'unknown'],
+            'full_admission_status': 'unknown'}
 
 
 # Source-scoped standard test timing. Griffith coursework lists a two-year age
@@ -500,9 +619,7 @@ def _extended_components(code, profile, context, rules, facts, source_ids, sourc
                 continue
             if cert.get('certificate') not in {'IELTS Academic','PTE Academic','TOEFL iBT','Cambridge C1 Advanced','Cambridge C2 Proficiency','IELTS Academic One Skill Retake'}:
                 continue
-            day = parse_iso_date(cert.get('test_date'))
-            if day and cert.get('test_year') not in (None, '', str(day.year), day.year):
-                day = None
+            day = consistent_report_date(cert)
             name = f'language_report_{index}_date'
             inputs[name] = _date_number(day) if start_min and start_max else None
             # Without a valid anchor, expected bounds are absent: an unknown
@@ -572,6 +689,11 @@ def _extended_components(code, profile, context, rules, facts, source_ids, sourc
                    _leaf('moi_taught_examined_english', True, sid, 'Fully taught and examined in English (excluding study abroad years)'),
                    {'operator':'any','rules':[{'operator':'all','rules':[_leaf('moi_degree_kind','bachelor',sid,'Bachelor qualification'),_leaf('moi_full_time_years',2,sid,'Full-time bachelor years','minimum')]},
                                              {'operator':'all','rules':[_leaf('moi_degree_kind','master',sid,'Master qualification'),_leaf('moi_full_time_years',1,sid,'Full-time master years','minimum')]}]}]
+            # If the same awarded qualification has an exact date, use it
+            # rather than allowing a same-year award after commencement.
+            if context.get('moi_completion_date') is not None:
+                inputs['moi_completion_date'] = _date_number(parse_iso_date(context['moi_completion_date']))
+                alt.append(_leaf('moi_completion_date', _date_number(start), sid, 'Declared award date no later than commencement (YYYYMMDD)', 'maximum'))
             result['alternative_english_source_url'] = BRISTOL_POLICY[1]
         course_sid = BRISTOL_COURSE_SOURCE
         if _trusted(course_sid, BRISTOL_COURSE_URL, sources, allow_partial=True):
@@ -685,12 +807,16 @@ def _unsw_prior_english(profile, start, sid):
 
 def compare_programme_language(baseline: dict, scenario: dict) -> list[dict]:
     """Separate route-level What-if; never infer a selected course or change an award verdict."""
-    if (all(baseline.get(k) == scenario.get(k) for k in ('language_certificates', 'programme_contexts', 'academic_history', 'academic_tests'))
+    degrees = tuple(declared_target_degree(p) for p in (baseline, scenario))
+    if (degrees[0] == degrees[1]
+            and all(same_json_fact(baseline.get(k), scenario.get(k)) for k in ('language_certificates', 'programme_contexts', 'academic_history', 'academic_tests'))
             and maastricht_programme_fact(baseline, allow_legacy_readiness=True) == maastricht_programme_fact(scenario, allow_legacy_readiness=True)):
         return []
     rows = []
     for code, (degree, awards, *_rest) in COURSES.items():
-        if any(p.get('degree_level') != degree or p.get('target_degree_level') not in (None, degree) for p in (baseline, scenario)):
+        # Keep the union of routes relevant to either snapshot. The readiness
+        # service explicitly marks an out-of-degree side as not evaluated.
+        if degree not in degrees:
             continue
         # Same published score policy for all associated awards; compare once.
         sid = sorted(awards)[0]
@@ -704,18 +830,23 @@ def compare_programme_language(baseline: dict, scenario: dict) -> list[dict]:
         comparisons = {key: {'baseline': before.get(key, _empty_component()), 'scenario': after.get(key, _empty_component())} for key in component_keys}
         # Research qualification policies differ by award, even for the same programme.
         for research_id in sorted(awards & RESEARCH_AWARDS):
-            pair = [evaluate_academic_readiness(research_id, p, code, (p.get('programme_contexts') or {}).get(code) if isinstance(p.get('programme_contexts'),dict) else None) for p in (baseline,scenario)]
+            pair = [before, after] if research_id == sid else [evaluate_academic_readiness(research_id, p, code) for p in (baseline,scenario)]
             comparisons['research_qualification_'+research_id] = {'baseline':pair[0].get('research_qualification_component',_empty_component()),'scenario':pair[1].get('research_qualification_component',_empty_component())}
             comparisons['research_standard_pathways_'+research_id] = {'baseline':pair[0].get('research_standard_pathways',_empty_component()),'scenario':pair[1].get('research_standard_pathways',_empty_component())}
         rows.append({'course_code': code, 'course_name': COURSE_NAMES[code], 'scholarship_ids': sorted(awards),
                      'baseline': before['language_score_component'], 'scenario': after['language_score_component'],
-                     'programme_source_url': after.get('programme_source_url'), 'language_policy_source_url': after.get('language_policy_source_url'),
+                     'programme_source_url': after.get('programme_source_url') or before.get('programme_source_url'), 'language_policy_source_url': after.get('language_policy_source_url') or before.get('language_policy_source_url'),
                      'scope': 'hypothetical_programme_score_only', 'scholarship_verdict_changed': False,
-                     'academic_entry_source_url': after.get('academic_entry_source_url'),
-                     'reviewed_component_comparisons': comparisons})
-    if all(p.get('degree_level')=='master_coursework' and maastricht_programme_fact(p, allow_legacy_readiness=True)=='MSc Health and Digital Transformation' for p in (baseline,scenario)):
+                     'academic_entry_source_url': after.get('academic_entry_source_url') or before.get('academic_entry_source_url'),
+                     'reviewed_component_comparisons': comparisons,
+                     'baseline_entry_review': before.get('programme_entry_review'), 'scenario_entry_review': after.get('programme_entry_review'),
+                     'baseline_route_status': before.get('programme_route_status'), 'scenario_route_status': after.get('programme_route_status'),
+                     'baseline_profile_context_conflicts': before.get('profile_context_conflicts', []), 'scenario_profile_context_conflicts': after.get('profile_context_conflicts', []),
+                     'baseline_language_report_conflicts': before.get('language_report_conflicts', []), 'scenario_language_report_conflicts': after.get('language_report_conflicts', []),
+                     'baseline_derived_language_facts': before.get('derived_language_facts', []), 'scenario_derived_language_facts': after.get('derived_language_facts', [])})
+    if any(declared_target_degree(p)=='master_coursework' and maastricht_programme_fact(p, allow_legacy_readiness=True)=='MSc Health and Digital Transformation' for p in (baseline,scenario)):
         before,after = (evaluate_academic_readiness(MAASTRICHT,p,'maastricht_hdt') for p in (baseline,scenario))
-        rows.append({'course_code':'maastricht_hdt','course_name':'Maastricht MSc Health and Digital Transformation','scholarship_ids':[MAASTRICHT], 'baseline':before['language_score_component'],'scenario':after['language_score_component'],'programme_source_url':after.get('programme_source_url'),'scope':'hypothetical_reviewed_components_only','scholarship_verdict_changed':False,'reviewed_component_comparisons':{k:{'baseline':before.get(k,_empty_component()),'scenario':after.get(k,_empty_component())} for k in ('academic_entry_component','maastricht_gre_score_component')}})
+        rows.append({'course_code':'maastricht_hdt','course_name':'Maastricht MSc Health and Digital Transformation','scholarship_ids':[MAASTRICHT], 'baseline':before['language_score_component'],'scenario':after['language_score_component'],'programme_source_url':after.get('programme_source_url') or before.get('programme_source_url'),'scope':'hypothetical_reviewed_components_only','scholarship_verdict_changed':False,'baseline_entry_review':before.get('programme_entry_review'),'scenario_entry_review':after.get('programme_entry_review'),'baseline_route_status':before.get('programme_route_status'),'scenario_route_status':after.get('programme_route_status'),'reviewed_component_comparisons':{k:{'baseline':before.get(k,_empty_component()),'scenario':after.get(k,_empty_component())} for k in ('academic_entry_component','maastricht_gre_score_component')}})
     return rows
 
 
@@ -747,6 +878,26 @@ def readiness_steps(result):
     steps.append({'component':'full_admission', 'status':'unknown',
                   'action':'Review any remaining programme conditions and, when applying, consult the university', 'scope':'manual_review'})
     return steps
+
+
+def declared_secondary_route(profile, routes):
+    """Recognize an unambiguous declared diploma, not an admission verdict.
+
+    If the student has another supported test route, require a choice instead
+    of picking one route on their behalf. No GPA or nationality substitution.
+    """
+    history = profile.get('academic_history')
+    schools = [r for r in history if isinstance(r, dict) and r.get('degree_level') == 'high_school'] if isinstance(history, list) else []
+    if len(schools) != 1:
+        return None
+    r = schools[0]
+    route = {'ib_diploma': 'ib', 'vietnam_diploma': 'vietnam'}.get(r.get('secondary_qualification')) if isinstance(r.get('secondary_qualification'), str) else None
+    if route == 'vietnam' and str(r.get('award_country') or '').strip().casefold() not in ('vietnam', 'viet nam', 'việt nam'):
+        return None
+    tests = profile.get('academic_tests')
+    if isinstance(tests, list) and any(isinstance(t, dict) and isinstance(t.get('exam'), str) and t['exam'].lower() in {'sat', 'act'} & set(routes) for t in tests):
+        return None
+    return route if route in routes else None
 
 
 def _secondary_entry_component(code, profile, context):
@@ -792,8 +943,8 @@ def _secondary_entry_component(code, profile, context):
         reports = [r for r in tests if isinstance(r,dict) and r.get('exam')==route.upper()] if isinstance(tests,list) else []
         valid = []
         for r in reports:
-            day = parse_iso_date(r.get('test_date'))
-            if not day or day>start or r.get('test_year') not in (None,'',str(day.year),day.year):
+            day = consistent_report_date(r)
+            if not day or day>start:
                 continue
             if route=='sat' and day<date(2016,3,1):
                 continue
@@ -806,8 +957,21 @@ def _secondary_entry_component(code, profile, context):
                         continue
                     valid.append(vals)
             else:
-                v = _score(r.get('score'),1600,step=10,minimum=400) if route=='sat' else _score(r.get('score'),36,minimum=1)
-                if v is not None: valid.append(v)
+                if route == 'sat':
+                    v = _score(r.get('score'),1600,step=10,minimum=400)
+                    sections = [_score(r.get(k),800,step=10,minimum=200) for k in ('sat_reading_writing','sat_math')]
+                    known = sum(n for n in sections if n is not None)
+                    lower, upper = known + 200 * sections.count(None), known + 800 * sections.count(None)
+                    # SAT total is the same-report section sum, not an
+                    # institutional superscore. No cross-report substitution.
+                    if r.get('score') in (None, '') and lower == upper:
+                        v = lower
+                    if v is not None and lower <= v <= upper:
+                        valid.append(v)
+                else:
+                    v = _score(r.get('score'),36,minimum=1)
+                    if v is not None:
+                        valid.append(v)
         if valid and len(valid)==len(reports):
             if code=='monash_c2001':
                 total = sum(max(v[i] for v in valid) for i in range(len(valid[0])))
@@ -836,6 +1000,16 @@ def _monash_ib_math_component(profile, context):
     return evaluate_verified_tree([{'operator':'any','rules':branches}],facts,lambda p,r:p.get(r['field']),{sid})
 
 
+def _native_griffith_master_record(record):
+    """An exact awarding institution; a supplied incompatible country blocks reuse."""
+    if not isinstance(record, dict) or record.get('degree_level') not in ('master', 'research_master') or record.get('status') != 'completed':
+        return False
+    institution = record.get('institution')
+    country = record.get('award_country')
+    return (isinstance(institution, str) and institution.strip().casefold() == 'griffith university'
+            and (country in (None, '') or (isinstance(country, str) and country.strip().casefold() in ('australia', 'au'))))
+
+
 def _research_qualification_component(profile, *, first_class=False):
     """Reviewed Griffith Class I / IIA master's-equivalence grade component only.
 
@@ -849,7 +1023,7 @@ def _research_qualification_component(profile, *, first_class=False):
     rows = [r for r in history if isinstance(r,dict) and r.get('status')=='completed' and r.get('degree_level') in ('master','research_master')] if isinstance(history,list) else []
     facts, branches = {}, []
     for i,r in enumerate(rows,1):
-        if str(r.get('institution') or '').strip().casefold() != 'griffith university':
+        if not _native_griffith_master_record(r):
             continue
         prefix = f'griffith_master_{i}_'
         for key,scale in [('gpa','gpa_scale'),('thesis_grade','thesis_grade_scale')]:
@@ -881,7 +1055,7 @@ def _griffith_standard_research_paths(profile, *, first_class=False):
             classes = {'class i':'I','first class':'I','first class honours':'I','first-class honours':'I','class iia':'IIA','class 2a':'IIA','honours 2a':'IIA','upper second class':'IIA','class iib':'IIB','class 2b':'IIB','lower second class':'IIB','class iii':'III','third class':'III'}
             facts[prefix+'honours_class'] = classes.get(raw)
             branches.append({'operator':'all','rules':[_leaf(prefix+'aqf8_honours',True,sid,'Completed Australian AQF Level 8 Bachelor Honours'),_leaf(prefix+'honours_class',['I'] if first_class else ['I','IIA'],sid,'Awarded Honours classification','one_of')]})
-        elif r.get('degree_level') in ('master','research_master') and str(r.get('institution') or '').strip().casefold()=='griffith university':
+        elif _native_griffith_master_record(r):
             for key,scale in [('gpa','gpa_scale'),('thesis_grade','thesis_grade_scale')]:
                 v = numeric_score(r.get(key)); facts[prefix+key] = v if v is not None and 0<=v<=7 and numeric_score(r.get(scale))==7 else None
             for key in ('research_component_cp','research_component_fte_semesters'):
@@ -910,9 +1084,34 @@ def direct_griffith_honours_fact(profile, *, first_class=False):
               and _declared_bool(r.get('australian_aqf8_honours')) is True
               and isinstance(r.get('honours_classification'), str)
               and r['honours_classification'].strip()]
-    if not direct or not _trusted(*GRIFFITH_EQUIVALENCE, get_verified_sources()):
+    sources = get_verified_sources()
+    if not direct or not _trusted(*GRIFFITH_EQUIVALENCE, sources):
+        return None
+    if next(r for r in sources if r.get('id') == GRIFFITH_EQUIVALENCE[0]).get('country') != 'Australia':
         return None
     result = _griffith_standard_research_paths({'academic_history': direct}, first_class=first_class)
+    return True if result.get('reasoning_engine') == 'swi_prolog' and result.get('status') == 'satisfied' else None
+
+
+def griffith_master_qualification_fact(profile, *, first_class=False):
+    """Reuse the published standard *native Griffith Master* pathway.
+
+    The HDR equivalence page explicitly covers scholarship qualifications.
+    Positive proof from the same degree's GPA, examined research grade and
+    normal research component is sufficient for this limited fact. Other
+    universities, smaller/ungraded components and discretionary equivalence
+    remain unknown, not false. Never equate this with admission or an award.
+    """
+    history = profile.get('academic_history')
+    if not isinstance(history, list):
+        return None
+    rows = [r for r in history if _native_griffith_master_record(r)]
+    sources = get_verified_sources()
+    if not rows or not _trusted(*GRIFFITH_EQUIVALENCE, sources):
+        return None
+    if next(r for r in sources if r.get('id') == GRIFFITH_EQUIVALENCE[0]).get('country') != 'Australia':
+        return None
+    result = _griffith_standard_research_paths({'academic_history': rows}, first_class=first_class)
     return True if result.get('reasoning_engine') == 'swi_prolog' and result.get('status') == 'satisfied' else None
 
 

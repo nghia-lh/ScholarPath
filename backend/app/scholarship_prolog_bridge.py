@@ -78,22 +78,25 @@ def run_prolog(goal: str) -> str:
             f"Missing Prolog rules: {RULES_FILE}"
         )
 
-    process = subprocess.run(
-        [
-            swipl,
-            "-q",
-            "-s",
-            str(RULES_FILE),
-            "-g",
-            goal,
-            "-t",
-            "halt",
-        ],
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=False,
-    )
+    try:
+        process = subprocess.run(
+            [
+                swipl,
+                "-q",
+                "-s",
+                str(RULES_FILE),
+                "-g",
+                goal,
+                "-t",
+                "halt",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError, UnicodeError) as exc:
+        raise RuntimeError("SWI-Prolog execution unavailable or timed out") from exc
 
     if process.returncode != 0:
         raise RuntimeError(

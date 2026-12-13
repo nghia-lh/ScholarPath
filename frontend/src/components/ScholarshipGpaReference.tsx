@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import GpaScalePreview from "./GpaScalePreview";
 
 type CatalogItem = {
   id: string;
@@ -23,6 +24,7 @@ type GpaResult = {
   academic_cycle?: string | null;
   available_cycles?: string[];
   available_pass_marks?: number[];
+  reference_previews?: {academic_cycle:string;qualification_type:string;source_url:string;target_minimum_gpa:number;target_gpa_scale:number;rows:{scale:number;pass_mark:number;minimum_gpa:number}[]}[];
   source_url?: string | null;
   method?: string;
   note: string;
@@ -41,9 +43,8 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
   // In scholarship results use the analyzed facts, not a second editable profile.
   const actualPassMark = fixedScholarshipId ? initialPassMark : passMark;
   const actualQualification = fixedScholarshipId ? initialQualification : qualification;
-  const intakeYear = initialIntake.slice(0, 4);
   const actualCycle = fixedScholarshipId === "griffith_international_academic_merit" && initialIntake ?
-    (["2026", "2027"].includes(intakeYear) ? "2026-2027" : intakeYear) : cycle;
+    (/^(2026|2027)-T[123]$/.test(initialIntake) ? "2026-2027" : "unreviewed_intake") : cycle;
   const [result, setResult] = useState<GpaResult | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -69,7 +70,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
   useEffect(() => {
     const gpa = Number(grade);
     const scale = Number(maximumGrade);
-    if (!scholarshipId || !actualQualification || grade.trim() === "" || ![4, 10, 100].includes(scale) ||
+    if (!scholarshipId || grade.trim() === "" || ![4, 10, 100].includes(scale) ||
       !Number.isFinite(gpa) || gpa < 0 || gpa > scale) {
       setResult(null); setLoading(false); setError(""); return;
     }
@@ -83,7 +84,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
         original_gpa: gpa,
         original_scale: scale,
         minimum_passing_grade: actualPassMark === "" ? null : Number(actualPassMark),
-        qualification_type: actualQualification,
+        qualification_type: actualQualification || null,
         academic_cycle: actualCycle || null,
       }),
     })
@@ -128,7 +129,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
             <span style={{ display: "block" }}>Qualification type</span>
             <select value={qualification} onChange={(e) => setQualification(e.target.value)}>
               <option value="">Not specified — select your actual qualification</option>
-              <option value="tertiary">University / tertiary</option>
+              <option value="tertiary">Tertiary — completed degree or at least one year of full-time graded study</option>
               <option value="secondary">Secondary / high school</option>
             </select>
           </label>
@@ -149,6 +150,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
           </label>
           </>}
           <p><strong>Original GPA:</strong> {grade || "Not provided"}/{maximumGrade}</p>
+          <GpaScalePreview grade={grade} scale={maximumGrade}/>
           {fixedScholarshipId && selected.has_reviewed_gpa_reference && <p style={{ fontSize: 13 }}>
             Recorded qualification: {actualQualification || "Not specified"} · Recorded pass mark: {actualPassMark || "Not specified"}.
             {initialIntake ? ` Intake: ${initialIntake}.` : " No intake specified; any displayed table is a reference only."}
@@ -165,13 +167,18 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
             ) : result.converted_gpa !== null ? (
               <p><strong>Official converted GPA:</strong> {result.converted_gpa}/{result.target_gpa_scale}</p>
             ) : (
-              <p><strong>No verified conversion:</strong> {result.note}</p>
+              <p><strong>Official equivalence not established:</strong> {result.note}</p>
             )}
+            {result.reference_previews?.map((preview,i)=><div key={i}>
+              <p><strong>Conditional reference — {preview.qualification_type}, {preview.academic_cycle}</strong>. The source publishes thresholds, not a full conversion formula. For the tertiary table, a recognized completed bachelor/higher degree or at least one year of recognized full-time graded tertiary study is required.</p>
+              {preview.rows.length>0 && <table aria-label="Published conditional GPA thresholds"><thead><tr><th>Official pass mark</th><th>Minimum on original scale</th><th>Target threshold</th></tr></thead><tbody>{preview.rows.map(row=><tr key={row.pass_mark}><td>{row.pass_mark}/{row.scale}</td><td>{row.minimum_gpa}/{row.scale}</td><td>{preview.target_minimum_gpa}/{preview.target_gpa_scale}</td></tr>)}</tbody></table>}
+              <a href={preview.source_url} target="_blank" rel="noopener noreferrer">Official reference table</a>
+            </div>)}
             {result.available_pass_marks && result.available_pass_marks.length > 0 && (
               <p style={{ fontSize: 13 }}>Published pass marks: {result.available_pass_marks.join(", ")}</p>
             )}
             {result.status === "official_threshold_available" && <p style={{ fontSize: 13 }}>
-              This is a published minimum equivalence, <strong>not your exact converted GPA</strong>.
+              This is a published minimum equivalence, <strong>not your exact converted GPA</strong>. The table is conditional on the recognised tertiary qualification described by Griffith.
             </p>}
             {result.source_url && <p><a href={result.source_url} target="_blank" rel="noopener noreferrer">
               Official source ({result.academic_cycle})

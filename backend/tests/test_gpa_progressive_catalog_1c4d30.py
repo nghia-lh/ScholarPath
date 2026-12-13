@@ -237,19 +237,22 @@ def test_public_api_rejects_bad_target_selection():
 def test_catalog_evaluation_normalizes_real_prolog_status_without_new_reasoning(monkeypatch):
     from backend.app import all_scholarships_service as service
     all_scholarships = get_verified_scholarships()
-    statuses = {all_scholarships[0]["id"]: "satisfied", all_scholarships[1]["id"]: "violated"}
+    released = [x for x in all_scholarships if x.get("verification", {}).get("eligibility_automation_ready") is True]
+    statuses = {released[0]["id"]: "satisfied", released[1]["id"]: "violated"}
     def fake_evaluation(award, profile, target_type, *, sources):
         status = statuses.get(award["id"], "unknown")
         return {"target_id": award["id"], "status": status,
                 "reasoning_engine": "swi_prolog" if status != "unknown" else "not_evaluated",
-                "evaluation_performed": status != "unknown"}
+                "evaluation_performed": status != "unknown",
+                "evidence_audit": {"evidence_status": "ready" if status != "unknown" else "incomplete"},
+                "conditions": [{"status": status}] if status != "unknown" else []}
     monkeypatch.setattr(service, "evaluate_documented_target", fake_evaluation)
     result = service.evaluate_all_scholarships({})
     assert result["catalog_count"] == 54
     assert result["status_counts"]["eligible"] == 1
     assert result["status_counts"]["ineligible"] == 1
     assert result["status_counts"]["unknown"] == 52
-    assert result["results"][0]["prolog_status"] == "satisfied"
+    assert next(r for r in result["results"] if r["target_id"] == released[0]["id"])["prolog_status"] == "satisfied"
     assert result["evaluated_count"] == 2
 
 

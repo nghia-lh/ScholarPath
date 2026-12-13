@@ -168,7 +168,7 @@ export default function Qualifications({
         <p>
           Add language qualifications you already have.
           All certificates are optional unless required by
-          a specific opportunity.
+          a specific opportunity. Leave an unknown overall or skill score blank; known facts can still be assessed.
         </p>
       </div>
 

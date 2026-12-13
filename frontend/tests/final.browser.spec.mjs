@@ -5,6 +5,8 @@ import { test, expect } from '@playwright/test';
 const baseURL = process.env.SCHOLARPATH_URL ?? 'http://127.0.0.1:5173';
 const backend = 'http://127.0.0.1:8000';
 test.use({ viewport: { width: 1440, height: 1000 } });
+// Bound individual UI actions; real backend response waits keep their own explicit budgets.
+test.use({ actionTimeout: 10000, navigationTimeout: 30000 });
 test.setTimeout(180000);
 
 test('profile-first live SWI-Prolog screening, programme discovery and invalidation', async ({page, request}) => {
@@ -16,7 +18,7 @@ test('profile-first live SWI-Prolog screening, programme discovery and invalidat
   const analyze = page.getByRole('button', { name: 'Analyze My Profile', exact: true }).first();
   await expect(analyze).toBeEnabled({ timeout: 30000 });
   await form.getByLabel('Nationality', { exact: true }).fill('Vietnam');
-  await form.getByLabel('Target Degree Level', { exact: true }).selectOption('phd');
+  await form.locator('#profile-degree').selectOption('phd');
   await form.locator('input[placeholder="Enter GPA"]').fill('3.5');
   await form.getByLabel('Annual Budget (USD)', { exact: true }).fill('15000');
   const screening = page.waitForResponse(r => r.url().endsWith('/api/verified/screen-mvp-scholarships') && r.request().method() === 'POST', { timeout: 120000 });
@@ -36,9 +38,15 @@ test('profile-first live SWI-Prolog screening, programme discovery and invalidat
   await expect(tools).toBeVisible();
   await tools.getByRole('button',{name:/Compare & rank/}).click();
   await expect(tools.locator('[aria-label="Profile-based comparison"]')).toBeVisible();
-  await tools.getByRole('button',{name:/What-if/}).click();
-  await expect(tools.locator('details[aria-label="Profile-wide What-if"]')).toBeVisible();
-  await tools.getByRole('button',{name:/What-if/}).click();
+  const whatIfToggle = tools.getByRole('button', {name:'↗ What-if Test profile changes', exact:true});
+  const whatIfPanel = tools.locator('details[aria-label="Profile-wide What-if"]');
+  await expect(whatIfToggle).toHaveCount(1);
+  await whatIfToggle.click();
+  await expect(whatIfToggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(whatIfPanel).toBeVisible();
+  await whatIfToggle.click();
+  await expect(whatIfToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(whatIfPanel).toBeHidden();
   const firstCard = page.locator('article.spd-card').first();
   await expect(firstCard.getByRole('link', {name:/Open official scholarship website/})).toHaveAttribute('href', /^https:\/\//);
   await firstCard.getByRole('button', {name:/View details for/}).click();
@@ -73,11 +81,11 @@ test('compact profile hides policy declarations until requested and preserves an
   await page.goto(baseURL);
   const form = page.locator('#scholarpath-analysis-form');
   await expect(page.getByRole('button', {name:'Analyze My Profile',exact:true}).first()).toBeEnabled({timeout:30000});
-  await form.getByLabel('Target Degree Level', {exact:true}).selectOption('bachelor');
+  await form.locator('#profile-degree').selectOption('bachelor');
   await expect(form.locator('input[placeholder="Enter GPA"]')).toBeVisible();
   const optional = form.locator('#profile-policy-questions');
   const group = optional.locator('#policy-monash');
-  const fact = group.getByLabel('Monash Merit: International student status', {exact:true});
+  const fact = group.getByRole('combobox', {name:'Monash Merit: International student status', exact:true});
   await expect(optional).toBeVisible();
   await expect(fact).toBeHidden();
   await optional.locator(':scope > summary').click();
@@ -113,6 +121,31 @@ test('fictional Monash demo changes actual Prolog outcomes when offer is edited'
     await expect(card.locator('.spd-badge')).toContainText(label,{timeout:120000});
   }
   await run('eligible','Requirements met');
+  // A scoped hypothetical offer must change the Prolog result, not the live card.
+  const tools = page.getByRole('region',{name:'Decision support tools'});
+  await tools.getByRole('button',{name:'↗ What-if Test profile changes',exact:true}).click();
+  const simulation = tools.locator('details[aria-label="Profile-wide What-if"]');
+  await expect(simulation).toBeVisible();
+  await expect(simulation).toHaveAttribute('open', '');
+  await simulation.getByRole('combobox',{name:'Change profile fact',exact:true}).selectOption('admission_offer');
+  await simulation.getByRole('combobox',{name:'Reviewed offer fact',exact:true}).selectOption('has_monash_merit_unconditional_offer');
+  await simulation.getByRole('combobox',{name:'Hypothetical offer status',exact:true}).selectOption('false');
+  const hypothetical = page.waitForResponse(r=>r.url().endsWith('/api/verified/final-mvp-what-if')&&r.request().method()==='POST',{timeout:120000});
+  await simulation.getByRole('button',{name:'Run profile What-if',exact:true}).click();
+  const result = await hypothetical; expect(result.ok()).toBeTruthy();
+  const proof = (await result.json()).results.find(r=>r.scholarship_id===id);
+  expect(proof.reasoning_engine).toBe('swi_prolog');expect(proof.baseline_prolog_status).toBe('satisfied');expect(proof.scenario_prolog_status).toBe('violated');
+  await expect(simulation.getByText('Monash International Merit Scholarship: Requirements met → Requirements not met',{exact:true})).toBeVisible({timeout:120000});
+  await expect(card.locator('.spd-badge')).toContainText('Requirements met');
+  await tools.getByRole('button',{name:'↗ What-if Test profile changes',exact:true}).click();
+  // Saved is an ID list, not a stored eligibility verdict or discovery filter.
+  await card.getByRole('button',{name:'Save scholarship',exact:true}).click();
+  await page.locator('.spd-search input').fill('no-match-for-this-search');
+  await expect(card).toHaveCount(0);
+  await page.getByRole('navigation',{name:'Main sections'}).getByRole('button',{name:'Saved',exact:true}).click();
+  await expect(card.locator('.spd-badge')).toContainText('Requirements met');
+  await page.getByRole('navigation',{name:'Main sections'}).getByRole('button',{name:'Explore Scholarships',exact:true}).click();
+  await expect(card).toBeVisible();
   for(const [answer,status,label] of [['','unknown','More information needed'],['no','ineligible','Requirements not met']]) {
     await card.getByRole('button',{name:/View details for/}).click();
     const panel = page.locator('aside[aria-label^="Details for "]');
@@ -129,6 +162,9 @@ test('fictional Monash demo changes actual Prolog outcomes when offer is edited'
     expect(row.status).toBe(status);
     await expect(card.locator('.spd-badge')).toContainText(label,{timeout:120000});
     await expect(page.locator('.sp-unified-shell')).toHaveAttribute('data-view','scholarships');
+    await page.getByRole('navigation',{name:'Main sections'}).getByRole('button',{name:'Saved',exact:true}).click();
+    await expect(card.locator('.spd-badge')).toContainText(label);
+    await page.getByRole('navigation',{name:'Main sections'}).getByRole('button',{name:'Explore Scholarships',exact:true}).click();
   }
 });
 
@@ -144,7 +180,7 @@ for (const scenario of [
     await form.locator('.sp-demo-tools > summary').click();
     page.once('dialog',dialog=>dialog.accept());
     await form.getByRole('button',{name:scenario.button,exact:true}).click();
-    await expect(form.getByLabel('Target Degree Level',{exact:true})).toHaveValue(scenario.degree);
+    await expect(form.locator('#profile-degree')).toHaveValue(scenario.degree);
     const pending=page.waitForResponse(r=>r.url().endsWith('/api/verified/screen-mvp-scholarships')&&r.request().method()==='POST',{timeout:120000});
     await analyze.click();
     const response=await pending;expect(response.ok()).toBeTruthy();

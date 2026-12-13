@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test';
+const base = process.env.SCHOLARPATH_URL ?? 'http://127.0.0.1:5173';
+const api = 'http://127.0.0.1:8000';
+// Bound individual UI actions; real backend response waits keep their own explicit budgets.
+test.use({ actionTimeout: 10000, navigationTimeout: 30000 });
+test.setTimeout(180000);
+test('partial TOEFL report reaches live screening and reviewed Prolog readiness without a total', async ({page, request})=>{
+  expect((await (await request.get(`${api}/api/health`)).json()).prolog_available).toBe(true);
+  await page.goto(base);
+  const form=page.locator('#scholarpath-analysis-form');
+  const analyze=page.getByRole('button',{name:'Analyze My Profile',exact:true}).first();
+  await expect(analyze).toBeEnabled({timeout:30000});
+  await form.getByLabel('Nationality',{exact:true}).fill('Vietnam');
+  await form.locator('#profile-degree').selectOption('phd');
+  await form.getByRole('button',{name:/Add Language Certificate/}).click();
+  const card=form.locator('.sp-qualification-card').filter({has:page.getByRole('heading',{name:'Language certificate 1',exact:true})});
+  await card.getByRole('combobox', {name:'Certificate', exact:true}).selectOption('TOEFL iBT');
+  await card.getByLabel('Exact test date (optional)').fill('2025-08-01');
+  for (const [skill,score] of [['Listening','25'],['Reading','24'],['Writing','23'],['Speaking','22']]) await card.getByLabel(`${skill} (optional)`,{exact:true}).fill(score);
+  await expect(card.getByLabel('Score / Level',{exact:true})).toHaveValue('');
+  const pending=page.waitForResponse(r=>r.url().endsWith('/api/verified/screen-mvp-scholarships')&&r.request().method()==='POST',{timeout:120000});
+  await analyze.click();
+  const response=await pending;expect(response.ok()).toBeTruthy();
+  const payload=response.request().postDataJSON();
+  expect(payload.profile.language_certificates[0].score).toBe('');
+  expect((await response.json()).final_submission_ids).toHaveLength(10);
+  const result=await request.post(`${api}/api/verified/scholarship-academic-readiness`,{data:{scholarship_id:'griffith_guiprs',profile:payload.profile,course_code:'6001'}});
+  expect(result.ok()).toBeTruthy();const readiness=await result.json();
+  expect(readiness.derived_language_facts[0].value).toBe(94);
+  expect(readiness.language_score_component.reasoning_engine).toBe('swi_prolog');
+  expect(readiness.language_score_component.status).toBe('satisfied');
+  expect(readiness.overall_admission_eligibility).toBe('unknown');
+  expect(readiness.scholarship_verdict_changed).toBe(false);
+});
