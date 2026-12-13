@@ -27,6 +27,7 @@ import ProfileWhatIf from "./ProfileWhatIf";
 import { annualProfileBudget, comparisonTier, programmeNeedsReview, profileComparisonIds, reviewedTuitionPolicy, reviewedFundingOptions, profileScenario, validWhatIfComparisonRow, type WhatIfComparisonRow, type FundingMetadata } from "../../utils/profileComparison";
 import OxfordSelectedCoursePanel from "./OxfordSelectedCoursePanel";
 import { hasVerifiedCourseworkGap } from "../../utils/courseworkPrompt";
+import { detailWhatIfOptions } from "../../utils/detailWhatIfOptions";
 
 // ======================================================
 // TYPES
@@ -602,6 +603,7 @@ export default function ScholarshipDashboard({
   const [whatIfField, setWhatIfField] = useState("is_full_time_study");
   const [whatIfValue, setWhatIfValue] = useState("true");
   const [whatIfScope, setWhatIfScope] = useState<"selected" | "catalog">("selected");
+  const scenarioOptions = detailWhatIfOptions(selectedId, whatIfScope);
   const [whatIfResult, setWhatIfResult] = useState<{
     rows: Array<{ scholarshipId: string; oldStatus: string | null;
       newStatus: string | null; changed: boolean }>;
@@ -620,6 +622,10 @@ export default function ScholarshipDashboard({
 
   async function runWhatIf() {
     if (!selectedId || !analyzedProfile || whatIfBusy) return;
+    if (!scenarioOptions.some(option => option.value === whatIfField)) {
+      setWhatIfError("Select a fact available for this scenario scope.");
+      return;
+    }
     setWhatIfError("");
     setWhatIfResult(null);
     let scenario: Record<string, unknown>;
@@ -691,6 +697,9 @@ export default function ScholarshipDashboard({
           scope: "selected", verifiedEligibility: false, boundedResearch: true,
           boundedScreens: [data.baseline, data.scenario]});
         return;
+      }
+      if (whatIfScope === "selected" && focusedScholarshipIds.includes(selectedId)) {
+        throw new Error("A released policy requires a valid SWI-Prolog baseline. Re-analyze your profile first.");
       }
       const response = await fetch("http://127.0.0.1:8000/api/verified/staged-what-if", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -864,6 +873,9 @@ export default function ScholarshipDashboard({
     setWhatIfBusy(false);
     setWhatIfResult(null);
     setWhatIfError("");
+    setWhatIfScope("selected");
+    setWhatIfField("is_full_time_study");
+    setWhatIfValue("true");
   }, [selectedId, analyzedProfile]);
 
   // ====================================================
@@ -1383,10 +1395,14 @@ export default function ScholarshipDashboard({
             <strong>Scholarship eligibility — SWI-Prolog screening</strong>
             {demoProfile && <p className="spd-demo-banner">Fictional demo profile — not an actual scholarship application.</p>}
             <div className="spd-view-switch" role="group" aria-label="Result scope">
-              <button type="button" aria-pressed={profileScope} onClick={() => {setShowAllEvaluated(false);setShowFullCatalog(false);resetFilters();}}>For my profile</button>
-              <button type="button" aria-pressed={showAllEvaluated && !showFullCatalog} onClick={() => {setShowAllEvaluated(true);setShowFullCatalog(false);resetFilters();}}>All {focusedScholarshipIds.length} evaluated</button>
-              <button type="button" aria-pressed={showFullCatalog} onClick={() => {setShowFullCatalog(true);resetFilters();}}>Full catalog</button>
+              <button type="button" aria-pressed={profileScope} onClick={() => {setShowAllEvaluated(false);setShowFullCatalog(false);setSelectedId(null);resetFilters();}}>For my profile</button>
+              <button type="button" aria-pressed={showAllEvaluated && !showFullCatalog} onClick={() => {setShowAllEvaluated(true);setShowFullCatalog(false);setSelectedId(null);resetFilters();}}>All {focusedScholarshipIds.length} evaluated</button>
             </div>
+            <details className="spd-reference-controls" open={showFullCatalog || undefined}>
+              <summary>Reference catalog (optional)</summary>
+              <p>Browse all catalog records, including limited research reviews. Reference entries are not released eligibility decisions.</p>
+              <button type="button" aria-pressed={showFullCatalog} onClick={() => {setShowFullCatalog(true);resetFilters();}}>Full catalog</button>
+            </details>
             <p className="spd-muted">{profileScope ? `${readyResultCounts.total} evaluated awards in your degree and destination search scope.` : showFullCatalog ? "Full catalog includes unevaluated reference entries. Counts below cover released policies only." : "All released outcomes, including other degrees and destinations."} Counts are before manual filters.</p>
             <div className="sp-screening-counts"><span className="sp-count-met"><b>{readyResultCounts.eligible}</b> Requirements met</span><span className="sp-count-review"><b>{readyResultCounts.unknown}</b> Need review</span><span className="sp-count-notmet"><b>{readyResultCounts.ineligible}</b> Not met</span></div>
             <p className="spd-plain-result">{readyResultCounts.eligible === 0 && readyResultCounts.unknown > 0 ? "No confirmed eligible options yet. Open a yellow card to see what still needs checking." : readyResultCounts.eligible > 0 ? "Green means the reviewed initial conditions are met, not that an award has been granted." : "Review the criteria or explore other options."}</p>
@@ -1576,7 +1592,8 @@ export default function ScholarshipDashboard({
                   </div>
 
                   {progress && <div className="spd-card-progress"><span>✓ {progress.met}/{progress.total} checks met</span>{progress.unknown > 0 && <span className="spd-card-review">? {progress.unknown} to review</span>}{progress.failed > 0 && <span className="spd-card-failed">× {progress.failed} not met</span>}</div>}
-                  {hasResults && <p className={`spd-card-guidance spd-card-guidance--${state.tone}`}>{state.tone === "success" ? "Initial conditions met — award not guaranteed." : state.tone === "danger" ? "See which reviewed condition failed." : state.tone === "warning" ? "Open Eligibility to review missing facts and answer them." : "No verified eligibility conclusion."}</p>}
+                  {hasResults && !focusSet.has(s.id) && <p className="spd-card-guidance">Reference only — no released eligibility result.</p>}
+                  {hasResults && focusSet.has(s.id) && <p className={`spd-card-guidance spd-card-guidance--${state.tone}`}>{state.tone === "success" ? "Initial conditions met — award not guaranteed." : state.tone === "danger" ? "See which reviewed condition failed." : state.tone === "warning" ? "Open Eligibility to review missing facts and answer them." : "No verified eligibility conclusion."}</p>}
                   <div className="spd-card-bottom">
                     <Badge {...state} />
 
@@ -1633,8 +1650,7 @@ export default function ScholarshipDashboard({
         <p className="spd-footnote">
           ScholarPath evaluates documented
           requirements, not admission probability.
-          Current application availability
-          is not assessed. <a href={`${import.meta.env.BASE_URL}campus/credits.txt`} target="_blank" rel="noopener noreferrer">Campus photo credits ↗</a>
+          Application dates are shown separately when reviewed; this is not a live portal check. <a href={`${import.meta.env.BASE_URL}campus/credits.txt`} target="_blank" rel="noopener noreferrer">Campus photo credits ↗</a>
         </p>
       </main>
 
@@ -1721,6 +1737,8 @@ export default function ScholarshipDashboard({
           ) : (
             <p className="spd-muted">An official scholarship page has not been verified.</p>
           )}
+
+          {hasResults && !focusSet.has(selected.id) && <p className="spd-reference-active">Reference only — not one of the ten released initial eligibility policies.</p>}
 
           {/* DETAIL TABS */}
 
@@ -1820,7 +1838,7 @@ export default function ScholarshipDashboard({
                 </h3>
 
                 <p className="spd-muted">
-                  Your documented profile compared
+                  Your declared profile compared
                   with the recorded criteria
                   of this scholarship.
                 </p>
@@ -1930,7 +1948,7 @@ export default function ScholarshipDashboard({
                   </div>
                 )}
 
-                {analyzedProfile && <details className="spd-note spd-gpa-reference"><summary><strong>Academic GPA &amp; official equivalence</strong></summary><ScholarshipGpaReference key={selected.id} fixedScholarshipId={selected.id} grade={String(analyzedProfile.gpa ?? "")} maximumGrade={String(analyzedProfile.gpa_scale ?? "")} initialPassMark={String(analyzedProfile.gpa_minimum_passing_grade ?? "")} initialQualification={String(analyzedProfile.gpa_qualification_type ?? "")} initialIntake={String(analyzedProfile.griffith_commencement_intake ?? "")}/></details>}
+                {analyzedProfile && <details className="spd-note spd-gpa-reference"><summary><strong>Academic GPA &amp; official equivalence</strong></summary><ScholarshipGpaReference key={selected.id} fixedScholarshipId={selected.id} grade={String(analyzedProfile.gpa ?? "")} maximumGrade={String(analyzedProfile.gpa_scale ?? "")} initialPassMark={String(analyzedProfile.gpa_minimum_passing_grade ?? "")} initialQualification={String(analyzedProfile.gpa_qualification_type ?? "")} initialIntake={String(analyzedProfile.griffith_commencement_intake ?? "")} onEditGpaDetails={()=>onEditProfileFact("gpa_qualification_type")}/></details>}
                 {hasResults && reviewedBounded && (
                   <div className="spd-note" aria-label="Verified research route prerequisites">
                     <strong>Verified research route — SWI-Prolog</strong>
@@ -2013,9 +2031,9 @@ export default function ScholarshipDashboard({
                   </div>
                 )}
 
-                {hasResults && !assessment?.evaluationPerformed && (
-                  <div className="spd-unverified" aria-label="Partial Prolog preview">
-                    <strong>SWI-Prolog staged criteria preview — NOT final eligibility</strong>
+                {hasResults && !focusSet.has(selected.id) && !assessment?.evaluationPerformed && (
+                  <details className="spd-unverified" aria-label="Partial Prolog preview">
+                    <summary><strong>SWI-Prolog staged criteria preview — NOT final eligibility</strong></summary>
                     <p>
                       The scholarship has not passed the full evidence release gate.
                       The information below checks only source-reviewed conditions.
@@ -2071,41 +2089,40 @@ export default function ScholarshipDashboard({
                           : stagedPreviewError || "Staged Prolog preview unavailable or its evidence is incomplete."}
                       </p>
                     )}
-                  </div>
+                  </details>
                 )}
 
                 {hasResults && analyzedProfile && (
                   <details className="spd-unverified" aria-label="Prolog what-if simulation">
                     <summary><strong>What-if — SWI-Prolog eligibility comparison</strong></summary>
-                    <p>For a catalog-released scholarship, compare actual initial eligibility. For a signed Research route, compare its reviewed prerequisites and explanations. Other unreleased scholarships and all-catalog comparisons remain staged previews. None predicts an award.</p>
-                    <label>
-                      Comparison scope
-                      <select disabled={whatIfBusy} value={whatIfScope} onChange={(e) => {
-                        setWhatIfScope(e.target.value as "selected" | "catalog");
-                        setWhatIfResult(null);
-                      }}>
-                        <option value="selected">This scholarship</option>
-                        <option value="catalog">All 54 catalog scholarships (staged only)</option>
-                      </select>
-                    </label>
+                    <p>{focusSet.has(selected.id) ? "Compare reviewed initial requirements for this scholarship. Admission and award selection remain separate." : "Reference only: compare reviewed route prerequisites or staged subsets, not overall eligibility."}</p>
+                    <details className="spd-reference-controls" key={selectedId ?? "none"}>
+                      <summary>Advanced scope — reference previews</summary>
+                      <p>All-catalog simulations check staged subsets only, not overall eligibility. Limited research routes retain their reviewed prerequisite scope.</p>
+                      <label>
+                        Comparison scope
+                        <select aria-label="Comparison scope" disabled={whatIfBusy} value={whatIfScope} onChange={(e) => {
+                          setWhatIfScope(e.target.value as "selected" | "catalog");
+                          setWhatIfField("is_full_time_study");
+                          setWhatIfValue("true");
+                          setWhatIfError("");
+                          setWhatIfResult(null);
+                        }}>
+                          <option value="selected">This scholarship</option>
+                          <option value="catalog">All 54 catalog scholarships (staged only)</option>
+                        </select>
+                      </label>
+                    </details>
+                    {whatIfScope === "catalog" && <p className="spd-reference-active" role="status">Active scope: all 54 catalog records — staged preview only.</p>}
                     <label>
                       Change field
-                      <select disabled={whatIfBusy} value={whatIfField} onChange={(e) => {
+                      <select aria-label="Change field" disabled={whatIfBusy} value={whatIfField} onChange={(e) => {
                         setWhatIfField(e.target.value);
                         setWhatIfValue(e.target.value === "gpa" ? "" : e.target.value === "ielts" ? "7.0" : "true");
                         setWhatIfResult(null);
+                        setWhatIfError("");
                       }}>
-                        <option value="is_full_time_study">Full-time study</option>
-                        <option value="is_transfer_applicant">Transfer applicant</option>
-                        <option value="is_nus_melbourne_dvm_concurrent_route">NUS–Melbourne DVM route</option>
-                        <option value="has_nus_research_upper_honours_or_equivalent">NUS Research: official honours equivalence</option>
-                        <option value="has_nus_asean_official_upper_honours_or_equivalent">NUS ASEAN: official honours equivalence</option>
-                        <option value="has_deferred_graduate_offer">Oxford: deferred graduate offer</option>
-                        <option value="is_continuing_same_degree">Oxford: continuing same degree</option>
-                        <option value="meets_monash_mgs_english_proficiency">Monash: meets English requirement</option>
-                        <option value="meets_melbourne_research_course_entry_requirements">Melbourne: meets course entry requirements</option>
-                        <option value="gpa">GPA (same profile scale)</option>
-                        <option value="ielts">IELTS Academic (existing record only)</option>
+                        {scenarioOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </label>
                     <label>

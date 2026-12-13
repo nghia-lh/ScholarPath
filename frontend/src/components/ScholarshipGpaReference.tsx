@@ -29,10 +29,10 @@ type GpaResult = {
   method?: string;
   note: string;
 };
-type Props = { grade: string; maximumGrade: string; fixedScholarshipId?: string; initialPassMark?: string; initialQualification?: string; initialIntake?: string };
+type Props = { grade: string; maximumGrade: string; fixedScholarshipId?: string; initialPassMark?: string; initialQualification?: string; initialIntake?: string; onEditGpaDetails?: () => void };
 const API = "http://127.0.0.1:8000";
 
-export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScholarshipId, initialPassMark = "", initialQualification = "", initialIntake = "" }: Props) {
+export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScholarshipId, initialPassMark = "", initialQualification = "", initialIntake = "", onEditGpaDetails }: Props) {
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [catalogError, setCatalogError] = useState("");
   const [chosenId, setScholarshipId] = useState("");
@@ -126,11 +126,11 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
           </p>
           {!fixedScholarshipId && <>
           <label style={{ display: "block", marginBottom: 12 }}>
-            <span style={{ display: "block" }}>Qualification type</span>
+            <span style={{ display: "block" }}>Education and study completed</span>
             <select value={qualification} onChange={(e) => setQualification(e.target.value)}>
-              <option value="">Not specified — select your actual qualification</option>
-              <option value="tertiary">Tertiary — completed degree or at least one year of full-time graded study</option>
-              <option value="secondary">Secondary / high school</option>
+              <option value="">Not specified / other study</option>
+              <option value="tertiary">College / university — recognised Bachelor or higher, or at least one recognised full-time graded year</option>
+              <option value="secondary">High school</option>
             </select>
           </label>
           {selected.reviewed_cycles.length > 0 && (
@@ -152,10 +152,16 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
           <p><strong>Original GPA:</strong> {grade || "Not provided"}/{maximumGrade}</p>
           <GpaScalePreview grade={grade} scale={maximumGrade}/>
           {fixedScholarshipId && selected.has_reviewed_gpa_reference && <p style={{ fontSize: 13 }}>
-            Recorded qualification: {actualQualification || "Not specified"} · Recorded pass mark: {actualPassMark || "Not specified"}.
+            Recorded study basis: {actualQualification === "tertiary" ? "College / university (recognised completed study)" : actualQualification === "secondary" ? "High school" : "Not established"} · Minimum passing grade: {actualPassMark || "Not specified"}.
             {initialIntake ? ` Intake: ${initialIntake}.` : " No intake specified; any displayed table is a reference only."}
           </p>}
-          {!actualQualification && selected.has_reviewed_gpa_reference && <p>Qualification type is missing. If known, complete the optional GPA details in My Profile and analyze again. Do not enter a converted GPA.</p>}
+          {selected.id === "griffith_international_academic_merit" && selected.has_reviewed_gpa_reference && <p style={{ fontSize: 13 }}>
+            Griffith's official table applies to a recognised completed Bachelor's degree or higher, or at least one year of recognised full-time graded tertiary study. It publishes equivalent minimum grades, not a conversion formula.
+          </p>}
+          {selected.has_reviewed_gpa_reference && (!actualQualification || actualPassMark === "") && <p>
+            The official comparison may need more information about your studies or grading scale. Leave unknown facts blank.
+            {fixedScholarshipId && onEditGpaDetails && <> <button type="button" onClick={onEditGpaDetails}>Edit GPA details in My Profile</button></>}
+          </p>}
           {![4,10,100].includes(Number(maximumGrade)) && <p>This reference tool covers the 4.0, 10.0 and 100 scales only. Direct Prolog checks on other recorded scales are separate.</p>}
           {loading && <p role="status">Checking source-backed GPA reference…</p>}
           {error && <p role="alert">{error}</p>}
@@ -170,7 +176,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
               <p><strong>Official equivalence not established:</strong> {result.note}</p>
             )}
             {result.reference_previews?.map((preview,i)=><div key={i}>
-              <p><strong>Conditional reference — {preview.qualification_type}, {preview.academic_cycle}</strong>. The source publishes thresholds, not a full conversion formula. For the tertiary table, a recognized completed bachelor/higher degree or at least one year of recognized full-time graded tertiary study is required.</p>
+              <p><strong>Conditional reference — {preview.qualification_type}, {preview.academic_cycle}</strong>. Published minimum grades for the stated study basis.</p>
               {preview.rows.length>0 && <table aria-label="Published conditional GPA thresholds"><thead><tr><th>Official pass mark</th><th>Minimum on original scale</th><th>Target threshold</th></tr></thead><tbody>{preview.rows.map(row=><tr key={row.pass_mark}><td>{row.pass_mark}/{row.scale}</td><td>{row.minimum_gpa}/{row.scale}</td><td>{preview.target_minimum_gpa}/{preview.target_gpa_scale}</td></tr>)}</tbody></table>}
               <a href={preview.source_url} target="_blank" rel="noopener noreferrer">Official reference table</a>
             </div>)}
@@ -178,7 +184,7 @@ export default function ScholarshipGpaReference({ grade, maximumGrade, fixedScho
               <p style={{ fontSize: 13 }}>Published pass marks: {result.available_pass_marks.join(", ")}</p>
             )}
             {result.status === "official_threshold_available" && <p style={{ fontSize: 13 }}>
-              This is a published minimum equivalence, <strong>not your exact converted GPA</strong>. The table is conditional on the recognised tertiary qualification described by Griffith.
+              This is a published minimum equivalence, <strong>not your exact converted GPA</strong>.
             </p>}
             {result.source_url && <p><a href={result.source_url} target="_blank" rel="noopener noreferrer">
               Official source ({result.academic_cycle})

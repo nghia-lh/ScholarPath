@@ -19,6 +19,7 @@ import type {
 import DestinationPreferences from "./components/DestinationPreferences";
 import GermanGradeConversion from "./components/GermanGradeConversion";
 import GpaScalePreview from "./components/GpaScalePreview";
+import { officialGpaQualification, GPA_STUDY_OPTIONS } from "./utils/gpaStudyBasis";
 import { EXTRA_DEMOS, inlineFieldFor, type Answer } from "./utils/guidedEligibility";
 
 import ResearchExperience from "./components/ResearchExperience";
@@ -284,7 +285,8 @@ type ProfileForm = {
   gpa: string;
   gpa_scale: string;
   gpa_minimum_passing_grade: string;
-  gpa_qualification_type: "" | "tertiary" | "secondary";
+  gpa_education_level: "" | "secondary" | "university";
+  gpa_study_completed: "" | "completed_degree" | "full_time_year" | "other";
   budget_usd: string;
 };
 
@@ -593,7 +595,8 @@ const EMPTY_PROFILE: ProfileForm = {
   gpa: "",
   gpa_scale: "4.0",
   gpa_minimum_passing_grade: "",
-  gpa_qualification_type: "",
+  gpa_education_level: "",
+  gpa_study_completed: "",
   budget_usd: "",
 };
 
@@ -721,7 +724,8 @@ const SAMPLE_PROFILE: ProfileForm = {
   gpa: "3.6",
   gpa_scale: "4.0",
   gpa_minimum_passing_grade: "",
-  gpa_qualification_type: "",
+  gpa_education_level: "",
+  gpa_study_completed: "",
   budget_usd: "15000",
 };
 
@@ -1412,7 +1416,10 @@ export default function App() {
   const [analyzedProgrammeRows, setAnalyzedProgrammeRows] = useState<ProgrammeDiscoveryRow[]>([]);
   const [analyzedProgrammeError, setAnalyzedProgrammeError] = useState("");
 
+  // Keep the primary discovery/preview scope independent of the reference catalog.
   const [scholarships, setScholarships] =
+    useState<Scholarship[]>([]);
+  const [fullCatalogScholarships, setFullCatalogScholarships] =
     useState<Scholarship[]>([]);
 
   const [evidenceSources, setEvidenceSources] =
@@ -1524,7 +1531,7 @@ export default function App() {
   useEffect(() => {
     if (view !== "profile" || !profileFactFocus) return;
     const frame = requestAnimationFrame(() => {
-      const ids: Record<string,string> = { nationality: "profile-nationality", degree_level: "profile-degree", is_full_time_study: "profile-study-load", gpa: "profile-gpa", gpa_scale: "profile-gpa", ielts: "profile-qualifications", toefl: "profile-qualifications", language_certificates: "profile-qualifications", research_papers: "profile-research", academic_history: "profile-academic-history", academic_tests: "profile-qualifications" };
+      const ids: Record<string,string> = { nationality: "profile-nationality", degree_level: "profile-degree", is_full_time_study: "profile-study-load", gpa: "profile-gpa", gpa_scale: "profile-gpa", gpa_qualification_type: "profile-gpa-details", gpa_minimum_passing_grade: "profile-gpa-details", ielts: "profile-qualifications", toefl: "profile-qualifications", language_certificates: "profile-qualifications", research_papers: "profile-research", academic_history: "profile-academic-history", academic_tests: "profile-qualifications" };
       const target = document.getElementById(ids[profileFactFocus] ?? "profile-section");
       if (target) { if (target instanceof HTMLDetailsElement) target.open = true; target.scrollIntoView({block:"center",behavior:"instant"}); target.focus({preventScroll:true}); }
       setProfileFactFocus(null);
@@ -1626,6 +1633,10 @@ export default function App() {
           "/api/verified/scholarships?scope=mvp",
           controller.signal
         ),
+        fetchJson<{ total: number; scholarships: Scholarship[] }>(
+          "/api/verified/scholarships?scope=all",
+          controller.signal
+        ),
         fetchJson<{ fields: AcademicField[] }>(
           "/api/academic-fields",
           controller.signal
@@ -1642,6 +1653,7 @@ export default function App() {
         healthResult,
         programResult,
         scholarshipResult,
+        fullCatalogResult,
         fieldResult,
         sourceResult,
       ] = responses;
@@ -1686,6 +1698,23 @@ export default function App() {
             scholarshipResult.reason
           )}`
         );
+      }
+
+      if (fullCatalogResult.status === "fulfilled") {
+        const { total, scholarships: records } = fullCatalogResult.value;
+        const primary = scholarshipResult.status === "fulfilled" ? scholarshipResult.value.scholarships : [];
+        const ids = new Set(Array.isArray(records) ? records.map(record => record.id) : []);
+        // Do not silently label a partial or inconsistent response "Full catalog".
+        if (Array.isArray(records) && records.length > 0 && records.length === total &&
+            ids.size === total && Array.isArray(primary) && primary.every(record => ids.has(record.id))) {
+          setFullCatalogScholarships(records);
+        } else {
+          setFullCatalogScholarships([]);
+          problems.push("Full scholarship catalog: incomplete or inconsistent response.");
+        }
+      } else {
+        setFullCatalogScholarships([]);
+        problems.push(`Full scholarship catalog: ${errorMessage(fullCatalogResult.reason)}`);
       }
 
       if (fieldResult.status === "fulfilled") {
@@ -1957,6 +1986,7 @@ export default function App() {
     setProfile((previous) => ({
       ...previous,
       [key]: value,
+      ...(key === "gpa_education_level" && value !== previous.gpa_education_level ? { gpa_study_completed: "" as const } : {}),
     }));
 
     // Keep the final commitment visible long enough to answer it; all other
@@ -2386,7 +2416,7 @@ export default function App() {
       gpa_scale: profile.gpa_scale,
       gpa_minimum_passing_grade: profile.gpa_minimum_passing_grade.trim()
         ? Number(profile.gpa_minimum_passing_grade) : null,
-      gpa_qualification_type: profile.gpa_qualification_type || null,
+      gpa_qualification_type: officialGpaQualification(profile.gpa_education_level, profile.gpa_study_completed),
       budget_usd: budget,
 
       // Compatibility with existing IELTS rules.
@@ -2720,7 +2750,7 @@ export default function App() {
     >
       <section className="sp-scholarship-content" aria-label="Scholarship workspace">
         <ScholarshipDashboard
-          scholarships={hasEvaluated ? scholarships : visibleScholarships}
+          scholarships={hasEvaluated ? fullCatalogScholarships : visibleScholarships}
           results={scholarshipResults}
           focusedScholarshipIds={focusedScholarshipIds}
           comparisonCandidateIds={visibleScholarships.map((scholarship) => scholarship.id)}
@@ -3181,33 +3211,44 @@ export default function App() {
                 <GpaScalePreview grade={profile.gpa} scale={profile.gpa_scale}/>
                 {["4.0", "10.0", "100"].includes(profile.gpa_scale) && (
                   <details className="sp-profile-disclosure sp-advanced-gpa" id="profile-gpa-details">
-                    <summary>Advanced GPA details<span>Only if an official equivalence is needed</span></summary>
+                    <summary>GPA details (optional)<span>For official grade comparisons</span></summary>
                     <label>
-                      Minimum passing grade (official, optional)
+                      Education level of your GPA
+                      <select
+                        aria-label="Education level of your GPA"
+                        value={profile.gpa_education_level}
+                        onChange={(event) => updateProfile("gpa_education_level", event.target.value)}
+                      >
+                        <option value="">Not specified</option>
+                        <option value="secondary">High school</option>
+                        <option value="university">College / University</option>
+                      </select>
+                    </label>
+                    {profile.gpa_education_level === "university" && <label>
+                      University study completed
+                      <select
+                        aria-label="University study completed"
+                        value={profile.gpa_study_completed}
+                        onChange={(event) => updateProfile("gpa_study_completed", event.target.value)}
+                      >
+                        <option value="">Not sure / not specified</option>
+                        {GPA_STUDY_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      </select>
+                    </label>}
+                    <label>
+                      Minimum passing grade (optional)
                       <input
+                        aria-label="Minimum passing grade (optional)"
                         type="number"
                         min="0"
                         max={Number(profile.gpa_scale)}
                         step="0.01"
                         value={profile.gpa_minimum_passing_grade}
                         onChange={(event) => updateProfile("gpa_minimum_passing_grade", event.target.value)}
-                        placeholder="From your issuing institution"
+                        placeholder="Leave blank if unknown"
                       />
                     </label>
-                    <label>
-                      Qualification for GPA reference (optional)
-                      <select
-                        value={profile.gpa_qualification_type}
-                        onChange={(event) => updateProfile("gpa_qualification_type", event.target.value as ProfileForm["gpa_qualification_type"])}
-                      >
-                        <option value="">Not specified</option>
-                        <option value="tertiary">Tertiary — completed degree or at least one year of full-time graded study</option>
-                        <option value="secondary">Secondary school</option>
-                      </select>
-                    </label>
-                    <p className="field-hint">
-                      Optional grading-policy facts, not a converted GPA. The Griffith Merit table covers recognised completed Bachelor or higher qualifications, or at least one year of recognised full-time graded tertiary study. Select this basis only if it describes your studies. Without a matching official threshold, the comparison remains unknown.
-                    </p>
+                    <p className="field-hint">Enter your institution's minimum passing grade on the same scale as your GPA, not your scholarship target. Leave unknown details blank.</p>
                   </details>
                 )}
 
@@ -3827,15 +3868,16 @@ export default function App() {
                     </select>
                   </label>
                   )}
-                  <span className="helper-text">UNSW award conditions are cycle and programme specific. A Yes answer is a self-declaration, not an official offer or award decision. Other eligibility requirements are still under review.</span>
+                  <span className="helper-text">UNSW award conditions are cycle and programme specific. A Yes answer is a self-declaration, not an official offer or award decision. Only reviewed initial conditions for the applicable cycle are assessed; admission and award selection are separate.</span>
                 </div>
                 </details>
               )}
 
 
                   <details className="sp-policy-group" id="policy-reference">
-                    <summary>Reference catalog and limited research routes (optional)</summary>
+                    <summary>Advanced — reference catalog and limited research routes (optional)</summary>
                     <div className="sp-policy-fields">
+                    <p className="helper-text">Optional reference-only information. These routes are outside the ten released initial scholarship policies and do not establish overall eligibility.</p>
               {["phd", "research_master"].includes(profile.target_degree_level) && (
                 <fieldset className="profile-completeness-notice">
                   <legend>Research scholarship — verified initial route (optional)</legend>

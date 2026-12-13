@@ -1445,3 +1445,10 @@
 .spd-readiness-item { border-top: 1px solid rgba(148,163,184,.25); padding-top: 10px; display: grid; gap: 6px; min-width: 0; }
 .spd-readiness-item select { width: 100%; margin: 5px 0; }
 .spd-readiness-item p { overflow-wrap: anywhere; }
+
+/* Final presentation: reference tools remain available without crowding the main flow. */
+.spd-reference-controls {min-width:0;max-width:100%;margin:8px 0;padding:8px 10px;border:1px solid #dfe8f2;border-radius:8px;color:#536b85;font-size:12px;overflow-wrap:anywhere;}
+.spd-reference-controls > summary {cursor:pointer;font-weight:600;}
+.spd-reference-controls select,.spd-unverified select,.spd-unverified input {max-width:100%;min-width:0;box-sizing:border-box;}
+.spd-reference-active {border-left:3px solid #c78a27;padding-left:8px;}
+@media(max-width:650px){.spd-view-switch button{flex:1 1 140px;white-space:normal;}.spd-reference-controls{padding:8px;}.spd-unverified{min-width:0;padding:12px;overflow-wrap:anywhere;}}

@@ -183,6 +183,8 @@ Chạy tại thư mục gốc:
 4. Bổ sung dữ kiện còn thiếu tại ô nhập được hướng dẫn hoặc mục hồ sơ tương ứng, rồi bấm **Re-evaluate with Prolog**.
 5. Khám phá các chương trình học và xem các thành phần Admission Readiness được hỗ trợ.
 6. So sánh phương án theo ưu tiên học thuật và tài chính, phân tích độ nhạy và thử kịch bản What-if.
+
+Giao diện mặc định tập trung vào 10 chính sách xét ban đầu. Mục **Reference catalog (optional)** mở rộng danh mục 54 bản ghi; 44 bản ghi còn lại không có kết luận eligibility phát hành. Trong What-if chi tiết, mục **Advanced scope — reference previews** cho phép mô phỏng staged toàn danh mục, tách biệt với What-if của 10 chính sách. Các dữ kiện riêng của học bổng tham khảo chỉ hiện trong ngữ cảnh liên quan hoặc phạm vi staged được chọn tường minh.
 7. Sử dụng Application Portfolio để so sánh danh mục theo ngân sách phí nộp hồ sơ; khoản phí này tách biệt với chi phí du học.
 
 ### Ý nghĩa trạng thái đánh giá
